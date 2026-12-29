@@ -372,3 +372,38 @@ footer .legal-links a:hover{color:var(--accent)}
   .book-cover{max-width:280px}
 }
 nav a.lang{text-transform:none}
+
+/* ---------- quote band ---------- */
+
+.quote-band{
+  background:var(--paper-2);
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  padding:46px 0;
+}
+.quote-stage{position:relative;height:9.5rem;max-width:54ch;margin:0 auto}
+.quote-slide{
+  position:absolute;inset:0;margin:0;opacity:0;
+  transition:opacity 1.1s ease;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;pointer-events:none;
+}
+.quote-slide.is-active{opacity:1}
+.quote-slide blockquote{
+  margin:0;font-family:"Amiri",serif;font-weight:400;
+  font-size:clamp(1.1rem,2.1vw,1.45rem);line-height:1.9;color:var(--ink);
+}
+body.en .quote-slide blockquote{
+  font-family:"Cormorant Garamond",serif;font-size:clamp(1.25rem,2.3vw,1.65rem);
+  line-height:1.5;font-style:italic;
+}
+.quote-slide figcaption{
+  margin-top:15px;font-size:.74rem;letter-spacing:.14em;color:var(--gold);
+}
+@media (max-width:600px){
+  .quote-band{padding:34px 0}
+  .quote-stage{height:12rem}
+}
+@media (prefers-reduced-motion: reduce){
+  .quote-slide{transition:none}
+}

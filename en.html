@@ -38,6 +38,37 @@
     </div>
   </section>
 
+  <section class="quote-band" aria-label="From the novel">
+    <div class="wrap">
+      <div class="quote-stage" id="quoteStage">
+      <figure class="quote-slide is-active">
+        <blockquote>Truth arises within the soul, a faint light in a dark room, needing patience and reflection.</blockquote>
+        <figcaption>From The Codex of the Last Supper</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>The road here is filled with the half-dead, crucified, awaiting mercy from death.</blockquote>
+        <figcaption>From The Codex of the Last Supper</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>The stench of death overpowered the sea breeze, heavy with exotic perfumes.</blockquote>
+        <figcaption>From The Codex of the Last Supper</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>If we confront them with curses instead of reason, we sow darkness in our own hearts.</blockquote>
+        <figcaption>From The Codex of the Last Supper</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>Darkness fell upon the city at the height of morning.</blockquote>
+        <figcaption>From The Codex of the Last Supper</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>In the darkness he saw a lighthouse blazing with hope for the oppressed.</blockquote>
+        <figcaption>From The Codex of the Last Supper</figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
+
   <section id="about">
     <div class="wrap split">
       <h2>About</h2>
@@ -155,6 +186,33 @@
     <span>hany-elframawy.github.io</span>
   </div>
 </footer>
+
+<script>
+(function () {
+  var stage = document.getElementById('quoteStage');
+  if (!stage) return;
+  var slides = [].slice.call(stage.querySelectorAll('.quote-slide'));
+  if (slides.length < 2) return;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var i = 0, timer = null, paused = false;
+  function show(n) {
+    slides.forEach(function (s, k) { s.classList.toggle('is-active', k === n); });
+  }
+  function tick() { if (!paused) { i = (i + 1) % slides.length; show(i); } }
+  function start() { if (!timer && !reduce.matches) timer = setInterval(tick, 6500); }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  stage.addEventListener('mouseenter', function () { paused = true; });
+  stage.addEventListener('mouseleave', function () { paused = false; });
+  stage.addEventListener('focusin', function () { paused = true; });
+  stage.addEventListener('focusout', function () { paused = false; });
+  if (reduce.addEventListener) {
+    reduce.addEventListener('change', function (e) {
+      if (e.matches) { stop(); show(0); } else { start(); }
+    });
+  }
+  start();
+})();
+</script>
 
 </body>
 </html>

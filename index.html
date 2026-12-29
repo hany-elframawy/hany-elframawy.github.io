@@ -38,6 +38,37 @@
     </div>
   </section>
 
+  <section class="quote-band" aria-label="من الرواية">
+    <div class="wrap">
+      <div class="quote-stage" id="quoteStage">
+      <figure class="quote-slide is-active">
+        <blockquote>إنه يلقي بكرة من النار في عشب جاف، سوف يحترق بها كل شيء.</blockquote>
+        <figcaption>من «مخطوطة العشاء الأخير»</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>فالطريق إلى هنا يعج بأنصاف الموتى، مصلوبين في انتظار أن يرأف بهم الموت.</blockquote>
+        <figcaption>من «مخطوطة العشاء الأخير»</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>وطغت رائحة الموت فوق نسيم البحر المحمل بالعطور.</blockquote>
+        <figcaption>من «مخطوطة العشاء الأخير»</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>إن واجهناهم باللعنات لا بالبرهان، نزرع في قلوبنا بذور الظلمة عينها.</blockquote>
+        <figcaption>من «مخطوطة العشاء الأخير»</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>فخُتم الحرف في حجر لا ينطق، إن يُتلى يضئ القلب.</blockquote>
+        <figcaption>من «مخطوطة العشاء الأخير»</figcaption>
+      </figure>
+      <figure class="quote-slide">
+        <blockquote>في عمق البحر أجد الحياة، وفي وفرتها أرى سر البقاء.</blockquote>
+        <figcaption>من «مخطوطة العشاء الأخير»</figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
+
   <section id="about">
     <div class="wrap split">
       <h2>عنه</h2>
@@ -154,6 +185,33 @@
     <span>hany-elframawy.github.io</span>
   </div>
 </footer>
+
+<script>
+(function () {
+  var stage = document.getElementById('quoteStage');
+  if (!stage) return;
+  var slides = [].slice.call(stage.querySelectorAll('.quote-slide'));
+  if (slides.length < 2) return;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var i = 0, timer = null, paused = false;
+  function show(n) {
+    slides.forEach(function (s, k) { s.classList.toggle('is-active', k === n); });
+  }
+  function tick() { if (!paused) { i = (i + 1) % slides.length; show(i); } }
+  function start() { if (!timer && !reduce.matches) timer = setInterval(tick, 6500); }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  stage.addEventListener('mouseenter', function () { paused = true; });
+  stage.addEventListener('mouseleave', function () { paused = false; });
+  stage.addEventListener('focusin', function () { paused = true; });
+  stage.addEventListener('focusout', function () { paused = false; });
+  if (reduce.addEventListener) {
+    reduce.addEventListener('change', function (e) {
+      if (e.matches) { stop(); show(0); } else { start(); }
+    });
+  }
+  start();
+})();
+</script>
 
 </body>
 </html>
