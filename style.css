@@ -179,6 +179,8 @@ body.en .links a::after{content:" →"}
 }
 body.en .forthcoming h3{font-family:"Cormorant Garamond",serif;font-weight:500;font-size:1.7rem}
 .forthcoming .kicker{margin:0 0 4px}
+.forthcoming .pub{font-size:.84rem;color:var(--muted);letter-spacing:.04em;margin:0 0 6px}
+body.en .forthcoming .pub{font-family:"Cormorant Garamond",serif;font-size:.9rem;letter-spacing:.12em;text-transform:uppercase}
 .forthcoming .meta{font-size:.8rem;color:var(--gold);letter-spacing:.06em;margin:0}
 .forthcoming .blurb{max-width:54ch;color:var(--ink-soft);font-size:.96rem;line-height:1.9;margin:12px 0 0}
 body.en .forthcoming .blurb{font-size:1rem;line-height:1.68}
