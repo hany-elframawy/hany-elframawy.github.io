@@ -38,7 +38,7 @@
     </div>
   </section>
 
-  <section class="quote-band" aria-label="من الرواية">
+  <section class="quote-band" aria-label="اقتباسات من رواياته">
     <div class="wrap">
       <div class="quote-stage" id="quoteStage">
       <figure class="quote-slide is-active">
@@ -106,6 +106,7 @@
         <figcaption>من «يويافرينيا ـ المعبد»</figcaption>
       </figure>
       </div>
+      <div class="quote-dots" id="quoteDots" role="group" aria-label="التنقل بين الاقتباسات"></div>
     </div>
   </section>
 
@@ -232,23 +233,45 @@
   if (!stage) return;
   var slides = [].slice.call(stage.querySelectorAll('.quote-slide'));
   if (slides.length < 2) return;
+  var dotsBox = document.getElementById('quoteDots');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var i = 0, timer = null, paused = false;
-  function show(n) {
-    slides.forEach(function (s, k) { s.classList.toggle('is-active', k === n); });
-  }
-  function tick() { if (!paused) { i = (i + 1) % slides.length; show(i); } }
-  function start() { if (!timer && !reduce.matches) timer = setInterval(tick, 6500); }
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
-  stage.addEventListener('mouseenter', function () { paused = true; });
-  stage.addEventListener('mouseleave', function () { paused = false; });
-  stage.addEventListener('focusin', function () { paused = true; });
-  stage.addEventListener('focusout', function () { paused = false; });
-  if (reduce.addEventListener) {
-    reduce.addEventListener('change', function (e) {
-      if (e.matches) { stop(); show(0); } else { start(); }
+  var i = 0, timer = null, paused = false, buttons = [];
+
+  if (dotsBox) {
+    slides.forEach(function (s, k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'الاقتباس ' + (k + 1) + ' من ' + slides.length);
+      b.addEventListener('click', function () { go(k); });
+      dotsBox.appendChild(b);
+      buttons.push(b);
     });
   }
+
+  function show(n) {
+    i = n;
+    slides.forEach(function (s, k) { s.classList.toggle('is-active', k === n); });
+    buttons.forEach(function (b, k) {
+      if (k === n) { b.setAttribute('aria-current', 'true'); } else { b.removeAttribute('aria-current'); }
+    });
+  }
+  function tick() { if (!paused) { show((i + 1) % slides.length); } }
+  function start() { if (!timer && !reduce.matches) { timer = setInterval(tick, 10000); } }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  function go(n) { show(n); stop(); start(); }
+
+  stage.parentNode.addEventListener('mouseenter', function () { paused = true; });
+  stage.parentNode.addEventListener('mouseleave', function () { paused = false; stop(); start(); });
+  stage.parentNode.addEventListener('focusin', function () { paused = true; });
+  stage.parentNode.addEventListener('focusout', function () { paused = false; });
+
+  if (reduce.addEventListener) {
+    reduce.addEventListener('change', function (e) {
+      if (e.matches) { stop(); } else { start(); }
+    });
+  }
+
+  show(0);
   start();
 })();
 </script>
