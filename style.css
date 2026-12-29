@@ -350,3 +350,25 @@ body.en .legal h2{font-family:"Cormorant Garamond",serif;font-weight:600;font-si
 .legal a{color:var(--accent)}
 footer .legal-links a{color:var(--muted);border:0}
 footer .legal-links a:hover{color:var(--accent)}
+
+/* ---------- book page (Spanish) ---------- */
+
+.book{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px 60px;align-items:start}
+.book-cover{border:1px solid var(--line);box-shadow:0 24px 40px -30px rgba(24,20,16,.6);background:#fbf7ee}
+.book-cover img{width:100%;height:auto;display:block}
+.book-text .prose{max-width:58ch}
+.book-text h2{font-family:"Cormorant Garamond",serif;font-weight:400;font-size:1.85rem;margin:0 0 22px}
+.book-meta{color:var(--muted);font-size:.9rem;margin:22px 0 0}
+.buy{margin-top:30px;padding-top:26px;border-top:1px solid var(--line)}
+.buy-btn{
+  display:inline-block;background:var(--accent);color:#fdf9f2;border:0;border-radius:2px;
+  padding:14px 28px;font-size:.98rem;letter-spacing:.01em;
+}
+.buy-btn:hover{background:#692520}
+.buy-list{list-style:none;margin:18px 0 0;padding:0;display:flex;gap:22px;flex-wrap:wrap;font-size:.92rem}
+.buy-list a{color:var(--accent);border-bottom:1px solid rgba(124,45,38,.3)}
+@media (max-width:760px){
+  .book{grid-template-columns:1fr;gap:30px}
+  .book-cover{max-width:280px}
+}
+nav a.lang{text-transform:none}
