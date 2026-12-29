@@ -407,3 +407,23 @@ body.en .quote-slide blockquote{
 @media (prefers-reduced-motion: reduce){
   .quote-slide{transition:none}
 }
+
+.quote-dots{display:flex;justify-content:center;flex-wrap:wrap;margin:14px 0 0;padding:0}
+.quote-dots button{
+  appearance:none;-webkit-appearance:none;background:none;border:0;padding:0;
+  width:26px;height:26px;margin:0 -3px;display:grid;place-items:center;
+  cursor:pointer;border-radius:50%;
+}
+.quote-dots button::after{
+  content:"";display:block;width:6px;height:6px;border-radius:50%;
+  background:var(--line);
+  transition:background .35s ease,transform .35s ease;
+}
+.quote-dots button:hover::after{background:var(--muted)}
+.quote-dots button[aria-current="true"]::after{background:var(--gold);transform:scale(1.25)}
+.quote-dots button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+@media (max-width:600px){
+  .quote-dots{margin-top:10px}
+  .quote-dots button{width:24px;height:24px;margin:0 -3px}
+  .quote-dots button::after{width:5px;height:5px}
+}
