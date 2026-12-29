@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>هاني الفرماوي — روائي وسيناريست</title>
 <meta name="description" content="هاني الفرماوي، روائي وسيناريست مصري. أعماله: يويافرينيا: محظية يوشيوارا، مخطوطة العشاء الأخير، الماركيز.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="هاني الفرماوي">
+<meta property="og:title" content="هاني الفرماوي — روائي وسيناريست">
+<meta property="og:description" content="التاريخ حقيقته، والفانتازيا حكايته، وأنا أكتب الاثنين. الفصل الأول من «مخطوطة العشاء الأخير» كامل على الموقع، مجانًا.">
+<meta property="og:url" content="https://hany-elframawy.github.io/">
+<meta property="og:image" content="https://hany-elframawy.github.io/share-home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_AR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="هاني الفرماوي — روائي وسيناريست">
+<meta name="twitter:description" content="التاريخ حقيقته، والفانتازيا حكايته، وأنا أكتب الاثنين.">
+<meta name="twitter:image" content="https://hany-elframawy.github.io/share-home.jpg">
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
@@ -20,6 +35,7 @@
       <a href="#works">الأعمال</a>
       <a href="sample.html">مقتطف</a>
       <a href="articles.html">مقالات</a>
+      <a href="quotes.html">اقتباسات</a>
       <a href="readers.html">للقراء</a>
       <a href="#contact">تواصل</a>
       <a class="lang" href="en.html" hreflang="en" lang="en">English</a>
@@ -34,8 +50,18 @@
     <div class="wrap">
       <p class="kicker">روائي وسيناريست مصري</p>
       <h1>هاني الفرماوي</h1>
-      <p class="lede">التاريخ حقيقته، والفانتازيا حكايته، وأنا أكتب الاثنين.</p>
-      <p class="hero-links"><a href="#works">الأعمال</a><span>·</span><a href="sample.html">اقرأ فصلًا</a></p>
+      <p class="hero-line">التاريخ حقيقته، والفانتازيا حكايته،<br>وأنا أكتب الاثنين.</p>
+      <p class="hero-cta"><a class="btn" href="sample.html">اقرأ الفصل الأول مجانًا</a></p>
+      <p class="hero-links"><a href="#works">الأعمال</a><span>·</span><a href="quotes.html">اقتباسات</a><span>·</span><a href="articles.html">مقالات</a></p>
+    </div>
+  </section>
+
+  <section id="latest" class="latest">
+    <div class="wrap">
+      <p class="kicker">أحدث مقال · ٢٩ ديسمبر ٢٠٢٦</p>
+      <h2><a href="article-almakhtuta.html">المخطوطة التي كانت أخطر من ألف سيف</a></h2>
+      <p class="latest-note">من ساحة السرابيوم في الإسكندرية، سنة ٢٥٠ ميلادية، يبدأ الكتاب. المقال يشرح السؤال الذي تقف عليه الرواية: من يملك أن يقول لك ما هو الحق؟</p>
+      <p class="more"><a href="article-almakhtuta.html">اقرأ المقال</a><span class="dot">·</span><a href="articles.html">كل المقالات</a></p>
     </div>
   </section>
 
@@ -108,6 +134,7 @@
       </figure>
       </div>
       <div class="quote-dots" id="quoteDots" role="group" aria-label="التنقل بين الاقتباسات"></div>
+      <p class="quote-more"><a href="quotes.html">كل الاقتباسات الستة عشر ←</a></p>
     </div>
   </section>
 
@@ -203,6 +230,25 @@
     </div>
   </section>
 
+  <section id="subscribe" class="subscribe">
+    <div class="wrap">
+      <h2>رسالة عندما يصدر جديد</h2>
+      <p class="sec-note">رسالة واحدة كل شهر أو شهرين: فصل جديد، مقال، أو خبر إصدار. لا إعلانات، وتخرج منها وقت ما تحب.</p>
+      <div class="thanks" id="subThanks" hidden><strong>سجّلت بريدك. شكرًا لك.</strong></div>
+      <form class="sub-form" action="https://formsubmit.co/Hany.elframawy@hotmail.com" method="POST">
+        <input type="hidden" name="_subject" value="اشتراك جديد — موقع هاني الفرماوي">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_next" value="https://hany-elframawy.github.io/?subscribed=1#subscribe">
+        <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+        <label class="sr-only" for="subEmail">بريدك الإلكتروني</label>
+        <input type="email" id="subEmail" name="email" required placeholder="بريدك الإلكتروني" dir="ltr" autocomplete="email">
+        <button type="submit">أبلغني</button>
+      </form>
+      <p class="sub-fine">البريد يذهب إليّ مباشرة عبر FormSubmit، ولن يُستخدم في غير هذه الرسائل.</p>
+    </div>
+  </section>
+
   <section id="contact" class="contact">
     <div class="wrap">
       <h2>تواصل</h2>
@@ -275,6 +321,13 @@
   show(0);
   start();
 })();
+</script>
+
+<script>
+if (location.search.indexOf('subscribed=1') > -1) {
+  var st = document.getElementById('subThanks');
+  if (st) { st.hidden = false; st.scrollIntoView({block: 'center'}); }
+}
 </script>
 
 </body>

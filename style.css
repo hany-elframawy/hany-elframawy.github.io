@@ -427,3 +427,94 @@ body.en .quote-slide blockquote{
   .quote-dots button{width:24px;height:24px;margin:0 -3px}
   .quote-dots button::after{width:5px;height:5px}
 }
+
+/* ---------- shared button + a11y ---------- */
+
+.btn{
+  display:inline-block;background:var(--accent);color:#fdf9f2;border:0;border-radius:2px;
+  padding:14px 30px;font-size:.98rem;letter-spacing:.01em;
+}
+.btn:hover{background:#692520;color:#fdf9f2}
+.hero-cta{margin:32px 0 0}
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+/* ---------- homepage: the line ---------- */
+
+.hero-line{
+  font-family:"Amiri",serif;font-size:clamp(1.42rem,3.2vw,2rem);
+  line-height:1.75;color:var(--ink);max-width:26ch;margin:0 auto;
+}
+
+/* ---------- homepage: latest article ---------- */
+
+.latest{background:var(--paper-2)}
+.latest .kicker{margin-bottom:18px}
+.latest h2{font-size:clamp(1.5rem,3vw,2rem);margin:0 0 14px;line-height:1.5}
+.latest h2 a{border:0;color:var(--ink)}
+.latest h2 a:hover{color:var(--accent)}
+.latest .latest-note{color:var(--ink-soft);max-width:60ch;margin:0 0 20px}
+.latest .more{margin:0;font-size:.95rem}
+.latest .more .dot{color:var(--line);margin:0 .6em}
+
+/* ---------- homepage: link from quote band ---------- */
+
+.quote-more{text-align:center;margin:18px 0 0;font-size:.85rem;letter-spacing:.04em}
+.quote-more a{border:0;color:var(--muted)}
+.quote-more a:hover{color:var(--accent)}
+
+/* ---------- subscribe ---------- */
+
+.subscribe{text-align:center}
+.subscribe .sec-note{margin:0 auto 30px;text-align:center}
+.sub-form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:520px;margin:0 auto}
+.sub-form input[type=email]{
+  flex:1 1 240px;min-width:0;font:inherit;font-size:.97rem;line-height:1.6;
+  padding:13px 16px;background:#fffdf8;border:1px solid var(--line);
+  border-radius:2px;color:var(--ink);-webkit-appearance:none;appearance:none;
+  text-align:left;
+}
+.sub-form input[type=email]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,45,38,.09)}
+.sub-form button{
+  font:inherit;font-size:.98rem;letter-spacing:.02em;cursor:pointer;
+  background:var(--accent);color:#fdf9f2;border:0;padding:13px 30px;border-radius:2px;
+}
+.sub-form button:hover{background:#692520}
+.subscribe .thanks{max-width:520px;margin:0 auto 22px;text-align:center}
+.sub-fine{color:var(--muted);font-size:.8rem;margin:16px 0 0}
+
+/* ---------- quotes page ---------- */
+
+.q-filters{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 40px}
+.q-filters button{
+  font:inherit;font-size:.88rem;cursor:pointer;background:#fffdf8;color:var(--ink-soft);
+  border:1px solid var(--line);border-radius:2px;padding:8px 16px;
+}
+.q-filters button span{color:var(--muted);font-size:.8rem;margin-inline-start:.4em}
+.q-filters button:hover{border-color:var(--gold)}
+.q-filters button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fdf9f2}
+.q-filters button[aria-pressed="true"] span{color:rgba(253,249,242,.75)}
+.q-grid{columns:3;column-gap:26px}
+.qcard{
+  break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;
+  margin:0 0 26px;background:#fffdf8;border:1px solid var(--line);
+  padding:34px 28px 16px;position:relative;
+}
+.qcard::before{
+  content:"»";position:absolute;top:8px;inset-inline-start:24px;
+  font-family:"Amiri",serif;font-size:2.2rem;line-height:1;color:var(--paper-3);
+}
+.qcard blockquote{margin:0 0 16px;font-family:"Amiri",serif;font-size:1.16rem;line-height:1.95;color:var(--ink)}
+.qcard figcaption{font-size:.74rem;letter-spacing:.12em;color:var(--gold);margin:0 0 18px}
+.qshare{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.qshare a,.qshare button{
+  font:inherit;font-size:.8rem;letter-spacing:.03em;color:var(--muted);
+  background:none;border:0;padding:0;cursor:pointer;
+}
+.qshare a:hover,.qshare button:hover{color:var(--accent)}
+.qshare .done{color:var(--gold)}
+.q-foot-note{color:var(--muted);text-align:center}
+@media (max-width:980px){.q-grid{columns:2}}
+@media (max-width:640px){.q-grid{columns:1}.qcard{padding:26px 22px 14px}}
