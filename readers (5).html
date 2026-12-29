@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>للقراء — شارك رأيك | هاني الفرماوي</title>
+<meta name="description" content="قرأت الفصل الأول المجاني من مخطوطة العشاء الأخير؟ قل رأيك لهاني الفرماوي: نموذج قصير، والردود تصل إليه مباشرة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="mark" href="index.html">هاني الفرماوي</a>
+    <nav>
+      <a href="index.html#about">عنه</a>
+      <a href="index.html#works">الأعمال</a>
+      <a href="sample.html">مقتطف</a>
+      <a href="readers.html">للقراء</a>
+      <a href="index.html#contact">تواصل</a>
+      <a class="lang" href="en-readers.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="kicker">للقراء</p>
+      <h1>قل رأيك</h1>
+      <p class="lede">إن كنت قرأت الفصل الأول المجاني، أودّ أن أعرف رأيك بصراحة. النقد قبل المدح.</p>
+    </div>
+  </section>
+
+  <section id="form">
+    <div class="wrap">
+      <div class="form-wrap">
+
+        <div>
+          <div class="thanks" id="thanks" hidden>
+            <strong>وصلني رأيك. شكرًا لك.</strong><br>
+            أقرأ كل الردود بنفسي، ولا أنشر منها شيئًا دون موافقة صاحبه.
+          </div>
+
+          <h2>نموذج الرأي</h2>
+          <p class="sec-note">دقيقة واحدة. الردود تصل إلى بريدي مباشرة.</p>
+
+          <form class="reader-form" action="https://formsubmit.co/Hany.elframawy@hotmail.com" method="POST">
+            <input type="hidden" name="_subject" value="رأي قارئ — موقع هاني الفرماوي">
+            <input type="hidden" name="_template" value="table">
+            <input type="hidden" name="_captcha" value="false">
+            <input type="hidden" name="_next" value="https://hany-elframawy.github.io/readers.html?sent=1">
+            <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+
+            <div class="field">
+              <label for="f-name">الاسم</label>
+              <input type="text" id="f-name" name="name" required autocomplete="name">
+            </div>
+
+            <div class="field">
+              <label for="f-email">البريد الإلكتروني <span class="hint">(اختياري، لو تحب أردّ عليك)</span></label>
+              <input type="email" id="f-email" name="email" autocomplete="email" dir="ltr">
+            </div>
+
+            <div class="field">
+              <label for="f-edition">أي نسخة قرأت؟</label>
+              <select id="f-edition" name="edition">
+                <option value="العربية">العربية</option>
+                <option value="English">English</option>
+                <option value="Français">Français</option>
+                <option value="Deutsch">Deutsch</option>
+                <option value="Español">Español</option>
+                <option value="Italiano">Italiano</option>
+                <option value="لم أقرأ بعد">لم أقرأ بعد</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>هل أكملت الفصل الأول المجاني؟</label>
+              <div class="radios">
+                <label><input type="radio" name="finished" value="نعم، أكملته" required> نعم، أكملته</label>
+                <label><input type="radio" name="finished" value="قرأت جزءًا منه"> قرأت جزءًا منه</label>
+                <label><input type="radio" name="finished" value="لم أبدأ بعد"> لم أبدأ بعد</label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="f-opinion">رأيك</label>
+              <textarea id="f-opinion" name="opinion" required placeholder="ما الذي أعجبك، وما الذي لم يعجبك؟ أي شيء لاحظته في اللغة أو الشخصيات أو الإيقاع."></textarea>
+            </div>
+
+            <div class="field">
+              <label>تقييمك من ١ إلى ٥</label>
+              <div class="rating">
+                <label><input type="radio" name="rating" value="1" required><span>١</span></label>
+                <label><input type="radio" name="rating" value="2"><span>٢</span></label>
+                <label><input type="radio" name="rating" value="3"><span>٣</span></label>
+                <label><input type="radio" name="rating" value="4"><span>٤</span></label>
+                <label><input type="radio" name="rating" value="5"><span>٥</span></label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" name="newsletter" value="نعم">
+                <span>أبلغني عندما يصدر الكتاب القادم «يويافرينيا: المعبد» في يناير ٢٠٢٧.</span>
+              </label>
+            </div>
+
+            <button type="submit">أرسل رأيي</button>
+          </form>
+        </div>
+
+        <aside>
+          <div class="side-card">
+            <h3>لسه ما قرأتش؟</h3>
+            <p>الفصل الأول كامل، مجانًا، على الموقع.</p>
+            <p><a href="sample.html">اقرأ الفصل الأول</a></p>
+          </div>
+
+          <div class="side-card">
+            <h3>الكتاب كامل</h3>
+            <p>النسخة العربية والإصدارات بست لغات، من المتجر.</p>
+            <p><a href="https://payhip.com/EgyptosPublishing">المتجر</a></p>
+          </div>
+
+          <div class="side-card">
+            <h3>على جودريدز</h3>
+            <p>لو عجبك الفصل، اترك تقييمًا على صفحتي في جودريدز. رأي قارئ واحد يساعد كتابًا جديدًا أكثر من أي إعلان.</p>
+            <p><a href="https://www.goodreads.com/author/show/63926053.Hany_Elframawy">صفحتي على Goodreads</a></p>
+          </div>
+        </aside>
+
+      </div>
+
+      <div class="quotes-block" id="quotes">
+        <h2>آراء القراء</h2>
+        <p class="sec-note">لا يُنشر رأي هنا إلا بعد موافقة صاحبه.</p>
+        <div class="empty-quotes">لم تُنشر آراء بعد. أول الآراء ستظهر هنا.</div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© ٢٠٢٦ هاني الفرماوي. جميع الحقوق محفوظة.</span>
+    <span>hany-elframawy.github.io</span>
+  </div>
+</footer>
+
+<script>
+if (location.search.indexOf('sent=1') > -1) {
+  var t = document.getElementById('thanks');
+  if (t) { t.hidden = false; t.scrollIntoView({block: 'center'}); }
+}
+</script>
+
+</body>
+</html>
