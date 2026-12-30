@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>El Códice de la Última Cena — Hany Elframawy</title>
+<title>El Códice de la Última Cena — Hany Elframawy | Egyptos Publishing</title>
 <meta name="description" content="El Códice de la Última Cena: Alejandría, 250 d.C. Novela histórica de Hany Elframawy. Edición en español.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <meta property="og:type" content="book">
-<meta property="og:site_name" content="Hany Elframawy">
+<meta property="og:site_name" content="Egyptos Publishing">
 <meta property="og:locale" content="es_ES">
 <meta property="og:locale:alternate" content="ar_AR">
 <meta property="og:locale:alternate" content="en_US">
@@ -50,17 +50,32 @@
     "https://payhip.com/EgyptosPublishing",
     "https://www.smashwords.com/profile/view/HanyElframawy",
     "https://www.librarything.com/a/33406865/Hany-Elframawy"
-   ]
+   ],
+   "founderOf": {
+    "@id": "https://hany-elframawy.github.io/#org"
+   }
+  },
+  {
+   "@type": "Organization",
+   "@id": "https://hany-elframawy.github.io/#org",
+   "name": "Egyptos Publishing",
+   "url": "https://hany-elframawy.github.io/",
+   "sameAs": [
+    "https://payhip.com/EgyptosPublishing"
+   ],
+   "founder": {
+    "@id": "https://hany-elframawy.github.io/#person"
+   }
   },
   {
    "@type": "WebSite",
    "@id": "https://hany-elframawy.github.io/#website",
    "url": "https://hany-elframawy.github.io/",
-   "name": "هاني الفرماوي",
-   "alternateName": "Hany Elframawy",
+   "name": "Egyptos Publishing",
+   "alternateName": "Egyptos Publishing",
    "inLanguage": "es",
    "publisher": {
-    "@id": "https://hany-elframawy.github.io/#person"
+    "@id": "https://hany-elframawy.github.io/#org"
    }
   },
   {
@@ -83,8 +98,7 @@
    "datePublished": "2025",
    "bookFormat": "https://schema.org/EBook",
    "publisher": {
-    "@type": "Organization",
-    "name": "Egyptos Publishing"
+    "@id": "https://hany-elframawy.github.io/#org"
    },
    "image": "https://hany-elframawy.github.io/codex-es.jpg"
   }
@@ -97,7 +111,7 @@
 
 <header class="site-head">
   <div class="wrap">
-    <a class="mark" href="es.html">Hany Elframawy</a>
+    <a class="mark" href="es.html"><span class="mark-imprint">Egyptos Publishing</span><span class="mark-author">Hany Elframawy</span></a>
     <nav>
       <a href="#libro">El libro</a>
       <a href="#comprar">Comprar</a>
@@ -179,12 +193,25 @@
 
 </main>
 
+  <section id="founder" class="founder">
+    <div class="wrap">
+      <h2>Fundador</h2>
+      <div class="founder-grid">
+        <div class="founder-photo"><span>Espacio para la foto<br><bdi dir="ltr">1200 &times; 1600</bdi></span></div>
+        <div class="founder-body">
+          <h3>Hany Elframawy</h3>
+          <p>Escritor y guionista egipcio, y fundador de Egyptos Publishing. Es autor de <em>Yoyafrenia</em> (editorial Tanween), <em>El Códice de la Última Cena</em>, ambientada en Alejandría en el año 250 d.C. y publicada en árabe, inglés, francés, alemán, español e italiano, y «الماركيز» (2026). Fundó Egyptos Publishing para publicar sus novelas y venderlas directamente a los lectores.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
 <footer>
   <div class="wrap">
-    <span>&copy; 2026 Hany Elframawy. Todos los derechos reservados.</span>
+    <span>&copy; 2026 Egyptos Publishing. Todos los derechos reservados.</span>
     <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a></span>
     <span class="legal-links"><a href="en-terms.html">Términos (en inglés)</a> &middot; <a href="en-privacy.html">Privacidad (en inglés)</a></span>
-    <span>hany-elframawy.github.io</span>
+    <span class="pub-line">Egyptos Publishing</span>
   </div>
 </footer>
 
