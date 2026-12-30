@@ -115,6 +115,9 @@
         return;
       }
       save(j);
+      var admin = await hasAccess(j);
+      var home = location.pathname === '/' || /index\.html$/.test(location.pathname);
+      if (admin && home) { location.href = 'admin.html'; return; }
       location.reload();
     });
   }
