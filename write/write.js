@@ -20,7 +20,7 @@
     works: [], work: null, chapters: [], ch: null, chBody: '',
     dirty: false, saving: false, conflict: null, recovery: null,
     offline: !navigator.onLine, pendingWork: false, lastSavedAt: null,
-    proof: null, proofreader: false, staffAdmin: false, staff: null, profileMissing: false
+    proof: null, proofreader: false, staffAdmin: false, staff: null
   };
   var saveTimer = null, mirrorTimer = null, retryTimer = null;
 
@@ -149,25 +149,13 @@
     var hash = location.hash.replace(/^#\/?/, '');
     var parts = hash.split('/').filter(Boolean);
     if (!S.session) return renderGate();
+    if (!S.profile) return renderNoProfile();
     if (parts[0] === 'w' && parts[1]) return renderEditor(parts[1]);
     if (parts[0] === 'profile') return renderNoProfile();
     if (parts[0] === 'staff') return renderStaff();
     if (parts[0] === 'stats') return renderStats();
     if (parts[0] === 'contact') return renderContact();
     return renderWorks();
-  }
-
-  function localName(email) {
-    var e = String(email || '').split('@')[0];
-    return e || 'كاتب';
-  }
-
-  function profileBanner() {
-    if (!S.profileMissing) return '';
-    return h`<div class="soon-line" style="margin:14px 0 0">
-      <span class="soon-badge">ملاحظة</span>
-      <span>ملفك العام لسه ما اتعملش، والكتابة شغالة عادي. الاسم اللي هيطلع في ملف الوورد هو «${S.profile.display_name}» — <a href="#/profile">اعمل ملفك</a> لو عايز اسمك يظهر.</span>
-    </div>`;
   }
 
   function render() { route(); }
@@ -178,7 +166,7 @@
     app.innerHTML = h`<div class="wrap"><div class="gate">
       <h1>مساحة الكاتب</h1>
       <p class="lede">مكان خاص تكتب فيه روايتك فصلاً فصلاً، ويُحفظ أولاً بأول، وتصدّره ملف وورد جاهزًا. اللي بتكتبه لا يقرأه أحد غيرك.</p>
-      ${raw(reg ? '' : '<div class="closed"><b>التسجيل مقفول دلوقتي.</b><br>المساحة شغالة للحسابات الموجودة. لو عندك حساب في سوق السيناريوهات، سجّل الدخول بنفس البيانات.</div>')}
+      ${raw(reg ? '' : '<div class="closed"><b>الحساب بالدعوة بس.</b><br>لو وصلك لينك دعوة على إيميلك، كمّل التسجيل منه وحدد كلمة السر، وبعدها سجّل الدخول هنا. لو محتاج دعوة اكتب لنا على hany.r.elframawy@gmail.com.</div>')}
       <div class="card">
         <form data-form="login" autocomplete="on">
           <div class="field">
@@ -195,7 +183,7 @@
           </div>
         </form>
       </div>
-      <p class="fine">الحساب واحد للموقع كله: مساحة الكاتب وسوق السيناريوهات.${raw(reg ? ' <a href="../market/index.html#/signup">مفيش حساب؟ اعمل واحد من السوق.</a>' : '')}</p>
+      <p class="fine">الحساب واحد للموقع كله: مساحة الكاتب وسوق السيناريوهات.${raw(reg ? ' <a href="../market/index.html#/signup">مفيش حساب؟ اعمل واحد من السوق.</a>' : ' <span>الدخول بالدعوة.</span>')}</p>
     </div></div>`;
     chrome();
   }
@@ -247,7 +235,6 @@
         </div>
         <div><button type="button" data-act="new-work">عمل جديد</button></div>
       </div>
-      ${raw(profileBanner())}
       ${body}
     </div>`;
     chrome();
@@ -276,7 +263,6 @@
     var w = S.work;
     var total = S.chapters.reduce(function (a, c) { return a + (c.word_count || 0); }, 0);
     app.innerHTML = h`<div class="wrap">
-      ${raw(profileBanner())}
       <div class="ws" id="ws">
         <aside class="ws-side">
           <div class="side-top">
@@ -1293,7 +1279,7 @@
     if (act === 'recover-no') { if (S.ch) dropDraft(S.ch.id); clearRecover(); return; }
     if (act === 'rescue-download') {
       var rs = S.ch && rescuedOf(S.ch.id);
-      if (rs) downloadText(rs.body, safeName((S.work ? S.work.title : 'عمل') + ' - نسخة سابقة') + '.txt');
+      if (rs) downloadText(rs.body.replace(/\s+$/, '') + '\n\nEgyptos Publishing\n', safeName((S.work ? S.work.title : 'عمل') + ' - نسخة سابقة') + '.txt');
       return;
     }
     if (act === 'rescue-drop') { if (S.ch) { dropRescued(S.ch.id); renderRecover(); } return; }
@@ -1428,7 +1414,6 @@
     if (r.error) { toast(msgFor(r.error), true); return; }
     await loadProfile();
     if (!S.profile) { toast('الملف ما اتعملش. جرّب تاني.', true); return; }
-    S.profileMissing = false;
     toast('أهلاً ' + S.profile.display_name + '.');
     location.hash = '#/';
     route();
@@ -1450,13 +1435,6 @@
     sb.auth.onAuthStateChange(function (_ev, session) {
       if (!session) { S.session = null; S.profile = null; S.admin = false; render(); }
     });
-    if (S.session && !S.profile) {
-      /* Registration is closed, so an account made in the dashboard has no
-         market profile and cannot make one. The workspace does not need that
-         row to work: it falls back to the email and offers the form. */
-      S.profileMissing = true;
-      S.profile = { id: S.session.user.id, display_name: localName(S.session.user.email), username: null };
-    }
     route();
   }
 
