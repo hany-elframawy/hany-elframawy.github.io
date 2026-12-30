@@ -171,6 +171,8 @@
 
   <section id="all-quotes">
     <div class="wrap">
+      <p class="q-policy">كل اقتباس هنا نص من الكتاب نفسه، مكتوب معاه اسم روايته واسم كاتبه.</p>
+
       <div class="q-filters" id="qFilters" role="group" aria-label="تصفية الاقتباسات حسب الرواية"></div>
 
       <div class="q-grid" id="qGrid">
@@ -202,14 +204,18 @@
   </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script src="shelf.js"></script>
 <script>
 (function () {
   var pageUrl = 'https://hany-elframawy.github.io/quotes.html';
   var S = window.Shelf;
 
-  function shareText(q) {
-    return q.text + '\n\n— هاني الفرماوي، من «' + (q.source_label || '') + '»\n' + pageUrl;
+  /* السطر اللي بيتنسخ أو بيتشارك: الكاتب والرواية من بيانات الكتاب نفسها، مش من نص ثابت */
+  function credit(title, author) {
+    var t = title ? 'من «' + title + '»' : '';
+    if (author && t) return author + '، ' + t;
+    return author || t;
   }
 
   function copyText(text, btn) {
@@ -240,18 +246,129 @@
 
   function card(q) {
     var book = q.novel_slug || 'none';
-    return '<figure class="qcard" data-book="' + S.esc(book) + '" data-quote="' + S.esc(q.text) + '" data-src="' + S.esc(q.source_label || '') + '">' +
+    var title = q.source_label || q.novel_title || '';
+    var author = q.author || '';
+    var source = /^https?:\/\//.test(q.reference || '') ? q.reference : '';
+    return '<figure class="qcard" data-id="' + S.esc(q.id) + '" data-book="' + S.esc(book) + '" data-quote="' + S.esc(q.text) + '" data-src="' + S.esc(title) + '" data-author="' + S.esc(author) + '">' +
+      '<p class="q-tag">اقتباس دعائي من الكتاب نفسه</p>' +
       '<blockquote dir="auto">' + S.esc(q.text) + '</blockquote>' +
-      '<figcaption>من «' + S.esc(q.source_label || '') + '»</figcaption>' +
-      '<div class="qshare"><a data-share="wa" href="#">واتساب</a><a data-share="fb" href="#">فيسبوك</a><button type="button" data-share="copy">نسخ</button></div>' +
+      '<figcaption class="qcap">' +
+        '<span class="q-novel">من «' + S.esc(title) + '»</span>' +
+        (author ? '<span class="q-author">' + S.esc(author) + '</span>' : '') +
+        (source ? '<a class="q-src" href="' + S.esc(source) + '" target="_blank" rel="noopener">المصدر</a>' : '') +
+      '</figcaption>' +
+      '<div class="qfoot">' +
+        '<div class="qvote">' +
+          '<button type="button" data-vote="1" aria-pressed="false">أعجبني<span class="qv-n"></span></button>' +
+          '<button type="button" data-vote="-1" aria-pressed="false">لم يعجبني<span class="qv-n"></span></button>' +
+        '</div>' +
+        '<p class="qv-note" hidden aria-live="polite">التصويت للحسابات. <a href="write/index.html">سجّل الدخول من مساحة الكاتب</a>.</p>' +
+        '<div class="qshare"><a data-share="wa" href="#">واتساب</a><a data-share="fb" href="#">فيسبوك</a><button type="button" data-share="copy">نسخ</button></div>' +
+      '</div>' +
       '</figure>';
+  }
+
+  /* ---------- لايك وديسلايك ----------
+     صوت واحد لكل حساب، مربوط بجلسة الدخول: مفيش معرّف بيتولّد في
+     المتصفح، والصوت بيتحفظ في قاعدة البيانات على معرّف المستخدم.
+     الزائر اللي مش داخل يشوف العدادات، ولو دوس بنقوله يدخل. */
+  var COUNTS = {};
+  var MINE = {};
+  var USER = null;
+
+  var SB_URL = 'https://yjvwpdsirrdfumobttne.supabase.co';
+  var SB_KEY = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
+  var sb = null;
+  try {
+    sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+  } catch (e) { sb = null; }
+
+  async function currentUser() {
+    if (!sb) return null;
+    try {
+      var r = await sb.auth.getSession();
+      var session = r && r.data && r.data.session;
+      return session && session.user ? session.user : null;
+    } catch (e) { return null; }
+  }
+
+  /* صوت المستخدم الحالي بس؛ سياسة القراءة في قاعدة البيانات بتمنع غيره */
+  async function loadMine() {
+    if (!sb || !USER) return {};
+    try {
+      var r = await sb.from('quote_votes').select('quote_id,vote');
+      if (r.error) return {};
+      var out = {};
+      (r.data || []).forEach(function (row) { out[row.quote_id] = row.vote; });
+      return out;
+    } catch (e) { return {}; }
+  }
+
+  function paint(id) {
+    var card = document.querySelector('.qcard[data-id="' + id + '"]');
+    if (!card) return;
+    var c = COUNTS[id] || { likes: 0, dislikes: 0 };
+    var mine = MINE[id] || 0;
+    [].forEach.call(card.querySelectorAll('.qvote button'), function (b) {
+      var v = +b.getAttribute('data-vote');
+      var n = b.querySelector('.qv-n');
+      var total = v === 1 ? c.likes : c.dislikes;
+      if (n) n.textContent = total > 0 ? S.ar(total) : '';
+      b.setAttribute('aria-pressed', v === mine ? 'true' : 'false');
+    });
+  }
+
+  /* العدادات من غير أي معرّف حساب. لو الجدول لسه ما اتعملش، بترجع null
+     وصف الأزرار بيتشال بدل ما يظهر وهو مش شغال. */
+  async function loadCounts() {
+    try {
+      var rows = await S.get('quote_votes_public?select=quote_id,likes,dislikes');
+      var out = {};
+      rows.forEach(function (r) { out[r.quote_id] = { likes: r.likes || 0, dislikes: r.dislikes || 0 }; });
+      return out;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function needSignIn(card) {
+    var note = card.querySelector('.qv-note');
+    if (note) note.hidden = false;
+  }
+
+  function bindVotes(cards) {
+    cards.forEach(function (card) {
+      var id = card.getAttribute('data-id');
+      if (!id) return;
+      [].forEach.call(card.querySelectorAll('.qvote button'), function (b) {
+        b.addEventListener('click', function () {
+          if (b.disabled) return;
+          if (!USER) { needSignIn(card); return; }
+          var want = +b.getAttribute('data-vote');
+          var next = (MINE[id] || 0) === want ? 0 : want;
+          b.disabled = true;
+          sb.rpc('quote_vote', { p_quote: id, p_vote: next })
+            .then(function (res) {
+              if (res.error) throw res.error;
+              var row = res.data && res.data[0];
+              if (row) COUNTS[id] = { likes: row.likes || 0, dislikes: row.dislikes || 0 };
+              if (next) MINE[id] = next; else delete MINE[id];
+              paint(id);
+            })
+            .catch(function () {})
+            .then(function () { b.disabled = false; });
+        });
+      });
+      paint(id);
+    });
   }
 
   function bindCards(cards) {
     cards.forEach(function (card) {
       var quote = card.getAttribute('data-quote') || '';
       var src = card.getAttribute('data-src') || '';
-      var text = quote + '\n\n— هاني الفرماوي، من «' + src + '»\n' + pageUrl;
+      var who = card.getAttribute('data-author') || '';
+      var text = quote + '\n\n' + credit(src, who) + '\n' + pageUrl;
       var wa = card.querySelector('[data-share="wa"]');
       if (wa) { wa.href = 'https://wa.me/?text=' + encodeURIComponent(text); wa.target = '_blank'; wa.rel = 'noopener'; }
       var fb = card.querySelector('[data-share="fb"]');
@@ -263,6 +380,7 @@
 
   function buildFilters(rows, cards) {
     var box = document.getElementById('qFilters');
+    var empty = document.getElementById('qEmpty');
     var groups = [];
     rows.forEach(function (q) {
       var key = q.novel_slug || 'none';
@@ -271,25 +389,41 @@
       if (!g) { g = { key: key, label: label, n: 0 }; groups.push(g); }
       g.n++;
     });
+
+    function apply(f) {
+      var shown = 0;
+      cards.forEach(function (c) {
+        var match = (f === 'all' || c.getAttribute('data-book') === f);
+        c.hidden = !match;
+        if (match) shown++;
+      });
+      if (empty) empty.hidden = shown > 0;
+    }
+
+    /* كتب كتير = قائمة منسدلة بدل صف طويل من الأزرار */
+    if (groups.length > 6) {
+      var sel = '<select id="qFilter" aria-label="تصفية الاقتباسات حسب الرواية">' +
+        '<option value="all">الكل (' + S.ar(rows.length) + ')</option>' +
+        groups.map(function (g) {
+          return '<option value="' + S.esc(g.key) + '">' + S.esc(g.label) + ' (' + S.ar(g.n) + ')</option>';
+        }).join('') +
+        '</select>';
+      box.innerHTML = sel;
+      box.querySelector('select').addEventListener('change', function () { apply(this.value); });
+      return;
+    }
+
     var html = '<button type="button" data-filter="all" aria-pressed="true">الكل <span>' + S.ar(rows.length) + '</span></button>';
     groups.forEach(function (g) {
       html += '<button type="button" data-filter="' + S.esc(g.key) + '" aria-pressed="false">' + S.esc(g.label) + ' <span>' + S.ar(g.n) + '</span></button>';
     });
     box.innerHTML = html;
 
-    var empty = document.getElementById('qEmpty');
     var filters = [].slice.call(box.querySelectorAll('button'));
     filters.forEach(function (b) {
       b.addEventListener('click', function () {
-        var f = b.getAttribute('data-filter');
         filters.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-        var shown = 0;
-        cards.forEach(function (c) {
-          var match = (f === 'all' || c.getAttribute('data-book') === f);
-          c.hidden = !match;
-          if (match) shown++;
-        });
-        if (empty) empty.hidden = shown > 0;
+        apply(b.getAttribute('data-filter'));
       });
     });
   }
@@ -305,14 +439,56 @@
     tag.textContent = JSON.stringify(obj);
   }
 
+  /* اسم المؤلف من سجل الكتاب نفسه (novels)، مش من سلسلة ثابتة في الصفحة */
+  async function loadAuthors(rows) {
+    var slugs = [];
+    rows.forEach(function (q) {
+      if (q.novel_slug && slugs.indexOf(q.novel_slug) < 0) slugs.push(q.novel_slug);
+    });
+    if (!slugs.length) return {};
+    try {
+      var books = await S.get('novels?select=slug,author&slug=in.(' + slugs.map(encodeURIComponent).join(',') + ')');
+      var out = {};
+      books.forEach(function (b) { if (b.author) out[b.slug] = b.author; });
+      return out;
+    } catch (err) {
+      return {};
+    }
+  }
+
+  /* أي اقتباس معلَّم hidden في قاعدة البيانات ما يظهرش، والصف نفسه بيفضل موجود */
+  async function hiddenIds() {
+    try {
+      var rows = await S.get('quotes?select=id&hidden=eq.true');
+      var out = {};
+      rows.forEach(function (r) { out[r.id] = true; });
+      return out;
+    } catch (err) {
+      return {};
+    }
+  }
+
   async function init() {
     var grid = document.getElementById('qGrid');
     var empty = document.getElementById('qEmpty');
     try {
-      var rows = await S.get('quotes_public?select=*&order=sort_order.asc,created_at.asc');
+      var hide = await hiddenIds();
+      var rows = (await S.get('quotes_public?select=*&order=sort_order.asc,created_at.asc'))
+        .filter(function (q) { return !hide[q.id]; });
       if (!rows.length) { if (empty) empty.hidden = false; return; }
+      var authors = await loadAuthors(rows);
+      rows.forEach(function (q) { q.author = authors[q.novel_slug] || ''; });
+      var counts = await loadCounts();
+      USER = await currentUser();
       grid.innerHTML = rows.map(card).join('');
       var cards = [].slice.call(grid.querySelectorAll('.qcard'));
+      if (counts) {
+        COUNTS = counts;
+        MINE = await loadMine();
+        bindVotes(cards);
+      } else {
+        [].forEach.call(grid.querySelectorAll('.qvote'), function (v) { v.parentNode.removeChild(v); });
+      }
       bindCards(cards);
       buildFilters(rows, cards);
       setJsonLd({
@@ -324,7 +500,9 @@
           var item = {
             '@type': 'Quotation',
             text: q.text,
-            author: { '@id': 'https://hany-elframawy.github.io/#person' }
+            author: q.author
+              ? { '@type': 'Person', name: q.author }
+              : { '@id': 'https://hany-elframawy.github.io/#person' }
           };
           if (q.source_label) item.about = { '@type': 'Book', name: q.source_label };
           return { '@type': 'ListItem', position: i + 1, item: item };
