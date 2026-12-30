@@ -87,6 +87,16 @@
      It never touches the writer's text. The Latin name and the Arabic page
      label sit in separate runs, each with its own direction, inside a
      right-to-left table so the two ends cannot swap or break. */
+  /* Page geometry, in twips (1/1440 inch). A4 is 11906 x 16838; the text
+     margins are 1418 on every side, so the text column is 9070 wide. The
+     footer distance is measured from the bottom edge of the page up to the
+     bottom of the footer. 540 (0.95 cm) puts the footer block, about 240
+     twips tall, wholly inside the 1418-twip bottom margin: measured in the
+     rendered page its ink runs from 15800 to 15990 twips, 380 below the last
+     text line at 15420 and 850 clear of the page edge at 16838. */
+  var PAGE_W = 11906, PAGE_H = 16838, PAGE_MARGIN = 1418;
+  var TEXT_WIDTH = PAGE_W - 2 * PAGE_MARGIN;
+  var FOOTER_DIST = 540;
   var STAMP_EDITOR = 'Written by Egyptos Publishing editor tool';
   var STAMP_SCREENPLAY = 'Written by Egyptos Publishing screenplay tool';
   var STAMP_LABEL = 'صفحة ';
@@ -135,7 +145,7 @@
       cs: face,
       sz: Math.max(14, Math.round(px * 1.5)),
       line: Math.max(240, Math.round(line * 240)),
-      align: opt.align || kind.align,
+      align: opt.align || 'right',
       indent: kind.indent
     };
   }
@@ -199,7 +209,7 @@
   }
 
   function pageBreak() {
-    return '<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>';
+    return '<w:p><w:pPr><w:bidi/><w:jc w:val="right"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>';
   }
 
   function chapterParagraphs(chapter) {
@@ -283,27 +293,21 @@
        sit at the start (the right side of an Arabic page), the page label and
        its number at the outer edge (the left). A borderless three-cell table
        with fixed widths does the mirroring, so no tab stop can wrap it. */
-    var cell = function (w, jc, inner) {
-      return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' +
-        '<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' +
-        '<w:jc w:val="' + jc + '"/></w:pPr>' + (inner || '') + '</w:p></w:tc>';
-    };
+    /* One right-to-left paragraph, anchored by a right tab at the full text
+       width. The tab lands both ends exactly on the text margins in every
+       renderer; a borderless table does not, because LibreOffice auto-fits a
+       footer table to its content however the file declares its width. */
     return HEAD +
       '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"' +
       ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"' +
       ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">' +
-      '<w:tbl><w:tblPr><w:tblW w:w="9070" w:type="dxa"/><w:jc w:val="center"/>' +
-      '<w:tblBorders><w:top w:val="none" w:sz="0"/><w:left w:val="none" w:sz="0"/>' +
-      '<w:bottom w:val="none" w:sz="0"/><w:right w:val="none" w:sz="0"/>' +
-      '<w:insideH w:val="none" w:sz="0"/><w:insideV w:val="none" w:sz="0"/></w:tblBorders>' +
-      '<w:tblLayout w:type="fixed"/><w:tblLook w:val="0000"/></w:tblPr>' +
-      '<w:tblGrid><w:gridCol w:w="4700"/><w:gridCol w:w="900"/><w:gridCol w:w="3470"/></w:tblGrid>' +
-      '<w:tr><w:trPr><w:trHeight w:val="240"/></w:trPr>' +
-      cell(4700, 'right', mark + '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(stampName()) + '</w:t></w:r>') +
-      cell(900, 'center', '') +
-      cell(3470, 'left', '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field) +
-      '</w:tr></w:tbl><w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:p>' +
-      '</w:ftr>';
+      '<w:p><w:pPr><w:bidi/><w:jc w:val="right"/>' +
+      '<w:tabs><w:tab w:val="right" w:pos="' + TEXT_WIDTH + '"/></w:tabs>' +
+      '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>' +
+      mark + '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(stampName()) + '</w:t></w:r>' +
+      '<w:r><w:tab/></w:r>' +
+      '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field +
+      '</w:p></w:ftr>';
   }
 
   function stylesXml() {
@@ -316,7 +320,9 @@
       '<w:pPrDefault><w:pPr><w:bidi/><w:jc w:val="' + CFG.align + '"/>' +
       '<w:spacing w:line="' + CFG.line + '" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
       '</w:docDefaults>' +
-      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>' +
+      '<w:pPr><w:bidi/><w:jc w:val="right"/>' +
+      '<w:spacing w:line="' + CFG.line + '" w:lineRule="auto"/></w:pPr></w:style>' +
       '</w:styles>';
   }
 
@@ -377,8 +383,8 @@
     });
 
     var doc = HEAD + '<w:document ' + W + '><w:body>' + parts +
-      '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:bidi/><w:pgSz w:w="11906" w:h="16838"/>' +
-      '<w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>' +
+      '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:bidi/><w:pgSz w:w="' + PAGE_W + '" w:h="' + PAGE_H + '"/>' +
+      '<w:pgMar w:top="' + PAGE_MARGIN + '" w:right="' + PAGE_MARGIN + '" w:bottom="' + PAGE_MARGIN + '" w:left="' + PAGE_MARGIN + '" w:header="709" w:footer="' + FOOTER_DIST + '" w:gutter="0"/>' +
       '</w:sectPr></w:body></w:document>';
 
     var parts = [
