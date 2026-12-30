@@ -107,6 +107,20 @@
   .home-h1{font-size:1.7rem;margin-top:22px}
   .home-note{font-size:.9rem}
 }
+
+/* البحث في الكتالوج: يعمل بالكتابة، ويطابق أ/إ/آ/ا وة/ه وى/ي ويهمل التشكيل */
+.cat-search{margin:0 0 24px;max-width:520px}
+.cat-label{display:block;font-family:"Amiri",serif;font-size:.95rem;color:var(--ink-soft,#5c5145);margin:0 0 8px}
+.cat-field{display:flex;gap:8px;align-items:center}
+.cat-field input{flex:1 1 auto;min-width:0;font-family:"Noto Naskh Arabic",serif;font-size:1rem;padding:11px 14px;border:1px solid var(--line,#e3dccd);border-radius:4px;background:#fffdf8;color:var(--ink,#2a2119);scroll-margin-top:90px}
+.cat-field input:focus{outline:2px solid var(--accent,#a2542f);outline-offset:1px}
+.cat-clear{flex:0 0 auto;font-family:"Noto Naskh Arabic",serif;font-size:.86rem;cursor:pointer;padding:10px 14px;border:1px solid var(--line,#e3dccd);border-radius:4px;background:#fff;color:var(--ink-soft,#5c5145)}
+.cat-clear:hover{border-color:var(--accent,#a2542f);color:var(--accent,#a2542f)}
+.cat-status{margin:10px 0 0;font-size:.85rem;color:var(--muted,#8a7f6d);min-height:1.2em}
+@media (max-width:760px){
+  .cat-search{max-width:none}
+  .cat-field input{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -213,9 +227,20 @@
 
   <section id="shelf" class="home-shelf">
     <div class="wrap">
-      <h1 class="home-h1">تقييم الروايات</h1>
+      <h1 class="home-h1">الكتالوج</h1>
       <p class="home-note">لكل رواية هنا صفحتها: أعطها نجومك من خمسة، واكتب مراجعتك، واقرأ ما كتبه غيرك. بلا حساب وبلا تسجيل، والمراجعة تظهر بعد مراجعة الإدارة.</p>
-      <ul class="shelf-grid shelf-grid-lead" id="homeShelf" aria-live="polite"><li class="shelf-empty">جارٍ تحميل الرفّ…</li></ul>
+
+      <div class="cat-search" role="search">
+        <label class="cat-label" for="catQ">ابحث في الكتالوج</label>
+        <div class="cat-field">
+          <input id="catQ" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+                 placeholder="اسم الرواية أو اسم المؤلف" aria-describedby="catStatus">
+          <button type="button" class="cat-clear" id="catClear" hidden aria-label="مسح البحث">مسح</button>
+        </div>
+        <p class="cat-status" id="catStatus" role="status" aria-live="polite"></p>
+      </div>
+
+      <ul class="shelf-grid shelf-grid-lead" id="homeShelf" aria-live="polite"><li class="shelf-empty">جارٍ تحميل الكتالوج…</li></ul>
       <p class="home-more"><a class="buy-btn" href="reviews.html">كل الروايات في رفّ القراء</a></p>
     </div>
   </section>
@@ -295,33 +320,80 @@
 
 <script src="shelf.js"></script>
 <script>
-/* الصفحة الرئيسية: الرفّ نفسه، من قاعدة الموقع مباشرة */
+/* الصفحة الرئيسية: الكتالوج من قاعدة الموقع، وبحث فوري بالعنوان أو اسم المؤلف */
 (function () {
   var grid = document.getElementById('homeShelf');
+  var input = document.getElementById('catQ');
+  var clearBtn = document.getElementById('catClear');
+  var statusEl = document.getElementById('catStatus');
   if (!grid || !window.Shelf) return;
   var S = window.Shelf;
+  var initial = null, seq = 0, timer = null;
+
+  function card(n) {
+    var href = 'reviews.html?novel=' + encodeURIComponent(n.slug);
+    var rating = n.forthcoming
+      ? '<span class="badge warn">لم تصدر بعد</span>'
+      : (n.review_count
+          ? S.stars(Number(n.avg_rating)) + '<span>' + S.arDec(Number(n.avg_rating)) + '</span>' +
+            '<span class="rate-count">من ٥ · ' + S.ar(n.review_count) + ' مراجعة</span>'
+          : '<span class="none">لا مراجعات بعد</span>');
+    return '<li class="shelf-card">' +
+      '<a href="' + href + '">' + S.cover(n.cover_url, n.title, '') + '</a>' +
+      '<a href="' + href + '" style="border:0"><p class="t">' + S.esc(n.title) + '</p></a>' +
+      '<p class="a">' + S.esc(n.author) + '</p>' +
+      '<div class="r">' + rating + '</div>' +
+      '</li>';
+  }
+
+  function paint(rows, emptyText) {
+    grid.innerHTML = rows.length ? rows.map(card).join('') : '<li class="shelf-empty">' + emptyText + '</li>';
+    if (rows.length && S.coverFallbacks) S.coverFallbacks(grid);
+  }
+
   S.get('novel_ratings?select=slug,title,author,cover_url,review_count,avg_rating,forthcoming,forthcoming_note' +
         '&order=review_count.desc,avg_rating.desc,has_cover.desc,title.asc&limit=12')
-    .then(function (rows) {
-      if (!rows.length) { grid.innerHTML = '<li class="shelf-empty">لا روايات في الرفّ بعد.</li>'; return; }
-      grid.innerHTML = rows.map(function (n) {
-        var href = 'reviews.html?novel=' + encodeURIComponent(n.slug);
-        var rating = n.forthcoming
-          ? '<span class="badge warn">لم تصدر بعد</span>'
-          : (n.review_count
-              ? S.stars(Number(n.avg_rating)) + '<span>' + S.arDec(Number(n.avg_rating)) + '</span>' +
-                '<span class="rate-count">من ٥ · ' + S.ar(n.review_count) + ' مراجعة</span>'
-              : '<span class="none">لا مراجعات بعد</span>');
-        return '<li class="shelf-card">' +
-          '<a href="' + href + '">' + S.cover(n.cover_url, n.title, '') + '</a>' +
-          '<a href="' + href + '" style="border:0"><p class="t">' + S.esc(n.title) + '</p></a>' +
-          '<p class="a">' + S.esc(n.author) + '</p>' +
-          '<div class="r">' + rating + '</div>' +
-          '</li>';
-      }).join('');
-      if (S.coverFallbacks) S.coverFallbacks(grid);
-    })
-    .catch(function () { grid.innerHTML = '<li class="shelf-empty">تعذّر تحميل الرفّ الآن.</li>'; });
+    .then(function (rows) { initial = rows; paint(rows, 'لا روايات في الكتالوج بعد.'); })
+    .catch(function () { paint([], 'تعذّر تحميل الكتالوج الآن.'); });
+
+  function run(q) {
+    var mine = ++seq;
+    S.rpc('search_novels', { p_q: q, p_limit: 50 }).then(function (rows) {
+      if (mine !== seq) return;
+      rows = rows || [];
+      paint(rows, 'لا رواية ولا مؤلف بهذا الاسم. جرّب كلمة أقصر، أو اكتب الاسم كما تسمعه.');
+      if (!rows.length) statusEl.textContent = 'لا نتائج.';
+      else if (rows.length >= 50) statusEl.textContent = 'أكثر من ٥٠ نتيجة — اكتب أكثر لتحصر البحث.';
+      else statusEl.textContent = S.ar(rows.length) + ' نتيجة';
+    }).catch(function () {
+      if (mine !== seq) return;
+      paint([], 'تعذّر البحث الآن. جرّب مرة أخرى.');
+      statusEl.textContent = '';
+    });
+  }
+
+  if (input) {
+    input.addEventListener('input', function () {
+      var q = input.value.trim();
+      if (clearBtn) clearBtn.hidden = !q;
+      clearTimeout(timer);
+      if (!q) { seq++; statusEl.textContent = ''; if (initial) paint(initial, 'لا روايات في الكتالوج بعد.'); return; }
+      timer = setTimeout(function () { run(q); }, 160);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { input.value = ''; input.dispatchEvent(new Event('input')); }
+    });
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      input.value = '';
+      clearBtn.hidden = true;
+      seq++;
+      statusEl.textContent = '';
+      if (initial) paint(initial, 'لا روايات في الكتالوج بعد.');
+      input.focus();
+    });
+  }
 })();
 </script>
 
