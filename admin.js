@@ -2,7 +2,14 @@
 (function () {
   var S = window.Shelf;
   var el = function (id) { return document.getElementById(id); };
-  var session = sessionStorage.getItem('shelf_jwt') || '';
+  /* الجلسة بتتخزن مع refresh_token، وبتتجدد لوحدها قبل أي طلب.
+     قبل كده كانت بتخزن access_token بس، وبعد ساعة كل طلب إداري كان بيرجع «not admin». */
+  var auth = (function () {
+    try { var v = JSON.parse(sessionStorage.getItem('shelf_jwt') || 'null'); if (v && v.access_token) return v; } catch (e) {}
+    var t = sessionStorage.getItem('shelf_jwt') || '';
+    return t ? { access_token: t, refresh_token: '', expires_at: 0 } : null;
+  })();
+  var session = auth ? auth.access_token : '';
   var reviewStatus = 'pending';
   var annStatus = 'pending';
 
@@ -15,7 +22,29 @@
     msg.t = setTimeout(function () { box.hidden = true; }, 6000);
   }
 
+  function saveAuth(a) {
+    auth = a;
+    session = a ? a.access_token : '';
+    if (a) sessionStorage.setItem('shelf_jwt', JSON.stringify(a)); else sessionStorage.removeItem('shelf_jwt');
+  }
+
+  async function ensureToken() {
+    if (!auth) throw new Error('مفيش جلسة. ادخل بحساب الإدارة.');
+    var now = Math.floor(Date.now() / 1000);
+    if (auth.expires_at && auth.expires_at - 90 > now) return;
+    if (!auth.refresh_token) throw new Error('انتهت الجلسة. سجّل الدخول من جديد.');
+    var r = await fetch(S.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { apikey: S.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: auth.refresh_token })
+    });
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok || !d || !d.access_token) throw new Error('انتهت الجلسة. سجّل الدخول من جديد.');
+    saveAuth(d);
+  }
+
   async function rpc(name, args) {
+    await ensureToken();
     var r = await fetch(S.url + '/rest/v1/rpc/' + name, {
       method: 'POST',
       headers: {
@@ -45,8 +74,7 @@
     if (!r.ok || !data || !data.access_token) {
       throw new Error((data && (data.error_description || data.msg)) || 'تعذّر الدخول.');
     }
-    session = data.access_token;
-    sessionStorage.setItem('shelf_jwt', session);
+    saveAuth(data);
   }
 
   function open() {
