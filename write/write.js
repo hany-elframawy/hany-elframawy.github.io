@@ -293,7 +293,7 @@
           <div class="side-top">
             <a class="back" href="#/">→ كل الأعمال</a>
             <input class="work-title" id="work-title" type="text" value="${w.title}" aria-label="عنوان العمل">
-            <div class="side-meta" id="work-meta">${num(S.chapters.length)} فصل · ${num(total)} كلمة</div>
+            <div class="side-meta" id="work-meta">${num(S.chapters.length)} فصل${total ? ' · ' + num(total) + ' كلمة' : ''}</div>
           </div>
           <ul class="chap-list" id="chap-list"></ul>
           <div class="side-foot">
@@ -360,13 +360,13 @@
       var cur = S.ch && S.ch.id === c.id;
       return h`<li><button type="button" class="chap-btn" data-act="pick-chapter" data-id="${c.id}" aria-current="${cur ? 'true' : 'false'}">
         <span class="ct">${c.title}</span>
-        <span class="cw">${num(c.word_count || 0)} كلمة</span>
+        <span class="cw">${c.word_count ? num(c.word_count) + ' كلمة' : 'لسه فاضي'}</span>
       </button></li>`;
     }).join('');
     var meta = $('#work-meta');
     if (meta) {
       var total = S.chapters.reduce(function (a, c) { return a + (c.word_count || 0); }, 0);
-      meta.textContent = num(S.chapters.length) + ' فصل · ' + num(total) + ' كلمة';
+      meta.textContent = num(S.chapters.length) + ' فصل' + (total ? ' · ' + num(total) + ' كلمة' : '');
     }
   }
 
