@@ -104,7 +104,7 @@ language sql security definer set search_path = public as $$
   limit least(coalesce(p_limit, 200), 500);
 $$;
 
-revoke all on function public.admin_reader_notes(text,int) from public;
+revoke all on function public.admin_reader_notes(text,int) from public, anon;
 grant execute on function public.admin_reader_notes(text,int) to authenticated;
 
 create or replace function public.admin_set_reader_note(p_id uuid, p_status text)
@@ -120,7 +120,7 @@ begin
   update public.reader_notes set status = p_status where id = p_id;
 end $$;
 
-revoke all on function public.admin_set_reader_note(uuid,text) from public;
+revoke all on function public.admin_set_reader_note(uuid,text) from public, anon;
 grant execute on function public.admin_set_reader_note(uuid,text) to authenticated;
 
 create or replace function public.admin_reader_notes_new_count()
@@ -131,5 +131,5 @@ language sql security definer set search_path = public as $$
               else 0 end;
 $$;
 
-revoke all on function public.admin_reader_notes_new_count() from public;
+revoke all on function public.admin_reader_notes_new_count() from public, anon;
 grant execute on function public.admin_reader_notes_new_count() to authenticated;
