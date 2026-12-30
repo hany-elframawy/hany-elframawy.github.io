@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>إدارة رفّ القراء — هاني الفرماوي</title>
+<link rel="icon" href="icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shelf.css">
+<style>
+  .adm{padding:40px 0 80px}
+  .adm h1{font-family:"Amiri",serif;font-size:clamp(1.5rem,3.5vw,2.1rem);margin:0 0 6px}
+  .adm .hint{color:var(--muted);margin:0 0 24px;font-size:.95rem}
+  .adm-gate{max-width:420px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .adm-gate label{flex:1 1 240px}
+  .adm-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;border-bottom:1px solid var(--line);padding-bottom:12px}
+  .adm-tabs button{font:inherit;font-size:.92rem;background:transparent;border:1px solid var(--line);color:var(--ink);
+    padding:8px 16px;border-radius:2px;cursor:pointer}
+  .adm-tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fdf9f2}
+  .adm-row{border:1px solid var(--line);background:var(--paper-2);padding:14px 16px;margin:0 0 12px;display:flex;
+    gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .adm-row .body{flex:1 1 320px;min-width:0}
+  .adm-row h3{font-family:"Amiri",serif;font-size:1.1rem;margin:0 0 4px}
+  .adm-row .meta{color:var(--muted);font-size:.82rem;margin:0 0 8px}
+  .adm-row p{margin:0 0 8px;font-size:.95rem;line-height:1.6;white-space:pre-wrap}
+  .adm-row .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .adm-row .acts .btn{font-size:.86rem;padding:7px 14px}
+  .adm-row .acts input[type=url]{font:inherit;font-size:.88rem;padding:7px 10px;border:1px solid var(--line);
+    background:#fff;min-width:240px;flex:1 1 240px}
+  .adm-cover{width:56px;height:84px;flex:0 0 auto}
+  .adm-cover .shelf-cover{box-shadow:none}
+  .adm-msg{padding:10px 14px;border:1px solid var(--line);margin:0 0 16px;font-size:.92rem}
+  .adm-msg.err{border-color:#b3261e;color:#7d1a15;background:#fdf3f2}
+  .adm-msg.ok{border-color:#2e6b3a;color:#1e4a28;background:#f2f8f3}
+  .adm-field{display:block;margin:0 0 12px}
+  .adm-field span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+  .adm-field input{font:inherit;padding:9px 12px;border:1px solid var(--line);background:#fff;width:100%}
+  .adm-search{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+  .adm-search input{flex:1 1 260px;font:inherit;padding:9px 12px;border:1px solid var(--line);background:#fff}
+</style>
+</head>
+<body>
+<main class="adm">
+  <div class="wrap">
+    <h1>إدارة رفّ القراء</h1>
+    <p class="hint">صفحة خاصة. تُفتح برمز الإدارة، ولا تظهر في القوائم ولا في خريطة الموقع ولا في محرّكات البحث.</p>
+
+    <div class="adm-msg" id="adm-msg" hidden></div>
+
+    <section id="gate">
+      <p class="hint">الدخول بحساب الإدارة في Supabase. كل فعل هنا يتحقّق منه الخادم من جلستك، لا من صفحة المتصفح.</p>
+      <div class="adm-gate">
+        <label class="adm-field"><span>البريد الإلكتروني</span>
+          <input type="email" id="adm-email" autocomplete="username" spellcheck="false">
+        </label>
+        <label class="adm-field"><span>كلمة المرور</span>
+          <input type="password" id="adm-pass" autocomplete="current-password" spellcheck="false">
+        </label>
+        <button class="btn" id="adm-enter">دخول</button>
+        <button class="btn ghost" id="adm-forget" hidden>خروج</button>
+      </div>
+    </section>
+
+    <section id="panel" hidden>
+      <div class="adm-tabs" role="tablist">
+        <button role="tab" data-tab="reviews" aria-selected="true">المراجعات</button>
+        <button role="tab" data-tab="announce" aria-selected="false">الإعلانات</button>
+        <button role="tab" data-tab="novels" aria-selected="false">الروايات والأغلفة</button>
+      </div>
+
+      <div id="tab-reviews">
+        <div class="adm-tabs" style="border:0;padding:0;margin-bottom:14px">
+          <button class="btn ghost" data-rstatus="published" aria-selected="true">المنشورة</button>
+          <button class="btn ghost" data-rstatus="hidden" aria-selected="false">المخفية</button>
+        </div>
+        <div id="reviews-list"></div>
+      </div>
+
+      <div id="tab-announce" hidden>
+        <div class="adm-tabs" style="border:0;padding:0;margin-bottom:14px">
+          <button class="btn ghost" data-astatus="pending" aria-selected="true">بانتظار المراجعة</button>
+          <button class="btn ghost" data-astatus="published" aria-selected="false">المنشورة</button>
+          <button class="btn ghost" data-astatus="hidden" aria-selected="false">المخفية</button>
+        </div>
+        <div id="announce-list"></div>
+      </div>
+
+      <div id="tab-novels" hidden>
+        <div class="adm-search">
+          <input type="search" id="novel-q" placeholder="ابحث باسم الرواية أو المؤلف">
+          <button class="btn" id="novel-go">ابحث</button>
+        </div>
+        <div id="novels-list"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="shelf.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

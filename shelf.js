@@ -31,6 +31,19 @@
     return data;
   }
 
+  async function getPage(path) {
+    var r = await fetch(URL + '/rest/v1/' + path, { headers: headers({ Prefer: 'count=exact' }) });
+    if (!r.ok) throw new Error('تعذّر تحميل البيانات (' + r.status + ')');
+    var rows = await r.json();
+    var total = null;
+    var cr = r.headers.get('Content-Range') || r.headers.get('content-range') || '';
+    if (cr.indexOf('/') > -1) {
+      var t = cr.split('/')[1];
+      if (t && t !== '*') total = parseInt(t, 10);
+    }
+    return { rows: rows, total: total };
+  }
+
   /* تطبيع عربي/لاتيني للبحث */
   function norm(s) {
     return (s || '')
@@ -62,12 +75,17 @@
       '<span class="fill" style="width:' + pct.toFixed(1) + '%">' + s + '</span>' + s + '</span>';
   }
 
-  function cover(url, title, cls) {
-    var t = esc(title || '');
+  function fallbackHtml(title, author) {
+    return '<span class="fallback"><span class="fb-t">' + esc(title || '') + '</span>' +
+      (author ? '<span class="fb-a">' + esc(author) + '</span>' : '') + '</span>';
+  }
+
+  function cover(url, title, author, cls) {
+    var t = esc(title || ''), a = esc(author || '');
     if (!url) {
-      return '<div class="shelf-cover ' + (cls || '') + '"><span class="fallback">' + t + '</span></div>';
+      return '<div class="shelf-cover is-placeholder ' + (cls || '') + '">' + fallbackHtml(title, author) + '</div>';
     }
-    return '<div class="shelf-cover ' + (cls || '') + '" data-title="' + t + '">' +
+    return '<div class="shelf-cover ' + (cls || '') + '" data-title="' + t + '" data-author="' + a + '">' +
       '<img src="' + esc(url) + '" alt="غلاف ' + t + '" loading="lazy">' +
       '</div>';
   }
@@ -77,8 +95,8 @@
     (root || document).querySelectorAll('.shelf-cover img').forEach(function (img) {
       img.addEventListener('error', function () {
         var box = img.parentNode;
-        var t = box.getAttribute('data-title') || '';
-        box.innerHTML = '<span class="fallback">' + t + '</span>';
+        box.classList.add('is-placeholder');
+        box.innerHTML = fallbackHtml(box.getAttribute('data-title') || '', box.getAttribute('data-author') || '');
       }, { once: true });
     });
   }
@@ -92,7 +110,7 @@
   }
 
   window.Shelf = {
-    url: URL, key: KEY, get: get, rpc: rpc, norm: norm, ar: ar, arDec: arDec,
+    url: URL, key: KEY, get: get, getPage: getPage, rpc: rpc, norm: norm, ar: ar, arDec: arDec,
     esc: esc, stars: stars, cover: cover, coverFallbacks: coverFallbacks, fmtDate: fmtDate
   };
 })();

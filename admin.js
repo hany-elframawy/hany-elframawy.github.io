@@ -1,0 +1,266 @@
+/* إدارة رفّ القراء — رمز الإدارة يُخزَّن في جلسة المتصفح فقط */
+(function () {
+  var S = window.Shelf;
+  var el = function (id) { return document.getElementById(id); };
+  var session = sessionStorage.getItem('shelf_jwt') || '';
+  var reviewStatus = 'published';
+  var annStatus = 'pending';
+
+  function msg(kind, text) {
+    var box = el('adm-msg');
+    box.className = 'adm-msg ' + kind;
+    box.textContent = text;
+    box.hidden = false;
+    clearTimeout(msg.t);
+    msg.t = setTimeout(function () { box.hidden = true; }, 6000);
+  }
+
+  async function rpc(name, args) {
+    var r = await fetch(S.url + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: {
+        apikey: S.key,
+        Authorization: 'Bearer ' + session,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(args || {})
+    });
+    var text = await r.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+    if (!r.ok) {
+      var msg = (data && (data.message || data.hint || data.details)) || ('تعذّر الطلب (' + r.status + ')');
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  async function signIn(email, password) {
+    var r = await fetch(S.url + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: S.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password })
+    });
+    var data = await r.json().catch(function () { return null; });
+    if (!r.ok || !data || !data.access_token) {
+      throw new Error((data && (data.error_description || data.msg)) || 'تعذّر الدخول.');
+    }
+    session = data.access_token;
+    sessionStorage.setItem('shelf_jwt', session);
+  }
+
+  function open() {
+    el('gate').hidden = true;
+    el('panel').hidden = false;
+    el('adm-forget').hidden = false;
+    loadReviews();
+  }
+
+  el('adm-enter').addEventListener('click', async function () {
+    var email = el('adm-email').value.trim();
+    var pass = el('adm-pass').value;
+    if (!email || !pass) return msg('err', 'اكتب البريد وكلمة المرور.');
+    try {
+      await signIn(email, pass);
+      el('adm-pass').value = '';
+      open();
+      msg('ok', 'تم الدخول.');
+    } catch (e) {
+      session = '';
+      sessionStorage.removeItem('shelf_jwt');
+      msg('err', e.message || 'البيانات غير صحيحة.');
+    }
+  });
+
+  el('adm-pass').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') el('adm-enter').click();
+  });
+
+  el('adm-forget').addEventListener('click', function () {
+    session = '';
+    sessionStorage.removeItem('shelf_jwt');
+    el('panel').hidden = true;
+    el('gate').hidden = false;
+    el('adm-forget').hidden = true;
+  });
+
+  /* ---------- التبويبات ---------- */
+  document.querySelectorAll('[data-tab]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
+      b.setAttribute('aria-selected', 'true');
+      ['reviews', 'announce', 'novels'].forEach(function (t) {
+        el('tab-' + t).hidden = t !== b.getAttribute('data-tab');
+      });
+    });
+  });
+
+  /* ---------- المراجعات ---------- */
+  async function loadReviews() {
+    var box = el('reviews-list');
+    box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    try {
+      var rows = await rpc('admin_reviews', { p_status: reviewStatus, p_limit: 200 });
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا مراجعات في هذه الحالة.</p>'; return; }
+      box.innerHTML = rows.map(function (r) {
+        return '<article class="adm-row" data-id="' + S.esc(r.id) + '">' +
+          '<div class="body">' +
+            '<h3>' + S.esc(r.novel_title) + ' — ' + S.stars(r.rating) + '</h3>' +
+            '<p class="meta">' + S.esc(r.reader_name) + ' · ' + S.esc(r.reader_email) + ' · ' + S.fmtDate(r.created_at) + '</p>' +
+            '<p>' + S.esc(r.body) + '</p>' +
+          '</div>' +
+          '<div class="acts">' +
+            (r.status === 'published'
+              ? '<button class="btn ghost" data-act="hide">أخفِ</button>'
+              : '<button class="btn ghost" data-act="publish">انشر</button>') +
+            '<button class="btn ghost" data-act="delete">احذف</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    } catch (e) {
+      box.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
+    }
+  }
+
+  el('reviews-list').addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    var row = btn.closest('.adm-row');
+    var id = row.getAttribute('data-id');
+    var act = btn.getAttribute('data-act');
+    try {
+      if (act === 'delete') {
+        if (!confirm('حذف المراجعة نهائيًا؟')) return;
+        await rpc('admin_delete_review', { p_id: id });
+      } else {
+        await rpc('admin_set_review', { p_id: id, p_status: act === 'hide' ? 'hidden' : 'published' });
+      }
+      msg('ok', act === 'delete' ? 'حُذفت المراجعة.' : 'تغيّرت حالة المراجعة.');
+      loadReviews();
+    } catch (err) { msg('err', err.message); }
+  });
+
+  document.querySelectorAll('[data-rstatus]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-rstatus]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
+      b.setAttribute('aria-selected', 'true');
+      reviewStatus = b.getAttribute('data-rstatus');
+      loadReviews();
+    });
+  });
+
+  /* ---------- الإعلانات ---------- */
+  async function loadAnnounce() {
+    var box = el('announce-list');
+    box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    try {
+      var rows = await rpc('admin_announcements', { p_status: annStatus, p_limit: 200 });
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا إعلانات في هذه الحالة.</p>'; return; }
+      box.innerHTML = rows.map(function (a) {
+        return '<article class="adm-row" data-id="' + S.esc(a.id) + '">' +
+          '<div class="body">' +
+            '<h3>' + S.esc(a.submitted_title) + '</h3>' +
+            '<p class="meta">' + S.esc(a.author_name) + ' · ' + S.esc(a.author_email) +
+              ' · ISBN ' + S.esc(a.isbn) + ' · ' + S.fmtDate(a.created_at) + '</p>' +
+            '<p class="meta">طريقة التحقق: ' + S.esc(a.verify_method || '—') + ' — ' + S.esc(a.verify_note || '') + '</p>' +
+          '</div>' +
+          '<div class="acts">' +
+            (a.status !== 'published' ? '<button class="btn ghost" data-aact="published">انشر</button>' : '') +
+            (a.status !== 'pending' ? '<button class="btn ghost" data-aact="pending">أعِد للمراجعة</button>' : '') +
+            (a.status !== 'hidden' ? '<button class="btn ghost" data-aact="hidden">أخفِ</button>' : '') +
+          '</div>' +
+        '</article>';
+      }).join('');
+    } catch (e) {
+      box.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
+    }
+  }
+
+  el('announce-list').addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-aact]');
+    if (!btn) return;
+    var id = btn.closest('.adm-row').getAttribute('data-id');
+    try {
+      await rpc('admin_set_announcement', { p_id: id, p_status: btn.getAttribute('data-aact') });
+      msg('ok', 'تغيّرت حالة الإعلان.');
+      loadAnnounce();
+    } catch (err) { msg('err', err.message); }
+  });
+
+  document.querySelectorAll('[data-astatus]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-astatus]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
+      b.setAttribute('aria-selected', 'true');
+      annStatus = b.getAttribute('data-astatus');
+      loadAnnounce();
+    });
+  });
+
+  /* ---------- الروايات والأغلفة ---------- */
+  async function loadNovels(q) {
+    var box = el('novels-list');
+    box.innerHTML = '<p class="hint">جارٍ البحث…</p>';
+    try {
+      var rows = await rpc('admin_search_novels', { p_q: q || '', p_limit: 40 });
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا نتائج.</p>'; return; }
+      box.innerHTML = rows.map(function (n) {
+        return '<article class="adm-row" data-id="' + S.esc(n.novel_id) + '" data-slug="' + S.esc(n.slug) + '">' +
+          '<div class="adm-cover">' + S.cover(n.cover_url, n.title, n.author) + '</div>' +
+          '<div class="body">' +
+            '<h3>' + S.esc(n.title) + '</h3>' +
+            '<p class="meta">' + S.esc(n.author) + ' · المصدر: ' + S.esc(n.source || '—') +
+              (n.hidden ? ' · <b>مخفية</b>' : '') + '</p>' +
+            '<div class="acts">' +
+              '<input type="url" placeholder="رابط صورة الغلاف (https://…)" value="' + S.esc(n.cover_url || '') + '">' +
+              '<button class="btn ghost" data-nact="cover">احفظ الغلاف</button>' +
+              '<button class="btn ghost" data-nact="remove-cover">امسح الغلاف</button>' +
+              '<button class="btn ghost" data-nact="hide">' + (n.hidden ? 'أظهر' : 'أخفِ') + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+      S.coverFallbacks(box);
+    } catch (e) {
+      box.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
+    }
+  }
+
+  el('novels-list').addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-nact]');
+    if (!btn) return;
+    var row = btn.closest('.adm-row');
+    var id = row.getAttribute('data-id');
+    var act = btn.getAttribute('data-nact');
+    var input = row.querySelector('input[type=url]');
+    try {
+      if (act === 'cover') {
+        var url = (input.value || '').trim();
+        if (!/^https?:\/\//i.test(url)) return msg('err', 'اكتب رابط صورة يبدأ بـ https://');
+        await rpc('admin_set_cover', { p_novel_id: id, p_url: url });
+        msg('ok', 'حُفظ الغلاف. إن لم تُحمَّل الصورة سيعود العنوان وحده بدل صورة مكسورة.');
+      } else if (act === 'remove-cover') {
+        await rpc('admin_set_cover', { p_novel_id: id, p_url: '' });
+        msg('ok', 'مُسح الغلاف.');
+      } else {
+        await rpc('admin_set_novel_hidden', { p_novel_id: id, p_hidden: btn.textContent.indexOf('أظهر') === -1 });
+        msg('ok', 'تغيّرت حالة الظهور.');
+      }
+      loadNovels(el('novel-q').value);
+    } catch (err) { msg('err', err.message); }
+  });
+
+  el('novel-go').addEventListener('click', function () { loadNovels(el('novel-q').value); });
+  el('novel-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') loadNovels(this.value); });
+
+  /* ---------- بدء ---------- */
+  (async function start() {
+    if (!session) return;
+    try {
+      await rpc('admin_reviews', { p_status: 'published', p_limit: 1 });
+      open();
+    } catch (e) {
+      session = '';
+      sessionStorage.removeItem('shelf_jwt');
+    }
+  })();
+})();
