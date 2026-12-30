@@ -638,6 +638,18 @@
     try { localStorage.removeItem(RESC + id); } catch (e) {}
   }
 
+  /* The house name goes on the first line of any text file we hand out.
+     Anything we read back in loses that line, so a restore never puts our
+     name inside the writer's manuscript. */
+  var STAMP = 'Written by Egyptos Publishing editor tool';
+  function stampText(body) {
+    var t = String(body == null ? '' : body).replace(/^\s*Written by Egyptos Publishing editor tool\s*\r?\n/i, '');
+    return STAMP + '\n' + t;
+  }
+  function unstampText(t) {
+    return String(t == null ? '' : t).replace(/^\s*Written by Egyptos Publishing editor tool\s*\r?\n/i, '');
+  }
+
   function downloadText(text, filename) {
     var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     var url = URL.createObjectURL(blob);
@@ -1268,7 +1280,7 @@
     if (act === 'recover-yes') {
       var rec = S.recovery;
       if (rec && $('#editor')) {
-        $('#editor').value = rec.body;
+        $('#editor').value = unstampText(rec.body);
         S.dirty = true;
         clearRecover();
         updateCounts();
@@ -1279,7 +1291,7 @@
     if (act === 'recover-no') { if (S.ch) dropDraft(S.ch.id); clearRecover(); return; }
     if (act === 'rescue-download') {
       var rs = S.ch && rescuedOf(S.ch.id);
-      if (rs) downloadText(rs.body.replace(/\s+$/, '') + '\n\nEgyptos Publishing\n', safeName((S.work ? S.work.title : 'عمل') + ' - نسخة سابقة') + '.txt');
+      if (rs) downloadText(stampText(rs.body), safeName((S.work ? S.work.title : 'عمل') + ' - نسخة سابقة') + '.txt');
       return;
     }
     if (act === 'rescue-drop') { if (S.ch) { dropRescued(S.ch.id); renderRecover(); } return; }
