@@ -87,11 +87,7 @@
      It never touches the writer's text. The Latin name and the Arabic page
      label sit in separate runs, each with its own direction, inside a
      right-to-left table so the two ends cannot swap or break. */
-  /* The stamp follows the work's type: a screenplay carries the screenplay
-     tool line, a book carries the editor tool line. One line per footer,
-     chosen when the file is built, never part of the writer's text. */
-  var STAMP_EDITOR = 'Written by Egyptos Publishing editor tool';
-  var STAMP_SCREENPLAY = 'Written by Egyptos Publishing screenplay tool';
+  var STAMP_NAME = 'Written by Egyptos Publishing editor tool';
   var STAMP_LABEL = 'صفحة ';
 
   /* Faces: every one of these is an OFL Google font, so it can be used
@@ -123,8 +119,7 @@
       sz: Math.max(14, Math.round(px * 1.5)),
       line: Math.max(240, Math.round(line * 240)),
       align: opt.align || kind.align,
-      indent: kind.indent,
-      stamp: (opt.kind === 'screenplay' || opt.kind === 'tv_series') ? STAMP_SCREENPLAY : STAMP_EDITOR
+      indent: kind.indent
     };
   }
 
@@ -134,6 +129,7 @@
       (bold ? '<w:b/><w:bCs/>' : '') + (italic ? '<w:i/><w:iCs/>' : '') +
       '<w:rtl/><w:rFonts w:ascii="' + xesc(CFG.cs) + '" w:hAnsi="' + xesc(CFG.cs) + '" w:cs="' + xesc(CFG.cs) + '"/>' +
       '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>' +
+      '<w:lang w:bidi="ar-EG"/>' +
       '</w:rPr>';
   }
 
@@ -186,7 +182,7 @@
   }
 
   function pageBreak() {
-    return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    return '<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>';
   }
 
   function chapterParagraphs(chapter) {
@@ -240,11 +236,11 @@
   function stampXml(hasMark) {
     var sz = 16;
     var face = xesc(CFG.cs);
-    var latin = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="' + face + '"/>' +
-      '<w:color w:val="auto"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr>';
+    var latin = '<w:rPr><w:rtl/><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="' + face + '"/>' +
+      '<w:color w:val="auto"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/><w:lang w:bidi="ar-EG"/></w:rPr>';
     var arabic = '<w:rPr><w:rtl/><w:rFonts w:ascii="' + face + '" w:hAnsi="' + face + '" w:cs="' + face + '"/>' +
-      '<w:color w:val="auto"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr>';
-    var emu = 114300; /* 9pt tall, the mark is square */
+      '<w:color w:val="auto"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/><w:lang w:bidi="ar-EG"/></w:rPr>';
+    var emu = 114300;
     var mark = hasMark
       ? '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
         '<wp:extent cx="' + emu + '" cy="' + emu + '"/>' +
@@ -262,23 +258,34 @@
       : '';
     var field =
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="begin"/></w:r>' +
-      '<w:r>' + arabic + '<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
+      '<w:r>' + arabic + '<w:instrText xml:space="preserve"> PAGE \\* HINDIARABIC </w:instrText></w:r>' +
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="separate"/></w:r>' +
-      '<w:r>' + arabic + '<w:t>1</w:t></w:r>' +
+      '<w:r>' + arabic + '<w:t>\u0661</w:t></w:r>' +
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="end"/></w:r>';
+    /* The footer mirrors with the page: the house mark and its Latin stamp
+       sit at the start (the right side of an Arabic page), the page label and
+       its number at the outer edge (the left). A borderless two-cell table
+       with bidiVisual does the mirroring, so no tab stop can wrap it. */
+    var cell = function (w, jc, inner) {
+      return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' +
+        '<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' +
+        '<w:jc w:val="' + jc + '"/></w:pPr>' + (inner || '') + '</w:p></w:tc>';
+    };
     return HEAD +
       '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"' +
       ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"' +
       ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">' +
-      '<w:p><w:pPr><w:tabs><w:tab w:val="center" w:pos="4535"/><w:tab w:val="right" w:pos="9070"/></w:tabs>' +
-      '<w:bidi w:val="0"/>' +
-      '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>' +
-      '<w:r><w:tab/></w:r>' +
-      mark +
-      '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(CFG.stamp) + '</w:t></w:r>' +
-      '<w:r><w:tab/></w:r>' +
-      '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field +
-      '</w:p>' +
+      '<w:tbl><w:tblPr><w:tblW w:w="9070" w:type="dxa"/><w:jc w:val="center"/>' +
+      '<w:tblBorders><w:top w:val="none" w:sz="0"/><w:left w:val="none" w:sz="0"/>' +
+      '<w:bottom w:val="none" w:sz="0"/><w:right w:val="none" w:sz="0"/>' +
+      '<w:insideH w:val="none" w:sz="0"/><w:insideV w:val="none" w:sz="0"/></w:tblBorders>' +
+      '<w:tblLayout w:type="fixed"/><w:tblLook w:val="0000"/></w:tblPr>' +
+      '<w:tblGrid><w:gridCol w:w="4700"/><w:gridCol w:w="900"/><w:gridCol w:w="3470"/></w:tblGrid>' +
+      '<w:tr><w:trPr><w:trHeight w:val="240"/></w:trPr>' +
+      cell(4700, 'right', mark + '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(STAMP_NAME) + '</w:t></w:r>') +
+      cell(900, 'center', '') +
+      cell(3470, 'left', '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field) +
+      '</w:tr></w:tbl><w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:p>' +
       '</w:ftr>';
   }
 
