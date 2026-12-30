@@ -100,7 +100,11 @@
   function egp(piastres) {
     var n = (Number(piastres) || 0) / 100;
     try {
-      return new Intl.NumberFormat('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' ج.م';
+      /* Arabic-Indic digits, but ASCII separators: the Arabic decimal and
+         group marks are almost invisible, and a reader takes ١٬٠٠٥٫٦٤ for a
+         six-figure sum. One rule for every money figure on every screen. */
+      return new Intl.NumberFormat('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        .format(n).replace(/\u066C/g, ',').replace(/\u066B/g, '.') + ' ج.م';
     } catch (e) { return n.toFixed(2) + ' ج.م'; }
   }
   function when(iso) {
@@ -816,8 +820,13 @@
     var ct = await sb.from('writer_contacts').select('full_name,email,phone')
       .eq('owner_id', S.session.user.id).maybeSingle();
     var jb = await sb.rpc('my_author_jobs');
-    var mine = (jb.data || []).filter(function (j) { return j.work_id === S.work.id; })[0] || null;
-    S.proof = { last: last, contact: ct.data || null, job: mine };
+    var jobs = (jb.data || []).filter(function (j) { return j.work_id === S.work.id; })
+      .sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); });
+    var mine = jobs.filter(function (j) { return j.status !== 'done'; })[0] || jobs[0] || null;
+    /* A finished job's report must stay reachable while a newer request sits on
+       the same work, so the panel keeps the finished ones beside it. */
+    var past = jobs.filter(function (j) { return j.status === 'done' && (!mine || j.id !== mine.id); });
+    S.proof = { last: last, contact: ct.data || null, job: mine, past: past };
     var box = $('#proofbox');
     if (box) box.innerHTML = proofHtml();
   }
@@ -865,6 +874,12 @@
       <div class="quote" id="quote-box">${raw(quoteInner())}</div>
     </div>`;
 
+    var pastHtml = (S.proof && S.proof.past && S.proof.past.length)
+      ? '<div class="actions" style="margin:12px 0 0;flex-wrap:wrap">' + S.proof.past.map(function (j) {
+          return '<button type="button" class="ghost small" data-act="get-report" data-id="' + esc(j.id) + '">تقرير التعديلات — ' + when(j.completed_at || j.created_at) + '</button>';
+        }).join('') + '</div>'
+      : '';
+
     if (job && job.status !== 'done') {
       return h`<section class="panel proof">
         <h2>التدقيق</h2>
@@ -874,6 +889,7 @@
             : job.status === 'assigned' ? 'الشغل اتسند لمدقق.' : 'مدقق شغال على النص دلوقتي.'}${raw(job.due_at ? ' المفروض يخلص قبل ' + when(job.due_at) + '.' : '')}</span>
         </div>
         <p class="hint">النص اللي اختارته وقت الطلب محفوظ عند الدار عند المدقق. مش بيتحرك من عندك لحد ما تسلّمه.</p>
+        ${raw(pastHtml)}
       </section>`;
     }
 
@@ -888,6 +904,7 @@
           <button type="button" class="ghost small" data-act="get-delivery" data-id="${job.id}">نزّل النسخة المدققة</button>
           <button type="button" class="ghost small" data-act="get-report" data-id="${job.id}">تقرير التعديلات</button>
         </div>
+        ${raw(pastHtml)}
         <div class="rate">
           ${raw(stars ? '<p class="hint">تقييمك: ' + '★'.repeat(stars) + '☆'.repeat(5 - stars) + '</p>' : h`<p class="hint">قيّم الشغل — التقييم بيروح لسجل المدقق.</p>
           <div class="stars">${raw([1,2,3,4,5].map(function (n) {
@@ -1293,6 +1310,8 @@
 
   async function runAnalysis(workId) {
     if (!workId) { toast('اختار عمل الأول.', true); return; }
+    var wq = await sb.from('works').select('title').eq('id', workId).maybeSingle();
+    var workTitle = (wq.data && wq.data.title) || (S.work && S.work.title) || '';
     var r = await sb.from('chapters').select('title,body,position,word_count').eq('work_id', workId).order('position');
     if (r.error) { toast(msgFor(r.error), true); return; }
     var chs = r.data || [];
@@ -1307,7 +1326,7 @@
     lines.push('');
     lines.push('ده قياس للنص، مش حكم عليه.');
     lines.push('');
-    lines.push('العمل: ' + ((S.work && S.work.title) || ''));
+    lines.push('العمل: ' + workTitle);
     lines.push('الفصول: ' + num(chs.length) + ' — الكلمات: ' + num(totals.words));
     lines.push('');
     lines.push('— الفصول —');
