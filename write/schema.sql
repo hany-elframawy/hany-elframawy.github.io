@@ -383,7 +383,7 @@ create policy rates_admin on public.service_rates
   for all to authenticated using (public.is_staff_admin()) with check (public.is_staff_admin());
 
 insert into public.service_rates (service, role, client_price_per_word, payout_per_word, currency)
-select 'proofreading', 'proofreader', 10, 6, 'EGP'
+select 'proofreading', 'proofreader', 15, 10, 'EGP'
 where not exists (select 1 from public.service_rates where service = 'proofreading' and active);
 
 -- 8.3 jobs. Every figure is computed here and stored here.
@@ -420,7 +420,7 @@ create policy jobs_admin_read on public.proof_jobs
 
 create or replace function public.proof_jobs_before()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare r record;
+declare r record; q record;
 begin
   if tg_op = 'INSERT' then
     if new.client_price_per_word is null or new.payout_per_word is null then
@@ -432,8 +432,16 @@ begin
       new.payout_per_word       := coalesce(new.payout_per_word, r.payout_per_word);
       new.currency              := coalesce(new.currency, r.currency);
     end if;
+    -- the VAT rate is the one frozen on the request, not today's
+    if new.request_id is not null then
+      select * into q from public.proof_requests where id = new.request_id;
+      new.vat_bp := coalesce(q.vat_bp, new.vat_bp);
+    end if;
     new.client_total := new.client_price_per_word * new.word_count;
+    new.client_vat   := round(new.client_total::numeric * new.vat_bp / 10000)::int;
+    new.client_gross := new.client_total + new.client_vat;
     new.payout_total := new.payout_per_word * new.word_count;
+    /* الهامش صافي، من غير الضريبة: الضريبة مش دخل، دي أمانة للضرائب */
     new.margin       := new.client_total - new.payout_total;
     new.updated_at   := now();
     if new.assignee_id is not null then new.assigned_at := now(); end if;
@@ -442,6 +450,9 @@ begin
        or new.payout_per_word <> old.payout_per_word
        or new.word_count <> old.word_count
        or new.client_total <> old.client_total
+       or new.client_vat <> old.client_vat
+       or new.client_gross <> old.client_gross
+       or new.vat_bp <> old.vat_bp
        or new.payout_total <> old.payout_total
        or new.margin <> old.margin then
       raise exception 'job_figures_immutable';
@@ -531,10 +542,11 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- admin: everything, both numbers and the margin
+drop function if exists public.admin_jobs();
 create or replace function public.admin_jobs()
 returns table (id uuid, request_id uuid, author text, assignee text, word_count int, status text,
                currency text, client_price_per_word int, payout_per_word int,
-               client_total int, payout_total int, margin int,
+               client_total int, client_vat int, client_gross int, payout_total int, margin int,
                created_at timestamptz, completed_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -545,7 +557,7 @@ begin
            coalesce(sp.username, '—'),
            j.word_count, j.status, j.currency,
            j.client_price_per_word, j.payout_per_word,
-           j.client_total, j.payout_total, j.margin,
+           j.client_total, j.client_vat, j.client_gross, j.payout_total, j.margin,
            j.created_at, j.completed_at
       from public.proof_jobs j
       left join public.profiles ap on ap.id = j.author_id
@@ -651,6 +663,9 @@ alter table public.proof_requests add column if not exists chapter_ids uuid[] no
 alter table public.proof_requests add column if not exists client_price_per_word int;
 alter table public.proof_requests add column if not exists client_total int;
 alter table public.proof_requests add column if not exists currency text not null default 'EGP';
+alter table public.proof_requests add column if not exists vat_bp int not null default 1400;
+alter table public.proof_requests add column if not exists client_vat int not null default 0;
+alter table public.proof_requests add column if not exists client_gross int not null default 0;
 
 -- The quoted pair is frozen here, not on the request: the writer may read his
 -- own request row, and the proofreader's share must never be in it.
@@ -660,15 +675,20 @@ create table if not exists public.proof_quotes (
   payout_per_word       int not null check (payout_per_word >= 0),
   currency              text not null default 'EGP',
   word_count            int not null default 0,
+  vat_bp                int not null default 1400,
+  client_vat            int not null default 0,
+  client_gross          int not null default 0,
   created_at            timestamptz not null default now()
 );
 alter table public.proof_quotes enable row level security;
 revoke all on public.proof_quotes from anon, authenticated;
 
-create or replace function public.quote_proof(p_work uuid, p_chapters uuid[] default '{}')
-returns table (word_count int, chapter_count int, client_price_per_word int, client_total int, currency text)
+drop function if exists public.quote_proof(uuid, uuid[]);
+create function public.quote_proof(p_work uuid, p_chapters uuid[] default '{}')
+returns table (word_count int, chapter_count int, client_price_per_word int,
+               client_total int, client_vat int, client_gross int, vat_bp int, currency text)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_words int; v_chapters int; r record;
+declare v_words int; v_chapters int; r record; v_vat int;
 begin
   if auth.uid() is null then raise exception 'not_signed_in' using errcode = '42501'; end if;
   if not exists (select 1 from public.works w where w.id = p_work and w.owner_id = auth.uid()) then
@@ -689,40 +709,51 @@ begin
     where service = 'proofreading' and role = 'proofreader' and active
     order by created_at desc limit 1;
   if not found then raise exception 'no_active_rate'; end if;
+  v_vat := round(r.client_price_per_word::numeric * v_words * r.vat_bp / 10000)::int;
   return query select v_words, v_chapters, r.client_price_per_word,
-                      r.client_price_per_word * v_words, r.currency;
+                      r.client_price_per_word * v_words, v_vat,
+                      (r.client_price_per_word * v_words) + v_vat, r.vat_bp, r.currency;
 end; $$;
 
-create or replace function public.request_proof(p_work uuid, p_chapters uuid[] default '{}',
+drop function if exists public.request_proof(uuid, uuid[], text, text, text);
+create function public.request_proof(p_work uuid, p_chapters uuid[] default '{}',
   p_contact_name text default null, p_contact text default null, p_note text default null)
-returns table (request_id uuid, word_count int, chapter_count int,
-               client_price_per_word int, client_total int, currency text)
+returns table (request_id uuid, word_count int, chapter_count int, client_price_per_word int,
+               client_total int, client_vat int, client_gross int, currency text)
 language plpgsql security definer set search_path = '' as $$
-declare q record; v_id uuid;
+declare q record; v_id uuid; r record;
 begin
   select * into q from public.quote_proof(p_work, p_chapters);
+  select * into r from public.service_rates
+    where service = 'proofreading' and role = 'proofreader' and active
+    order by created_at desc limit 1;
   insert into public.proof_requests
     (owner_id, work_id, kind, word_count, chapter_count, chapter_ids,
-     contact_name, contact, note, client_price_per_word, client_total, currency)
+     contact_name, contact, note, client_price_per_word, client_total,
+     vat_bp, client_vat, client_gross, currency)
   values
     (auth.uid(), p_work,
      coalesce((select kind from public.works where id = p_work), 'novel'),
      q.word_count, q.chapter_count, coalesce(p_chapters, '{}'),
      p_contact_name, p_contact, p_note,
-     q.client_price_per_word, q.client_total, q.currency)
+     q.client_price_per_word, q.client_total,
+     q.vat_bp, q.client_vat, q.client_gross, q.currency)
   returning id into v_id;
-  insert into public.proof_quotes (request_id, client_price_per_word, payout_per_word, currency, word_count)
-  select v_id, r.client_price_per_word, r.payout_per_word, r.currency, q.word_count
-    from public.service_rates r
-   where r.service = 'proofreading' and r.role = 'proofreader' and r.active
-   order by r.created_at desc limit 1;
-  return query select v_id, q.word_count, q.chapter_count,
-                      q.client_price_per_word, q.client_total, q.currency;
+  insert into public.proof_quotes
+    (request_id, client_price_per_word, payout_per_word, currency, word_count,
+     vat_bp, client_vat, client_gross)
+  values (v_id, q.client_price_per_word, r.payout_per_word, q.currency, q.word_count,
+          q.vat_bp, q.client_vat, q.client_gross);
+  return query select v_id, q.word_count, q.chapter_count, q.client_price_per_word,
+                      q.client_total, q.client_vat, q.client_gross, q.currency;
 end; $$;
 
 -- 9.2 The pool, the deadline, and acceptance starting the clock.
 alter table public.proof_jobs add column if not exists due_days int not null default 7
   check (due_days between 1 and 365);
+alter table public.proof_jobs add column if not exists vat_bp int not null default 1400;
+alter table public.proof_jobs add column if not exists client_vat int not null default 0;
+alter table public.proof_jobs add column if not exists client_gross int not null default 0;
 alter table public.proof_jobs add column if not exists accepted_at timestamptz;
 alter table public.proof_jobs add column if not exists due_at timestamptz;
 
@@ -977,12 +1008,14 @@ end; $$;
 drop function if exists public.my_author_jobs();
 create or replace function public.my_author_jobs()
 returns table (id uuid, request_id uuid, work_id uuid, work_title text, word_count int, status text, currency text,
-               client_price_per_word int, client_total int, due_at timestamptz, stars int,
+               client_price_per_word int, client_total int, client_vat int, client_gross int,
+               due_at timestamptz, stars int,
                rating_source text, proofreader_name text,
                created_at timestamptz, completed_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select j.id, j.request_id, j.work_id, coalesce(w.title, ''),
-         j.word_count, j.status, j.currency, j.client_price_per_word, j.client_total,
+         j.word_count, j.status, j.currency, j.client_price_per_word,
+         j.client_total, j.client_vat, j.client_gross,
          j.due_at, r.stars, r.source,
          coalesce(p.display_name, ''),
          j.created_at, j.completed_at
@@ -1072,11 +1105,14 @@ revoke all on public.ledger_entries from anon, authenticated;
 -- 10.1 the debt, written when the writer sends, linked when the job exists
 create or replace function public.proof_requests_ledger()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_amount int;
 begin
-  if coalesce(new.client_total, 0) > 0 then
+  v_amount := coalesce(nullif(new.client_gross, 0), new.client_total, 0);
+  if v_amount > 0 then
     insert into public.ledger_entries (user_id, request_id, kind, state, amount, currency, note)
-    values (new.owner_id, new.id, 'debt', 'open', new.client_total, new.currency,
-            'التدقيق: ' || new.word_count || ' كلمة');
+    values (new.owner_id, new.id, 'debt', 'open', v_amount, new.currency,
+            'التدقيق: ' || new.word_count || ' كلمة (منها ' ||
+            coalesce(new.client_vat, 0) || ' قرش ضريبة)');
   end if;
   return new;
 end; $$;
@@ -1278,6 +1314,282 @@ end; $$;
 
 revoke all on function public.admin_ledger_entries(int) from public, anon;
 grant execute on function public.admin_ledger_entries(int) to authenticated;
+
+
+-- ============================================================
+-- 12. The services catalogue, and cover design.
+--     A service is a row here plus a rate row. Nothing else.
+--     Cover design adds the first file delivery and the first
+--     chat, both closed to anyone who is not on the job.
+-- ============================================================
+
+create table if not exists public.services (
+  code          text primary key,
+  name_ar       text not null,
+  blurb_ar      text,
+  kind          text not null check (kind in ('measured','human')),
+  unit          text not null default 'word' check (unit in ('word','1000_words','work')),
+  role          text,
+  vat_rate      numeric(4,2) not null default 0.14,
+  default_due_days int not null default 7 check (default_due_days between 1 and 365),
+  rounds_included int not null default 0,
+  includes      text[] not null default '{}',
+  why_ar        text,
+  active        boolean not null default true,
+  sort          int not null default 0,
+  created_at    timestamptz not null default now()
+);
+alter table public.services enable row level security;
+revoke all on public.services from anon, authenticated;
+grant select on public.services to authenticated;
+drop policy if exists services_read on public.services;
+create policy services_read on public.services for select to authenticated using (true);
+drop policy if exists services_admin on public.services;
+create policy services_admin on public.services for all to authenticated
+  using (public.is_staff_admin()) with check (public.is_staff_admin());
+
+insert into public.services (code, name_ar, blurb_ar, kind, unit, role, rounds_included, includes, why_ar, sort, active) values
+  ('proofreading', 'تدقيق لغوي', 'مدقق يقرأ النص ويصحح اللغة والإملاء والترقيم، ويرجعلك النص مصححًا مع تقرير بالتعديلات.', 'human', 'word', 'proofreader', 0, '{}', null, 1, true),
+  ('analysis',     'تقرير قياس النص', 'أرقام عن نصك: عدد كلمات كل فصل، الفروق بينها، منحنى الإيقاع، نسبة الحوار للسرد، الجمل المكررة. قياس مش حكم.', 'measured', 'work', null, 0, '{}', null, 2, true),
+  ('editorial',    'تقرير تحريري', 'قارئ محترف يقرأ مخطوطتك ويكتبلك رأيه: فين الإيقاع بيقع، إيه اللي شايل كل فصل، وأنهي فصل بيخسر القارئ وليه.', 'human', '1000_words', 'reader', 0, '{}', null, 3, true),
+  ('cover_design', 'تصميم غلاف', 'مصمم يعمل غلاف لروايتك على أساس موجز بتكتبه إنت، ومعاه شات تطلب فيه تعديلاتك.', 'human', 'work', 'designer', 2,
+    array['الغلاف الأمامي والخلفي والكعب',
+          'عرض الكعب محسوب من عدد الصفحات النهائي ونوع الورق، مش تخمين',
+          'ملف PDF جاهز للمطبعة بالـ bleed',
+          'صورة JPG للنسخة الإلكترونية بمقاسات كيندل',
+          'موك أب واحد',
+          'ملفات المصدر بتتسلم لك',
+          'جولتان تعديل',
+          'مصمم باسمه'],
+    'إيه اللي بتاخده هنا ومش بتاخده من غلاف بـ 50 جنيه: كعب محسوب على عدد صفحاتك الحقيقي، ملف مطبعة مش هيرجع لك، ملفات المصدر، مصمم باسمه، وغلاف متصمم عشان يقعد مع التنسيق الداخلي اللي بتشتريه مننا. مش السعر اللي بيفرق — الستة دول.', 4, true),
+  ('cover_revision', 'جولة تعديل إضافية للغلاف', 'جولة تعديل زيادة بعد الجولتين المشمولتين في تصميم الغلاف.', 'human', 'work', 'designer', 0, '{}', null, 5, true)
+on conflict (code) do update set
+  name_ar = excluded.name_ar, blurb_ar = excluded.blurb_ar, kind = excluded.kind,
+  unit = excluded.unit, role = excluded.role, rounds_included = excluded.rounds_included,
+  includes = excluded.includes, why_ar = excluded.why_ar,
+  sort = excluded.sort, active = excluded.active;
+
+update public.services set default_due_days = 7 where code = 'cover_design';
+
+-- the rate table gains a unit and a minimum, and the new rows.
+-- Amounts are NET; the gross is derived with the service's VAT rate.
+alter table public.service_rates add column if not exists unit text not null default 'word';
+alter table public.service_rates add column if not exists vat_bp int not null default 1400
+  check (vat_bp between 0 and 10000);
+alter table public.service_rates add column if not exists min_net int not null default 0;
+
+update public.service_rates set client_price_per_word = 15, payout_per_word = 10
+ where service = 'proofreading' and role = 'proofreader' and active;
+
+insert into public.service_rates (service, role, client_price_per_word, payout_per_word, currency, unit, min_net)
+select 'editorial', 'reader', 17544, 12000, 'EGP', '1000_words', 175439
+where not exists (select 1 from public.service_rates where service = 'editorial' and active);
+
+-- cover design has no price yet: the row exists, inactive, so nothing can be ordered.
+-- cover design: 1,500 net to the writer, 1,000 to the designer, 1,710 gross
+insert into public.service_rates (service, role, client_price_per_word, payout_per_word, currency, unit, min_net, active)
+select 'cover_design', 'designer', 150000, 100000, 'EGP', 'work', 150000, true
+where not exists (select 1 from public.service_rates where service = 'cover_design');
+update public.service_rates set client_price_per_word = 150000, payout_per_word = 100000,
+       unit = 'work', min_net = 150000, active = true
+ where service = 'cover_design';
+
+-- an extra revision round: 300 net to the writer, 200 to the designer
+insert into public.service_rates (service, role, client_price_per_word, payout_per_word, currency, unit, min_net, active)
+select 'cover_revision', 'designer', 30000, 20000, 'EGP', 'work', 30000, true
+where not exists (select 1 from public.service_rates where service = 'cover_revision');
+
+-- a measured service is free: no rate row, and the quote returns zero.
+
+-- 12.1 the two new roles
+alter table public.staff drop constraint if exists staff_roles_check;
+alter table public.staff add constraint staff_roles_check
+  check (roles <@ array['admin','editor','proofreader','reader','designer']);
+
+-- 12.2 requests and jobs carry their service
+alter table public.proof_requests add column if not exists service text not null default 'proofreading';
+alter table public.proof_jobs add column if not exists service text not null default 'proofreading';
+
+-- 12.3 the brief: what a designer quotes against, so price is not per word
+create table if not exists public.job_briefs (
+  id              uuid primary key default gen_random_uuid(),
+  job_id          uuid not null unique references public.proof_jobs(id) on delete cascade,
+  summary         text not null check (char_length(summary) between 1 and 4000),
+  feel            text not null check (char_length(feel) between 1 and 2000),
+  genre           text check (genre is null or char_length(genre) <= 120),
+  comparables     text check (comparables is null or char_length(comparables) <= 1000),
+  formats         text[] not null default '{}' check (formats <@ array['print','ebook']),
+  trim_size       text check (trim_size is null or char_length(trim_size) <= 60),
+  source_files    boolean not null default false,
+  rounds_included int not null default 2 check (rounds_included between 0 and 10),
+  note            text check (note is null or char_length(note) <= 1000),
+  created_at      timestamptz not null default now()
+);
+alter table public.job_briefs enable row level security;
+revoke all on public.job_briefs from anon, authenticated;
+
+create or replace function public.job_brief(p_job uuid)
+returns table (summary text, feel text, genre text, comparables text, formats text[],
+               trim_size text, source_files boolean, rounds_included int, note text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.proof_jobs j
+                  where j.id = p_job and (j.author_id = auth.uid() or j.assignee_id = auth.uid()
+                                          or public.is_staff_admin())) then
+    raise exception 'not_your_job' using errcode = '42501';
+  end if;
+  return query select b.summary, b.feel, b.genre, b.comparables, b.formats,
+                      b.trim_size, b.source_files, b.rounds_included, b.note
+    from public.job_briefs b where b.job_id = p_job;
+end; $$;
+
+-- 12.4 the chat. Text only, both sides, and the filter runs on the server.
+create table if not exists public.job_messages (
+  id         bigserial primary key,
+  job_id     uuid not null references public.proof_jobs(id) on delete cascade,
+  sender_id  uuid not null references auth.users(id) on delete cascade,
+  body       text not null check (char_length(body) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists job_messages_job_idx on public.job_messages (job_id, created_at);
+alter table public.job_messages enable row level security;
+
+drop policy if exists job_messages_read on public.job_messages;
+create policy job_messages_read on public.job_messages
+  for select to authenticated using (
+    exists (select 1 from public.proof_jobs j
+             where j.id = job_id and (j.author_id = (select auth.uid()) or j.assignee_id = (select auth.uid())))
+    or public.is_staff_admin()
+  );
+revoke all on public.job_messages from anon, authenticated;
+grant select on public.job_messages to authenticated;
+
+-- every refusal is kept for the admin, with the text that was refused
+create table if not exists public.job_message_refusals (
+  id         bigserial primary key,
+  job_id     uuid not null references public.proof_jobs(id) on delete cascade,
+  sender_id  uuid not null references auth.users(id) on delete cascade,
+  body       text not null,
+  reason     text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.job_message_refusals enable row level security;
+drop policy if exists refusals_admin on public.job_message_refusals;
+create policy refusals_admin on public.job_message_refusals
+  for select to authenticated using (public.is_staff_admin());
+revoke all on public.job_message_refusals from anon, authenticated;
+grant select on public.job_message_refusals to authenticated;
+
+-- The filter. It catches the ordinary case and logs the deliberate one.
+-- It is not, and does not claim to be, airtight.
+create or replace function public.contact_reason(p_text text)
+returns text language plpgsql immutable set search_path = '' as $$
+declare t text; digits text;
+begin
+  t := coalesce(p_text, '');
+  -- Arabic-Indic digits to ASCII, then a look at what is left
+  t := translate(t, '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789');
+  if t ~* '(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|ly|co|app|link|site)\b)' then return 'link'; end if;
+  if t ~* '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}' then return 'email'; end if;
+  if t ~* '@[a-z0-9_.]{3,}' then return 'handle'; end if;
+  if t ~* '(whats\s*app|whatsapp|telegram|telg|insta\s*gram|instagram|facebook|face\s*book|twitter|tiktok|tik\s*tok|snapchat|واتس|تلجرام|تليجرام|تيليجرام|انستجرام|إنستجرام|فيسبوك|فيس بوك|تويتر|تيك توك|سناب)' then return 'platform'; end if;
+  digits := regexp_replace(t, '[^0-9]', '', 'g');
+  if char_length(digits) >= 8 then return 'number'; end if;
+  if t ~* '[0-9][^0-9a-z]{1,3}[0-9][^0-9a-z]{1,3}[0-9][^0-9a-z]{1,3}[0-9]' then return 'number'; end if;
+  if t ~* '\m(at|dot)\M' and t ~* '[a-z]{3,}\s+(at|dot)\s+[a-z]{2,}' then return 'email'; end if;
+  return null;
+end; $$;
+
+create or replace function public.job_post_message(p_job uuid, p_body text)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare v_reason text; v_id bigint;
+begin
+  if not exists (select 1 from public.proof_jobs j
+                  where j.id = p_job and (j.author_id = auth.uid() or j.assignee_id = auth.uid())) then
+    raise exception 'not_your_job' using errcode = '42501';
+  end if;
+  if p_body is null or btrim(p_body) = '' then raise exception 'empty_message'; end if;
+  v_reason := public.contact_reason(p_body);
+  if v_reason is not null then
+    insert into public.job_message_refusals (job_id, sender_id, body, reason)
+    values (p_job, auth.uid(), left(p_body, 2000), v_reason);
+    raise exception 'contact_blocked:%', v_reason;
+  end if;
+  insert into public.job_messages (job_id, sender_id, body)
+  values (p_job, auth.uid(), left(p_body, 2000)) returning id into v_id;
+  return v_id;
+end; $$;
+
+create or replace function public.job_messages_for(p_job uuid)
+returns table (id bigint, sender_id uuid, body text, created_at timestamptz, mine boolean)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.proof_jobs j
+                  where j.id = p_job and (j.author_id = auth.uid() or j.assignee_id = auth.uid()
+                                          or public.is_staff_admin())) then
+    raise exception 'not_your_job' using errcode = '42501';
+  end if;
+  return query select m.id, m.sender_id, m.body, m.created_at, (m.sender_id = auth.uid())
+    from public.job_messages m where m.job_id = p_job order by m.created_at;
+end; $$;
+
+create or replace function public.admin_message_refusals(p_limit int default 200)
+returns table (id bigint, job_id uuid, sender text, body text, reason text, created_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  return query
+    select r.id, r.job_id, coalesce(p.display_name, ''), r.body, r.reason, r.created_at
+      from public.job_message_refusals r
+      left join public.profiles p on p.id = r.sender_id
+     order by r.created_at desc
+     limit greatest(1, least(coalesce(p_limit, 200), 500));
+end; $$;
+
+-- 12.5 storage: a private bucket, a derived path, and one policy question.
+--     Guarded so the script also runs on a plain Postgres without the
+--     storage schema, which is how the harness proves the rest.
+create or replace function public.can_touch_delivery(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.proof_jobs j
+     where j.id::text = split_part(p_name, '/', 2)
+       and (j.author_id = auth.uid() or j.assignee_id = auth.uid() or public.is_staff_admin())
+  );
+$$;
+
+do $storage$
+begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    execute $b$
+      insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('deliveries', 'deliveries', false, 20971520,
+              array['image/png','image/jpeg','application/pdf'])
+      on conflict (id) do update set public = false,
+        file_size_limit = 20971520,
+        allowed_mime_types = array['image/png','image/jpeg','application/pdf']
+    $b$;
+    execute 'drop policy if exists deliveries_read on storage.objects';
+    execute $b$
+      create policy deliveries_read on storage.objects for select to authenticated
+        using (bucket_id = 'deliveries' and public.can_touch_delivery(name))
+    $b$;
+    execute 'drop policy if exists deliveries_write on storage.objects';
+    execute $b$
+      create policy deliveries_write on storage.objects for insert to authenticated
+        with check (bucket_id = 'deliveries' and public.can_touch_delivery(name))
+    $b$;
+  end if;
+end $storage$;
+
+revoke all on function public.job_brief(uuid) from public, anon;
+revoke all on function public.job_post_message(uuid, text) from public, anon;
+revoke all on function public.job_messages_for(uuid) from public, anon;
+revoke all on function public.admin_message_refusals(int) from public, anon;
+grant execute on function public.job_brief(uuid) to authenticated;
+grant execute on function public.job_post_message(uuid, text) to authenticated;
+grant execute on function public.job_messages_for(uuid) to authenticated;
+grant execute on function public.admin_message_refusals(int) to authenticated;
 
 
 commit;
