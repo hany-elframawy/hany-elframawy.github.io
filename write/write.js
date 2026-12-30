@@ -1119,7 +1119,7 @@
       chapters: chs,
       credits: {
         proofreader: job.proofreader_name || '',
-        site: 'Egyptus Publishing — hany-elframawy.github.io',
+        site: 'Egyptos Publishing and Writing Services — hany-elframawy.github.io',
         note: 'تدقيق لغوي'
       }
     });
@@ -1240,7 +1240,7 @@
       mark: mark || undefined,
       title: 'تقرير التعديلات',
       subtitle: (S.work && S.work.title) || job.work_title || '',
-      author: 'Egyptus Publishing',
+      author: 'Egyptos Publishing and Writing Services',
       kind: 'novel',
       chapters: [{ title: '', body: text }]
     });
@@ -1475,7 +1475,7 @@
     var bytes = window.EGW_DOCX.build({
       mark: mark || undefined, title: 'تقرير قياس النص',
       subtitle: (S.work && S.work.title) || '',
-      author: 'Egyptos Publishing', kind: 'novel',
+      author: 'Egyptos Publishing and Writing Services', kind: 'novel',
       chapters: [{ title: '', body: text }]
     });
     download(bytes, safeName('تقرير قياس النص - ' + ((S.work && S.work.title) || '')) + '.docx');
