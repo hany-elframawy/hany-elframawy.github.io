@@ -1,0 +1,191 @@
+/* رفّ القراء + روايتي — أنماط القسمين، مبنية على متغيّرات الموقع */
+
+.shelf-page .hero{padding:64px 0 54px}
+.shelf-page h1{font-size:clamp(2.2rem,5vw,3.4rem)}
+.shelf-page .lede{max-width:62ch;margin:18px auto 0}
+
+.shelf-sec{padding:44px 0;border-bottom:1px solid var(--line)}
+.shelf-sec:last-of-type{border-bottom:0}
+.shelf-sec h2{font-family:"Amiri",serif;font-size:1.55rem;margin:0 0 6px;font-weight:700}
+.shelf-sec .sec-note{color:var(--muted);font-size:.92rem;margin:0 0 26px}
+.shelf-head{display:flex;align-items:baseline;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.shelf-head h2{margin:0}
+
+/* ---------- شبكة البطاقات ---------- */
+.shelf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:34px 26px;margin:0;padding:0;list-style:none}
+.shelf-grid-lead{grid-template-columns:repeat(auto-fill,minmax(198px,1fr));gap:38px 30px}
+.shelf-row{margin:0 0 12px}
+.row-title{
+  font-family:"Amiri",serif;font-size:1.24rem;font-weight:700;color:var(--ink);
+  margin:34px 0 20px;padding-bottom:10px;position:relative;letter-spacing:0;
+}
+.row-title::after{content:"";position:absolute;bottom:0;inset-inline-start:0;width:54px;height:2px;background:var(--accent);opacity:.5}
+.shelf-sec .row-title:first-of-type{margin-top:8px}
+.shelf-card{display:flex;flex-direction:column;gap:10px;border:0}
+.shelf-card a{display:block;border:0}
+.shelf-cover{
+  position:relative;aspect-ratio:2/3;background:var(--paper-2);
+  border:1px solid var(--line);box-shadow:0 16px 30px -26px rgba(24,20,16,.75);
+  overflow:hidden;display:flex;align-items:center;justify-content:center;
+}
+.shelf-cover img{width:100%;height:100%;object-fit:cover}
+.shelf-cover .fallback{
+  font-family:"Amiri",serif;color:var(--ink);
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+  gap:10px;padding:16px;text-align:center;line-height:1.45;
+  background:
+    linear-gradient(160deg,var(--paper-3),var(--paper-2) 60%);
+}
+.shelf-cover.is-placeholder::before{
+  content:"";position:absolute;inset:8px;border:1px solid var(--line);pointer-events:none;
+}
+.shelf-cover .fb-logo{width:34px;height:34px;object-fit:contain;opacity:.5;margin:0 auto 2px;display:block}
+.shelf-cover .fb-t{font-size:1.12rem;display:block;font-weight:700}
+.shelf-grid-lead .shelf-cover .fb-t{font-size:1.2rem}
+.shelf-cover .fb-a{font-size:.8rem;color:var(--muted);display:block;font-family:"Amiri",serif}
+.shelf-card .shelf-cover .fb-t{font-size:.98rem}
+/* داخل البطاقة: العلامة وحدها، فالعنوان والمؤلف مكتوبان تحت الغلاف */
+.shelf-card .shelf-cover .fb-t,
+.shelf-card .shelf-cover .fb-a{display:none}
+.ac-item .thumb-ph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+  font-family:"Amiri",serif;color:var(--muted);font-size:1rem}
+.cat-more-wrap{display:flex;justify-content:center;margin:26px 0 0}
+.cat-more-wrap .btn[hidden]{display:none!important}
+.shelf-card .t{font-family:"Amiri",serif;font-size:1.06rem;line-height:1.55;color:var(--ink);margin:0}
+.shelf-card .a{color:var(--muted);font-size:.85rem;margin:0}
+.shelf-card .r{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--ink-soft);margin-top:2px;flex-wrap:wrap}
+.shelf-card .r .none{color:var(--muted)}
+
+/* ---------- النجوم ---------- */
+.stars{display:inline-flex;gap:2px;color:#c9a227;letter-spacing:0;line-height:1;font-size:.95rem}
+.stars .off{color:#d9cdb6}
+.stars.lg{font-size:1.3rem;gap:4px}
+.rate-avg{font-family:"Amiri",serif;font-size:1.5rem;color:var(--ink)}
+.rate-count{color:var(--muted);font-size:.88rem}
+
+/* ---------- بطاقة الرواية (صفحة الرواية) ---------- */
+.novel-hero{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:26px 44px;align-items:start}
+.novel-hero .shelf-cover{max-width:220px}
+.novel-hero h1{font-family:"Amiri",serif;font-size:clamp(1.7rem,4vw,2.5rem);margin:0 0 8px;line-height:1.35}
+.novel-hero .by{color:var(--ink-soft);margin:0 0 18px;font-size:1.02rem}
+.novel-score{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 20px}
+.novel-score .none{color:var(--muted)}
+.novel-actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.btn{
+  display:inline-block;font:inherit;font-size:.96rem;cursor:pointer;text-decoration:none;
+  background:var(--accent);color:#fdf9f2;border:1px solid var(--accent);padding:11px 24px;border-radius:2px;
+}
+.btn:hover{background:#692520;border-color:#692520;color:#fdf9f2}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--paper-2);color:var(--ink)}
+.btn[disabled]{opacity:.6;cursor:progress}
+
+/* ---------- المراجعات ---------- */
+.review-list{list-style:none;margin:0;padding:0}
+.review{border-top:1px solid var(--line);padding:20px 0}
+.review:first-child{border-top:0;padding-top:4px}
+.review-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.review-name{font-weight:600;color:var(--ink)}
+.review-date{color:var(--muted);font-size:.82rem}
+.review p{margin:0;max-width:68ch}
+.empty-note{
+  background:var(--paper-2);border:1px solid var(--line);padding:18px 22px;margin:0 0 24px;
+  color:var(--ink-soft);font-size:.95rem;
+}
+
+/* ---------- النموذج ---------- */
+.shelf-form{max-width:60ch}
+.shelf-form .field{margin:0 0 22px}
+.shelf-form label{display:block;font-size:.94rem;margin:0 0 8px}
+.shelf-form .hint{color:var(--muted);font-size:.82rem;font-weight:400}
+.shelf-form input[type=text],.shelf-form input[type=email],.shelf-form input[type=url],
+.shelf-form input[type=date],.shelf-form select,.shelf-form textarea{
+  width:100%;font:inherit;font-size:.97rem;line-height:1.6;padding:11px 14px;
+  background:#fffdf8;border:1px solid var(--line);border-radius:2px;color:var(--ink);
+  -webkit-appearance:none;appearance:none;
+}
+.shelf-form textarea{min-height:130px;resize:vertical}
+.shelf-form input:focus,.shelf-form select:focus,.shelf-form textarea:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(162,84,47,.1)
+}
+.shelf-form .row{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+@media (max-width:640px){.shelf-form .row{grid-template-columns:1fr}}
+.hp{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- إكمال تلقائي ---------- */
+.ac{position:relative}
+.ac-list{
+  position:absolute;z-index:30;inset-inline:0;top:calc(100% + 4px);background:#fffdf8;
+  border:1px solid var(--line);box-shadow:0 22px 40px -30px rgba(24,20,16,.8);
+  max-height:340px;overflow:auto;margin:0;padding:4px;list-style:none;
+}
+.ac-list[hidden]{display:none}
+.ac-item{display:flex;gap:12px;align-items:center;padding:8px 10px;cursor:pointer;border:0}
+.ac-item:hover,.ac-item[aria-selected=true]{background:var(--paper-2)}
+.ac-item .thumb{width:34px;height:51px;flex:0 0 auto;background:var(--paper-3);border:1px solid var(--line);overflow:hidden}
+.ac-item .thumb img{width:100%;height:100%;object-fit:cover}
+.ac-item .meta{min-width:0}
+.ac-item .tt{font-size:.95rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-item .aa{font-size:.8rem;color:var(--muted)}
+.ac-empty{padding:10px 12px;color:var(--muted);font-size:.88rem}
+
+/* البطاقة المختارة */
+.picked{display:flex;gap:14px;align-items:center;border:1px solid var(--line);background:var(--paper-2);padding:12px 14px;margin:0 0 22px}
+.picked[hidden]{display:none}
+.picked .thumb{width:46px;height:69px;flex:0 0 auto;background:var(--paper-3);border:1px solid var(--line);overflow:hidden}
+.picked .thumb img{width:100%;height:100%;object-fit:cover}
+.picked .tt{font-family:"Amiri",serif;font-size:1.02rem;color:var(--ink)}
+.picked .aa{font-size:.84rem;color:var(--muted)}
+.picked button{margin-inline-start:auto;background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:.85rem;text-decoration:underline}
+
+/* ---------- تقييم بالنجوم (إدخال) ---------- */
+.rate-input{display:inline-flex;flex-direction:row-reverse;gap:6px;border:0;padding:0;margin:0}
+.rate-input input{position:absolute;opacity:0;width:1px;height:1px}
+.rate-input label{font-size:2rem;line-height:1;color:#d9cdb6;cursor:pointer;margin:0;padding:0 2px;transition:color .15s}
+.rate-input label:hover,.rate-input label:hover ~ label,
+.rate-input input:checked ~ label{color:#c9a227}
+.rate-input input:focus-visible + label{outline:2px solid var(--accent);outline-offset:2px}
+.rate-value{color:var(--muted);font-size:.86rem;margin-inline-start:10px}
+
+/* ---------- رسائل ---------- */
+.form-msg{margin:0 0 18px;padding:14px 18px;border:1px solid var(--line);font-size:.94rem}
+.form-msg.ok{background:#eef3ea;border-color:#cfdcc6;color:#2f4a2c}
+.form-msg.err{background:#fbf0ec;border-color:#e5c8bd;color:#7a3220}
+.form-msg[hidden]{display:none}
+
+/* ---------- شارات التحقق ---------- */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;line-height:1.4;padding:3px 10px;border:1px solid #cfdcc6;background:#eef3ea;color:#2f4a2c;border-radius:999px}
+.badge.warn{border-color:#e5d5bd;background:#fbf5ea;color:#7a5a20}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.ann-card{border-top:1px solid var(--line);padding:26px 0;display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:22px 28px}
+.ann-card:first-child{border-top:0}
+.ann-card .shelf-cover{max-width:110px}
+.ann-card h3{font-family:"Amiri",serif;font-size:1.22rem;margin:0 0 4px;line-height:1.45}
+.ann-card .by{color:var(--ink-soft);font-size:.92rem;margin:0 0 10px}
+.ann-card .blurb{margin:0 0 12px;max-width:62ch;font-size:.95rem}
+.ann-card .facts{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.83rem;margin:0 0 12px}
+.ann-card .facts b{color:var(--ink-soft);font-weight:600}
+.ann-card .foot{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.verify-line{font-size:.83rem;color:var(--muted);margin:8px 0 0}
+.verify-line b{color:var(--ink-soft);font-weight:600}
+
+@media (max-width:760px){
+  .novel-hero{grid-template-columns:1fr}
+  .novel-hero .shelf-cover{max-width:160px}
+  .ann-card{grid-template-columns:1fr}
+  .ann-card .shelf-cover{max-width:120px}
+  .shelf-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:22px 16px}
+}
+
+/* روابط القسمين في التذييل */
+footer .sec-links{display:inline-flex;gap:14px;flex-wrap:wrap}
+footer .sec-links a{color:var(--muted);border:0}
+footer .sec-links a:hover{color:var(--accent)}
+
+/* نجوم بنسبة تعبئة (تعديل على القاعدة أعلاه) */
+.stars{position:relative;display:inline-block;color:#d9cdb6;line-height:1;white-space:nowrap;letter-spacing:1px}
+.stars .fill{position:absolute;top:0;inset-inline-start:0;overflow:hidden;color:#c9a227;white-space:nowrap}
+.stars.lg{font-size:1.25rem}
+
+/* hidden يجب أن يتغلّب على أي display من الأصناف */
+.shelf-page [hidden]{display:none!important}
