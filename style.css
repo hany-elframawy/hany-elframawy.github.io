@@ -558,3 +558,18 @@ body.en .pub-names h3{font-family:"Cormorant Garamond",serif;font-weight:500;fon
   .svc-cols{grid-template-columns:1fr;gap:14px}
   .svc{padding:48px 0 54px}
 }
+
+
+/* ---------- site notice (قريبًا) ---------- */
+.site-notice{background:var(--gold);color:#fdf7ee}
+.site-notice .wrap{display:flex;align-items:center;justify-content:center;gap:16px;padding:9px 0;position:relative}
+.site-notice p{margin:0;font-size:.9rem;line-height:1.65;text-align:center}
+.site-notice strong{color:#fff;font-weight:700;letter-spacing:.02em}
+.site-notice-x{background:none;border:1px solid rgba(253,247,238,.55);color:#fdf7ee;font-size:1rem;line-height:1;width:26px;height:26px;flex:0 0 26px;cursor:pointer;padding:0;border-radius:2px}
+.site-notice-x:hover{background:rgba(253,247,238,.16)}
+@media (max-width:520px){
+  .site-notice .wrap{gap:10px;padding:8px 4px}
+  .site-notice p{font-size:.84rem;line-height:1.6;text-align:start}
+}
+.svc-soon{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;border:1px solid var(--gold);background:#f7ece5;color:var(--ink);padding:14px 18px;line-height:1.8;font-size:.98rem}
+.svc-soon strong{color:var(--gold);font-weight:700}
