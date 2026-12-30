@@ -278,7 +278,7 @@ NAV_TAIL = {
 BANNER_HTML = """
 <div class="site-notice" id="siteNotice">
   <div class="wrap">
-    <p><strong>قريبًا</strong> — الموقع وخدماته تحت الإنشاء. الكتب والمقتطفات متاحة كما هي.</p>
+    <p><strong>الموقع يُبنى في العلن</strong> — الكتب والمقتطفات ورفّ القراء وخدمات النشر تعمل الآن. سوق السيناريوهات للتصفح فقط، ومساحة الكاتب لم تُفتح بعد.</p>
     <button type="button" class="site-notice-x" aria-label="إغلاق التنبيه" onclick="document.getElementById('siteNotice').hidden=true">&times;</button>
   </div>
 </div>
