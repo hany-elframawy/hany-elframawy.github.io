@@ -19,6 +19,13 @@
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   if (document.body) document.body.classList.toggle('en', LANG === 'en');
+  /* العنوان والتنبيه مكتوبين في HTML عربي، فبيتبدّلوا مع اللغة. */
+  (function () {
+    if (LANG !== 'en') return;
+    document.title = 'Screenplay Market — Egyptos Publishing and Writing Services';
+    var n = document.querySelector('#siteNotice p');
+    if (n) n.innerHTML = '<strong>Built in the open</strong> — the books, the excerpts and the readers shelf are live. Publishing services are shown for information, the market is open to browse, and the writer workspace is by invitation.';
+  })();
   var S = { session: null, profile: null, admin: false, unread: 0, queue: 0, regOpen: true };
   var app = document.getElementById('app');
   var PAGE = 0;
