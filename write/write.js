@@ -198,7 +198,7 @@
       .select('id,title,subtitle,created_at,updated_at,last_wrote_at')
       .order('updated_at', { ascending: false });
     if (r.error) { S.worksError = r.error; S.works = []; return; }
-    S.works = r.data || [];
+    S.works = (r.data || []).filter(function (w) { return w.kind !== 'screenplay'; });
     var meta = await sb.from('chapters').select('id,work_id,word_count,title');
     var agg = {};
     (meta.data || []).forEach(function (c) {
@@ -1644,6 +1644,54 @@
       </div>`;
   }
 
+  function adminLedger(entries) {
+    var rows = (entries || []).filter(function (e) { return e.kind !== 'payout' || e.state === 'settled'; });
+    var html = rows.length ? h`<table class="stats-table">
+      <thead><tr><th>التاريخ</th><th>الحساب</th><th>البند</th><th>الحالة</th><th>المبلغ</th><th>العمل</th><th></th></tr></thead>
+      <tbody>${raw(rows.map(function (e) {
+        var act = '';
+        if (e.kind === 'debt' && e.state === 'open') {
+          act = '<button type="button" class="ghost small" data-act="settle-debt" data-id="' + esc(String(e.id)) + '">اتسدد</button>';
+        } else if (e.kind === 'earning' && (e.state === 'available' || (e.state === 'pending' && e.release_at && new Date(e.release_at) <= new Date()))) {
+          act = '<button type="button" class="ghost small" data-act="pay-out" data-id="' + esc(e.user_id) + '" data-amount="' + e.amount + '">حوّل</button>';
+        }
+        return '<tr><td class="num">' + when(e.created_at) + '</td>' +
+          '<td>' + esc(e.display_name || '') + '</td>' +
+          '<td>' + kindLabel(e.kind) + '</td>' +
+          '<td>' + stateLabel(e.state) + '</td>' +
+          '<td class="num">' + egp(e.amount) + '</td>' +
+          '<td>' + esc(e.work_title || '—') + '</td><td>' + act + '</td></tr>';
+      }).join(''))}</tbody></table>` : '<p class="hint">مفيش حركة في الحسابات لسه.</p>';
+
+    return h`<div class="panel" style="overflow-x:auto">
+      <h2>الحسابات</h2>
+      <p class="hint">كل سطر مربوط بشغل. «اتسدد» يسجل إن الكاتب دفع، و«حوّل» يسجل اللي اتحول للمدقق. الموقع مش بيحرك فلوس — ده سجل لما اتحرك بره.</p>
+      ${raw(html)}
+    </div>`;
+  }
+
+  async function settleDebt(id) {
+    if (!confirm('تسجل إن المبلغ ده اتسدد؟')) return;
+    var r = await sb.rpc('admin_settle_debt', { p_entry: Number(id) });
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    toast('اتسجل السداد.');
+    renderStats();
+  }
+
+  async function payOut(userId, amount) {
+    var v = prompt('المبلغ اللي اتحول (بالجنيه)، المتاح ' + egp(amount) + ':', (amount / 100).toFixed(2));
+    if (v === null) return;
+    var piastres = Math.round(parseFloat(v) * 100);
+    if (isNaN(piastres) || piastres <= 0) { toast('اكتب مبلغ صحيح.', true); return; }
+    var r = await sb.rpc('admin_record_payout', { p_user: userId, p_amount: piastres, p_note: 'تحويل من الدار' });
+    if (r.error) {
+      toast(/more_than_available/.test(String(r.error.message)) ? 'المبلغ أكبر من المتاح للمدقق.' : msgFor(r.error), true);
+      return;
+    }
+    toast('اتسجل التحويل.');
+    renderStats();
+  }
+
   async function closeReport(id) {
     var r = await sb.rpc('admin_close_report', { p_id: id });
     if (r.error) { toast(msgFor(r.error), true); return; }
@@ -1662,6 +1710,8 @@
       .select('id,word_count,chapter_count,kind,contact_name,contact,note,status,created_at,client_total,client_price_per_word')
       .order('created_at', { ascending: false }).limit(50);
     var proofs = pq.data || [];
+    var leR = await sb.rpc('admin_ledger_entries', { p_limit: 200 });
+    var entries = leR.data || [];
     var repR = await sb.rpc('admin_reports');
     var ratR = await sb.rpc('admin_staff_ratings');
     var reports = repR.data || [];
@@ -1723,6 +1773,7 @@
       </div>
       ${raw(adminBlock(jobs, staffRows, staffList, rates, proofs, jobReq))}
       ${raw(adminExtras(reports, ratings))}
+      ${raw(adminLedger(entries))}
     </div>`;
     chrome();
   }
@@ -1804,6 +1855,8 @@
     if (act === 'jsep') return jwrap('sep');
     if (act === 'rate-job') { await rateJob(id, parseInt(btn.getAttribute('data-stars'), 10)); return; }
     if (act === 'get-delivery') { var jb = (S.proof && S.proof.job) || null; if (jb) await downloadDelivery(jb); return; }
+    if (act === 'settle-debt') { await settleDebt(id); return; }
+    if (act === 'pay-out') { await payOut(id, parseInt(btn.getAttribute('data-amount'), 10)); return; }
     if (act === 'get-report') { var jb2 = (S.proof && S.proof.job) || null; if (jb2) await downloadReport(jb2); return; }
     if (act === 'close-report') { await closeReport(id); return; }
   });
