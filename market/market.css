@@ -4,13 +4,10 @@
 #app section{padding:0}
 #app section + section{border-top:0}
 
-#app{min-height:60vh}
+#app{min-height:60vh;max-width:var(--max);margin:0 auto;padding:0 28px}
 
 /* ---------- hero ---------- */
-#app .hero{
-  padding:58px 0 34px;border-bottom:1px solid var(--line);
-  background:linear-gradient(180deg,rgba(240,232,216,.6),rgba(240,232,216,0));
-}
+#app .hero{padding:52px 0 34px;border-bottom:1px solid var(--line)}
 #app .hero h1{
   font-family:"Amiri",serif;font-weight:700;font-size:clamp(1.9rem,4.4vw,2.9rem);
   line-height:1.25;margin:0 0 16px;max-width:22ch;
@@ -26,16 +23,18 @@ body.en #app .hero h1{font-family:"Cormorant Garamond",serif;font-weight:400;fon
 #app .filters{padding:22px 0;border-bottom:1px solid var(--line)}
 #app .search{display:flex;gap:10px;margin:0 0 14px;flex-wrap:wrap}
 #app .search input{
-  flex:1 1 260px;font:inherit;font-size:.97rem;padding:11px 14px;
+  flex:1 1 220px;min-width:0;font:inherit;font-size:.97rem;padding:11px 14px;
   background:#fffdf8;border:1px solid var(--line);border-radius:2px;color:var(--ink);
 }
+#app .search button{flex:0 0 auto}
 #app .search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(162,84,47,.1)}
 #app .selects{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 #app .selects label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted)}
 #app .selects select{
   font:inherit;font-size:.9rem;padding:8px 10px;background:#fffdf8;
-  border:1px solid var(--line);border-radius:2px;color:var(--ink);min-width:130px;
+  border:1px solid var(--line);border-radius:2px;color:var(--ink);min-width:0;width:100%;max-width:100%;
 }
+#app .selects label{flex:1 1 130px;min-width:0;max-width:200px}
 
 /* ---------- buttons ---------- */
 #app button,.market-foot button{

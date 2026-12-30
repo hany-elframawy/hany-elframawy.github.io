@@ -10,8 +10,8 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
 
-  var LANG = localStorage.getItem('mp_lang') || 'ar';
-  var S = { session: null, profile: null, admin: false, unread: 0 };
+  var LANG = 'ar';  // Arabic only for the time being; the dictionary stays for later.
+  var S = { session: null, profile: null, admin: false, unread: 0, queue: 0, regOpen: true };
   var app = document.getElementById('app');
   var PAGE = 0;
   var PER = 12;
@@ -81,6 +81,7 @@
     var m = (err && (err.message || err.error_description || err.msg)) || '';
     var code = (err && err.code) || '';
     if (/rate_limited/.test(m)) return t('common.rate_limited');
+    if (/registration_closed/.test(m)) return t('soon.title');
     if (/username_taken/.test(m)) return t('onb.taken');
     if (/invalid_username/.test(m)) return t('onb.invalid');
     if (/listing_not_available|listing_not_found/.test(m)) return t('listing.not_found');
@@ -123,6 +124,8 @@
     var r = await sb.auth.getSession();
     S.session = r.data.session || null;
     await loadProfile();
+    var ro = await sb.rpc('registration_open');
+    S.regOpen = ro.error ? true : ro.data === true;
   }
   sb.auth.onAuthStateChange(function (_e, session) {
     var had = S.session && S.session.user.id;
@@ -146,8 +149,7 @@
       ${S.admin ? raw(h`<a href="#/admin" data-nav="admin">${t('nav.admin')}${S.queue ? raw(' <b class="dot">' + esc(S.queue) + '</b>') : raw('')}</a>`) : raw('')}
       ${me
         ? raw(h`<a href="#" data-act="logout">${t('nav.logout')}</a>`)
-        : raw(h`<a href="#/login" data-nav="login">${t('nav.login')}</a><a class="cta" href="#/signup">${t('nav.signup')}</a>`)}
-      <a class="lang" href="#" data-act="lang">${t('common.lang_switch')}</a>
+        : raw(h`<a href="#/login" data-nav="login">${t('nav.login')}</a>${S.regOpen ? raw(h`<a class="cta" href="#/signup">${t('nav.signup')}</a>`) : raw('')}`)}
     `;
     var brand = document.getElementById('brand');
     if (brand) {
@@ -380,11 +382,19 @@
           <label>${t('auth.password')}<input type="password" name="password" autocomplete="current-password" required></label>
           <button type="submit">${t('auth.login_btn')}</button>
         </form>
-        <p class="swap">${t('auth.no_account')} <a href="#/signup">${t('nav.signup')}</a></p>
+        <p class="swap">${S.regOpen ? raw(h`${t('auth.no_account')} <a href="#/signup">${t('nav.signup')}</a>`) : raw(h`${t('soon.banner')}`)}</p>
       </section>`;
   }
 
   function viewSignup() {
+    if (!S.regOpen) {
+      return h`
+        <section class="authbox">
+          <h1>${t('soon.title')}</h1>
+          <p class="note">${t('soon.body')}</p>
+          <p class="swap"><a href="#/login">${t('soon.login_link')}</a></p>
+        </section>`;
+    }
     return h`
       <section class="authbox">
         <h1>${t('auth.signup_title')}</h1>
@@ -649,6 +659,11 @@
       </li>`;
     }).join('');
 
+    var inv = await sb.rpc('admin_list_invites');
+    var invites = (inv.data || []).map(function (v) {
+      return h`<li><code>${v.email}</code> <button class="ghost" data-act="rm-invite" data-email="${v.email}">${t('admin.remove')}</button></li>`;
+    }).join('');
+
     var adm = await sb.rpc('admin_list_admins');
     var admins = (adm.data || []).map(function (a) {
       return h`<li><code>${a.email}</code>${a.note ? raw(h` <span class="dim">· ${a.note}</span>`) : raw('')}</li>`;
@@ -676,6 +691,21 @@
     return h`
       <section class="panel admin">
         <h1>${t('admin.title')}</h1>
+        <h2>${t('admin.registration')}</h2>
+        <p class="dim">
+          <span class="badge ${raw(S.regOpen ? 's-approved' : 's-rejected')}">${S.regOpen ? t('admin.reg_open') : t('admin.reg_closed')}</span>
+          <button data-act="toggle-reg" data-open="${S.regOpen ? 'false' : 'true'}">${S.regOpen ? t('admin.reg_close_btn') : t('admin.reg_open_btn')}</button>
+        </p>
+        <p class="hint">${t('admin.reg_hint')}</p>
+        <p class="note">${t('admin.reg_provider')}</p>
+        <h2>${t('admin.invites')}</h2>
+        <p class="hint">${t('admin.invite_hint')}</p>
+        <ul class="rows">${invites || raw(h`<li class="dim">${t('admin.invite_none')}</li>`)}</ul>
+        <form class="row" data-form="invite">
+          <label style="flex:1 1 260px">${t('admin.invite_add')}
+            <input type="email" name="email" maxlength="200" required></label>
+          <button type="submit">${t('admin.add')}</button>
+        </form>
         <h2>${t('admin.queue')}</h2>
         ${queue ? raw(h`<ul class="qlist">${raw(queue)}</ul>`) : raw(h`<p class="empty">${t('admin.empty')}</p>`)}
         <h2>${t('admin.requests')}</h2>
@@ -830,6 +860,22 @@
       go('#/account/listings'); render(); return;
     }
 
+    if (act === 'toggle-reg') {
+      e.preventDefault();
+      var want = a.getAttribute('data-open') === 'true';
+      var tr = await sb.rpc('admin_set_registration', { p_open: want });
+      if (tr.error) { toast(msgFor(tr.error), true); return; }
+      S.regOpen = want;
+      toast(want ? t('admin.reg_open_toast') : t('acc.saved')); render(); return;
+    }
+
+    if (act === 'rm-invite') {
+      e.preventDefault();
+      var ri = await sb.rpc('admin_remove_invite', { p_email: a.getAttribute('data-email') });
+      if (ri.error) { toast(msgFor(ri.error), true); return; }
+      toast(t('acc.saved')); render(); return;
+    }
+
     if (act === 'lstatus') {
       e.preventDefault();
       var note = $('.why-in', a.closest('.qrow'));
@@ -928,6 +974,7 @@
       }
 
       if (kind === 'signup') {
+        if (!S.regOpen) { toast(t('soon.title'), true); go('#/signup'); render(); return; }
         var em = val(fd, 'email'), pw2 = val(fd, 'password');
         var un = val(fd, 'username').toLowerCase(), dn = val(fd, 'display_name');
         var isW = fd.get('is_writer') === 'on', isB = fd.get('is_buyer') === 'on';
@@ -954,7 +1001,16 @@
         var cp2 = await sb.rpc('create_my_profile', {
           p_username: un2, p_display_name: dn2,
           p_is_writer: fd.get('is_writer') === 'on', p_is_buyer: fd.get('is_buyer') === 'on' });
-        if (cp2.error) { toast(msgFor(cp2.error), true); return; }
+        if (cp2.error) {
+          if (/registration_closed/.test(String(cp2.error.message))) {
+            await sb.auth.signOut();
+            S.session = null; S.profile = null; S.admin = false; S.unread = 0;
+            toast(t('soon.title'), true);
+            go('#/signup'); render();
+            return;
+          }
+          toast(msgFor(cp2.error), true); return;
+        }
         await refreshSession(); go('#/account'); render();
         return;
       }
@@ -973,6 +1029,14 @@
         var pr = await sb.from('profiles').update(patch).eq('id', S.profile.id);
         if (pr.error) { toast(msgFor(pr.error), true); return; }
         await refreshSession(); toast(t('acc.saved')); render();
+        return;
+      }
+
+      if (kind === 'invite') {
+        var ie = val(fd, 'email');
+        var ir = await sb.rpc('admin_invite', { p_email: ie, p_note: null });
+        if (ir.error) { toast(/invalid_email/.test(String(ir.error.message)) ? t('admin.bad_email') : msgFor(ir.error), true); return; }
+        toast(t('admin.added')); render();
         return;
       }
 
@@ -1013,9 +1077,6 @@
 
   /* ---------- boot ---------- */
   async function boot() {
-    var q = '';
-    try { q = new URLSearchParams(location.search).get('lang') || ''; } catch (e) { q = ''; }
-    if (q === 'ar' || q === 'en') { LANG = q; localStorage.setItem('mp_lang', q); }
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
     document.body.classList.toggle('en', LANG === 'en');
