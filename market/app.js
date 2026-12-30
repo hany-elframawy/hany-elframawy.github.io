@@ -169,7 +169,7 @@
       <article class="card">
         <a class="card-link" href="#/l/${l.id}">
           <h3>${l.title}</h3>
-          <p class="logline">${l.logline}</p>
+          ${l.logline ? raw(h`<p class="logline">${l.logline}</p>`) : raw('')}
         </a>
         <p class="meta">
           <span>${vocab('formats', l.format)}</span>
@@ -275,7 +275,7 @@
       <section class="detail">
         <p class="crumbs"><a href="#/">${t('nav.browse')}</a></p>
         <h1>${l.title}</h1>
-        <p class="lede">${l.logline}</p>
+        ${l.logline ? raw(h`<p class="lede">${l.logline}</p>`) : raw('')}
         <p class="byline">${t('listing.by')} <a href="#/w/${p.username}">${p.display_name}</a></p>
 
         ${l.synopsis ? raw(h`<div class="block"><h2>${t('listing.synopsis')}</h2><p class="prose">${l.synopsis}</p></div>`) : raw('')}
@@ -301,17 +301,22 @@
         <div class="block sample">
           <h2>${t('listing.sample')}</h2>
           <div class="sample-body">${l.sample_text}</div>
-          <p class="note">${t('listing.sample_note')}</p>
         </div>`) : raw('')}
 
         <div class="block actions">
-          <p class="note">${t('listing.no_script')}</p>
           <h2>${t('enq.title')}</h2>
           <p class="note">${t('enq.note')}</p>
-          <form class="box" data-form="enquiry" data-id="${l.id}">
+          <form class="box" data-form="enquiry" data-id="${l.id}" data-nego="0" data-cur="${l.price_currency || 'EGP'}">
             <div class="row">
               <label>${t('enq.name')}<input type="text" name="name" maxlength="80" required></label>
               <label>${t('enq.email')}<input type="email" name="email" maxlength="190" required></label>
+            </div>
+            <div class="nego">
+              <button type="button" class="ghost" data-act="nego-toggle">${t('enq.nego_btn')}</button>
+              <div class="negofields" hidden>
+                <p class="note">${t('enq.nego_hint', { p: money(l.price_amount, l.price_currency) })}</p>
+                <label>${t('enq.offer_amount')}<input type="number" name="offer_amount" min="1" step="1" inputmode="decimal"></label>
+              </div>
             </div>
             <label>${t('enq.message')}<textarea name="message" rows="5" maxlength="2000" required></textarea></label>
             <div class="trapfield" aria-hidden="true">
@@ -600,7 +605,7 @@
         <h1>${id ? t('form.edit_title') : t('form.new_title')}</h1>
         <form class="form" data-form="listing" data-id="${id || ''}">
           <label>${t('form.title')}<input type="text" name="title" maxlength="160" required value="${l.title}"></label>
-          <label>${t('form.logline')}<textarea name="logline" rows="3" maxlength="400" required>${l.logline}</textarea>
+          <label>${t('form.logline')}<textarea name="logline" rows="3" maxlength="400">${l.logline}</textarea>
             <span class="hint">${t('form.logline_hint')}</span></label>
           <label>${t('form.synopsis')}<textarea name="synopsis" rows="9" maxlength="4000">${l.synopsis || ''}</textarea>
             <span class="hint">${t('form.synopsis_hint')}</span></label>
@@ -646,7 +651,7 @@
         <div>
           <a href="#/l/${l.id}"><b>${l.title}</b></a>
           <span class="dim">· @${p.username || ''} · ${dateStr(l.created_at)}</span>
-          <p class="logline">${l.logline}</p>
+          ${l.logline ? raw(h`<p class="logline">${l.logline}</p>`) : raw('')}
         </div>
         <div class="qacts">
           <input type="text" class="why-in" maxlength="500" placeholder="${t('admin.reason')}">
@@ -681,12 +686,13 @@
     }).join('');
 
     var enq = await sb.from('enquiries')
-      .select('id,name,email,message,status,created_at,listing_id,listings(title)')
+      .select('id,name,email,message,status,created_at,listing_id,kind,offer_amount,offer_currency,listings(title)')
       .order('created_at', { ascending: false }).limit(100);
     var enqRows = (enq.data || []).map(function (q) {
       return h`<li class="qrow">
         <div>
           <span class="badge s-${q.status === 'new' ? 'pending' : 'approved'}">${q.status === 'new' ? t('admin.enq_open') : t('admin.enq_replied')}</span>
+          ${q.kind === 'price_offer' ? raw(h`<span class="badge">${t('admin.enq_offer')}</span> <b>${money(q.offer_amount, q.offer_currency)}</b> `) : raw('')}
           <b>${q.name}</b> <span class="dim">· <code>${q.email}</code></span>
           <p class="dim">${t('admin.enq_from')} ${(q.listings && q.listings.title) || ''} · ${dateStr(q.created_at)}</p>
           <p class="msg">${q.message}</p>
@@ -880,6 +886,16 @@
     }
 
     if (act === 'cancel-req') { e.preventDefault(); $('#reqbox').innerHTML = ''; return; }
+    if (act === 'nego-toggle') {
+      e.preventDefault();
+      var nf1 = a.closest('form'); if (!nf1) return;
+      var on = nf1.getAttribute('data-nego') === '1';
+      nf1.setAttribute('data-nego', on ? '0' : '1');
+      var box = nf1.querySelector('.negofields'); if (box) box.hidden = on;
+      var sbtn = nf1.querySelector('button[type=submit]'); if (sbtn) sbtn.textContent = on ? t('enq.send') : t('enq.nego_send');
+      if (!on) { var ai = nf1.querySelector('input[name=offer_amount]'); if (ai) ai.focus(); }
+      return;
+    }
 
     if (act === 'read-notes') {
       e.preventDefault();
@@ -1103,16 +1119,25 @@
       if (kind === 'enquiry') {
         var en = val(fd, 'name'), ee = val(fd, 'email'), em2 = val(fd, 'message');
         var et = val(fd, 'trap');
+        var nego = form.getAttribute('data-nego') === '1';
+        var amt = num(val(fd, 'offer_amount'));
         if (en.length < 2 || em2.length < 10) { toast(t('enq.need'), true); return; }
         if (!/^[^@\s]{1,64}@[^@\s]{1,190}\.[a-zA-Z]{2,20}$/.test(ee)) { toast(t('enq.bad_email'), true); return; }
+        if (nego && (amt === null || isNaN(amt) || amt <= 0)) { toast(t('enq.nego_need'), true); return; }
         var er = await sb.from('enquiries').insert({
           listing_id: form.getAttribute('data-id'),
-          name: en, email: ee, message: em2, trap: et
+          name: en, email: ee, message: em2, trap: et,
+          kind: nego ? 'price_offer' : 'enquiry',
+          offer_amount: nego ? amt : null,
+          offer_currency: nego ? (form.getAttribute('data-cur') || 'EGP') : null
         });
         if (er.error) { toast(msgFor(er.error), true); return; }
         form.reset();
+        form.setAttribute('data-nego', '0');
+        var nf0 = form.querySelector('.negofields'); if (nf0) nf0.hidden = true;
+        var sb0 = form.querySelector('button[type=submit]'); if (sb0) sb0.textContent = t('enq.send');
         var eb = document.getElementById('enqbox');
-        if (eb) eb.innerHTML = h`<p class="thanks">${t('enq.done')}</p>`;
+        if (eb) eb.innerHTML = h`<p class="thanks">${nego ? t('enq.offer_done') : t('enq.done')}</p>`;
         return;
       }
 
