@@ -1117,7 +1117,9 @@ begin
        set job_id = new.id
      where request_id = new.request_id and kind = 'debt' and job_id is null;
   end if;
-  if new.status = 'done' then
+  /* an unassigned job has nobody to credit; writing a null user_id would
+     abort the whole status change, so the earning waits for an assignee */
+  if new.status = 'done' and new.assignee_id is not null then
     insert into public.ledger_entries (user_id, job_id, request_id, kind, state, amount, currency, release_at, note)
     values (new.assignee_id, new.id, new.request_id, 'earning', 'pending',
             new.payout_total, new.currency,
