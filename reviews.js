@@ -167,6 +167,8 @@
   function catPages() { return Math.max(1, Math.ceil(novels.length / PER_PAGE)); }
 
   function renderCatalogue() {
+    var ca = el('cat-all');
+    if (ca) ca.hidden = true;
     var pages = catPages();
     if (catPage > pages) catPage = pages;
     var start = (catPage - 1) * PER_PAGE;
