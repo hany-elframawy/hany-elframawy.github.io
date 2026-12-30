@@ -1855,3 +1855,39 @@ grant execute on function public.job_report(uuid) to authenticated;
 
 
 commit;
+
+-- 15. The proofreading floor. quote_service already takes greatest(price * units,
+-- min_net); quote_proof, the path the editor's proofreading request uses, was
+-- still charging a 26-word work 2.60 EGP. It now applies the same floor, and
+-- request_proof reuses its numbers, so a small work is quoted at the 100 EGP
+-- minimum with VAT on top of that.
+create or replace function public.quote_proof(p_work uuid, p_chapters uuid[] default '{}')
+returns table (word_count int, chapter_count int, client_price_per_word int,
+               client_total int, client_vat int, client_gross int, vat_bp int, currency text)
+language plpgsql stable security definer set search_path = '' as $fn$
+declare v_words int; v_chapters int; r record; v_total int; v_vat int;
+begin
+  if auth.uid() is null then raise exception 'not_signed_in' using errcode = '42501'; end if;
+  if not exists (select 1 from public.works w where w.id = p_work and w.owner_id = auth.uid()) then
+    raise exception 'work_not_yours' using errcode = '42501';
+  end if;
+  if coalesce(array_length(p_chapters, 1), 0) > 0 then
+    if exists (select 1 from unnest(p_chapters) x
+                where not exists (select 1 from public.chapters c
+                                   where c.id = x and c.work_id = p_work and c.owner_id = auth.uid())) then
+      raise exception 'chapter_not_yours' using errcode = '42501';
+    end if;
+  end if;
+  select coalesce(sum(c.word_count), 0)::int, count(*)::int into v_words, v_chapters
+    from public.chapters c
+   where c.work_id = p_work and c.owner_id = auth.uid()
+     and (coalesce(array_length(p_chapters, 1), 0) = 0 or c.id = any (p_chapters));
+  select * into r from public.service_rates
+    where service = 'proofreading' and role = 'proofreader' and active
+    order by created_at desc limit 1;
+  if not found then raise exception 'no_active_rate'; end if;
+  v_total := greatest(r.client_price_per_word * v_words, coalesce(r.min_net, 0));
+  v_vat := round(v_total::numeric * r.vat_bp / 10000)::int;
+  return query select v_words, v_chapters, r.client_price_per_word,
+                      v_total, v_vat, v_total + v_vat, r.vat_bp, r.currency;
+end; $fn$;
