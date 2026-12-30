@@ -13,6 +13,13 @@
 
   async function loadNovels() {
     novels = await S.get('novel_ratings?select=' + FIELDS + '&order=has_cover.desc,sort_order.asc,title.asc');
+    /* الأغلفة التي يعرضها الموقع فعلًا أولًا: أغلفة أبجد لا تُسحب من CDN شركة أخرى،
+       فما يظهر منها على الصفحة غلاف بديل، ولا يصح أن تتصدّر الشبكة. */
+    var shown = [], rest = [];
+    novels.forEach(function (n) {
+      if (n.cover_url && !S.thirdPartyCover(n.cover_url)) shown.push(n); else rest.push(n);
+    });
+    novels = shown.concat(rest);
   }
 
 
