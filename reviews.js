@@ -87,7 +87,11 @@
   }
 
   function authorNode(n) {
-    return n.is_author ? { '@id': BASE + '#person' } : { '@type': 'Person', name: n.author };
+    /* مرجع الكاتب يحمل اسمه أيضًا: صفحة الرواية لا تحتوي عقدة الشخص،
+       فمرجع عارٍ يجعل الكتاب بلا مؤلف في نظر الزاحف */
+    return n.is_author
+      ? { '@type': 'Person', '@id': BASE + '#person', name: 'هاني الفرماوي' }
+      : { '@type': 'Person', name: n.author };
   }
 
   function bookNode(n) {
