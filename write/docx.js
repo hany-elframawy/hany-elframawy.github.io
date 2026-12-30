@@ -87,8 +87,24 @@
      It never touches the writer's text. The Latin name and the Arabic page
      label sit in separate runs, each with its own direction, inside a
      right-to-left table so the two ends cannot swap or break. */
-  var STAMP_NAME = 'Written by Egyptos Publishing editor tool';
+  var STAMP_EDITOR = 'Written by Egyptos Publishing editor tool';
+  var STAMP_SCREENPLAY = 'Written by Egyptos Publishing screenplay tool';
   var STAMP_LABEL = 'صفحة ';
+  var SCREENPLAY_KINDS = { screenplay: 1, tv_series: 1 };
+
+  /* The stamp names the tool the work was made with, so a screenplay never
+     leaves the house carrying the editor's line. */
+  function stampName() {
+    return SCREENPLAY_KINDS[CFG.kind] ? STAMP_SCREENPLAY : STAMP_EDITOR;
+  }
+
+  /* Arabic-Indic digits, the way the title page prints its date. Used for
+     what the export prints, never for the writer's own text. */
+  var AR_DIGITS = ['\u0660', '\u0661', '\u0662', '\u0663', '\u0664',
+                   '\u0665', '\u0666', '\u0667', '\u0668', '\u0669'];
+  function arabicDigits(s) {
+    return String(s == null ? '' : s).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+  }
 
   /* Faces: every one of these is an OFL Google font, so it can be used
      and redistributed freely. A font we cannot license is not offered. */
@@ -115,6 +131,7 @@
     var px = Number(opt.size) || kind.px;
     var line = Number(opt.line) || kind.line;
     CFG = {
+      kind: opt.kind || 'novel',
       cs: face,
       sz: Math.max(14, Math.round(px * 1.5)),
       line: Math.max(240, Math.round(line * 240)),
@@ -258,14 +275,14 @@
       : '';
     var field =
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="begin"/></w:r>' +
-      '<w:r>' + arabic + '<w:instrText xml:space="preserve"> PAGE \\* HINDIARABIC </w:instrText></w:r>' +
+      '<w:r>' + arabic + '<w:instrText xml:space="preserve"> PAGE \\* Arabic </w:instrText></w:r>' +
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="separate"/></w:r>' +
       '<w:r>' + arabic + '<w:t>\u0661</w:t></w:r>' +
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="end"/></w:r>';
     /* The footer mirrors with the page: the house mark and its Latin stamp
        sit at the start (the right side of an Arabic page), the page label and
-       its number at the outer edge (the left). A borderless two-cell table
-       with bidiVisual does the mirroring, so no tab stop can wrap it. */
+       its number at the outer edge (the left). A borderless three-cell table
+       with fixed widths does the mirroring, so no tab stop can wrap it. */
     var cell = function (w, jc, inner) {
       return '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/></w:tcPr>' +
         '<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' +
@@ -282,7 +299,7 @@
       '<w:tblLayout w:type="fixed"/><w:tblLook w:val="0000"/></w:tblPr>' +
       '<w:tblGrid><w:gridCol w:w="4700"/><w:gridCol w:w="900"/><w:gridCol w:w="3470"/></w:tblGrid>' +
       '<w:tr><w:trPr><w:trHeight w:val="240"/></w:trPr>' +
-      cell(4700, 'right', mark + '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(STAMP_NAME) + '</w:t></w:r>') +
+      cell(4700, 'right', mark + '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(stampName()) + '</w:t></w:r>') +
       cell(900, 'center', '') +
       cell(3470, 'left', '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field) +
       '</w:tr></w:tbl><w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:p>' +
@@ -355,7 +372,7 @@
 
     opt.chapters.forEach(function (ch, i) {
       if (i > 0) parts += pageBreak();
-      if (ch.title) parts += headingParagraph(ch.title, 6);
+      if (ch.title) parts += headingParagraph(arabicDigits(ch.title), 6);
       parts += chapterParagraphs(ch);
     });
 
