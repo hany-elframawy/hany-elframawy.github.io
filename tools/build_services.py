@@ -297,8 +297,8 @@ SOON_HTML = """  <section class="svc-soon-sec">
 # ---------------- the site nav, in one place ----------------
 NAV_GROUPS = {
  'ar': [
-   ('الدار', [('index.html#about','عنه',None),('index.html#founder','المؤسس',None),('index.html#contact','تواصل',None)]),
-   ('الكتب', [('index.html#works','الأعمال',None),('sample.html','مقتطف',None),('articles.html','مقالات',None),('quotes.html','اقتباسات',None)]),
+   ('الدار', [('founder.html','المؤسس',None),('founder.html#contact','تواصل',None)]),
+   ('الكتب', [('founder.html#works','الأعمال',None),('sample.html','مقتطف',None),('articles.html','مقالات',None),('quotes.html','اقتباسات',None)]),
    ('القراء', [('reviews.html','رفّ القراء','ar'),('announce.html','روايتي','ar'),('readers.html','للقراء',None)]),
    ('الخدمات', [('services.html','خدمات النشر',None),('market/index.html','سوق السيناريوهات',None),('write/index.html','مساحة الكاتب',None)]),
  ],
@@ -379,6 +379,7 @@ def page(c):
 <meta name="description" content="{c['desc']}">
 {FONTS_AR if c['lang']=='ar' else FONTS_LAT}
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
 <script src="nav.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Egyptos Publishing">
@@ -511,7 +512,7 @@ def page(c):
 <footer>
   <div class="wrap">
     <span>{'© ٢٠٢٦ Egyptos Publishing. جميع الحقوق محفوظة.' if c['lang']=='ar' else ('© 2026 Egyptos Publishing. All rights reserved.' if c['lang']=='en' else '© 2026 Egyptos Publishing. Todos los derechos reservados.')}</span>
-    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a> · <a href="{c['fname']}" aria-current="page">{c['navlabel']}</a> · <a href="{'index.html#founder' if c['lang']=='ar' else ('en.html#founder' if c['lang']=='en' else 'es.html#founder')}">{'المؤسس' if c['lang']=='ar' else ('Founder' if c['lang']=='en' else 'Fundador')}</a></span>
+    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a> · <a href="{c['fname']}" aria-current="page">{c['navlabel']}</a> · <a href="{'founder.html' if c['lang']=='ar' else ('en.html#founder' if c['lang']=='en' else 'es.html#founder')}">{'المؤسس' if c['lang']=='ar' else ('Founder' if c['lang']=='en' else 'Fundador')}</a></span>
     <span class="legal-links">{'<a href="terms.html">الشروط والأحكام</a> · <a href="privacy.html">سياسة الخصوصية</a>' if c['lang']=='ar' else ('<a href="en-terms.html">Terms</a> · <a href="en-privacy.html">Privacy</a>' if c['lang']=='en' else '<a href="en-terms.html">Términos (en inglés)</a> &middot; <a href="en-privacy.html">Privacidad (en inglés)</a>')}</span>
     <span class="pub-line"><img class="pub-mark" src="egyptos-mark.png" alt="" width="14" height="14">Egyptos Publishing</span>
   </div>

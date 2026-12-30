@@ -1,0 +1,59 @@
+/* طبقة اللون والخطوط — تُحمَّل بعد style.css.
+   الحبر أزرق عميق من غلاف «يويافيرينيا»، واللونان: طيني دافئ، وفيروزي بارد.
+   الخطوط رفيعة: ١ بكسل على كل عرض، ولا شيء أثقل. */
+
+:root{
+  --ink:#14202b;
+  --ink-soft:#33414f;
+  --accent:#9c3f22;
+  --gold:#7d3a1d;
+  --line:#d3c4a8;
+  --cool:#14606b;
+  --tint:#eaf0ee;
+}
+
+body{color:var(--ink)}
+
+/* عناوين الأقسام: خط رفيع تحتها، لا أكثر */
+section h2{position:relative;padding-bottom:12px}
+section h2::after{
+  content:"";position:absolute;inset-inline-start:0;bottom:0;
+  width:68px;height:1px;background:var(--cool);
+}
+
+/* فاصل الأقسام: خط شعرة، وعليه معيّن صغير */
+main > section + section,
+section + section{position:relative;border-top:1px solid var(--line)}
+main > section + section::before{
+  content:"";position:absolute;top:-4px;inset-inline-start:50%;
+  width:5px;height:5px;background:var(--paper);
+  border:1px solid var(--cool);transform:translateX(-50%) rotate(45deg);
+}
+
+/* الروابط: دافئة، والفيروزي عند المرور */
+a{color:var(--accent);border-bottom-color:rgba(156,63,34,.25)}
+a:hover{border-bottom-color:var(--accent)}
+nav a:hover{color:var(--cool)}
+
+/* الأغلفة: إطار شعرة خارجي، وإطار داخلي رفيع */
+.bcover,.cover{position:relative;border:1px solid var(--line)}
+.bcover::after,.cover::after{
+  content:"";position:absolute;inset:5px;border:1px solid rgba(20,96,107,.28);
+  pointer-events:none;
+}
+.bcover.is-ph::after,.cover.is-ph::after{border-color:rgba(20,96,107,.18)}
+
+/* أزرار: خط رفيع ولون في الحدّ لا في المساحة */
+.btn-solid,.searchbar button{background:var(--accent);border-color:var(--accent)}
+.btn-solid:hover,.searchbar button:hover{background:var(--gold);border-color:var(--gold)}
+
+/* شريط التنبيه: أهدأ */
+.site-notice{background:var(--accent)}
+.site-notice p{color:#fdf6ec}
+
+/* التذييل: خط شعرة فوقه */
+footer{border-top:1px solid var(--line)}
+
+@media (max-width:760px){
+  section h2::after{width:52px}
+}

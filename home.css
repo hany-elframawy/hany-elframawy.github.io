@@ -1,0 +1,67 @@
+/* الصفحة الرئيسية: عرض الروايات. لا يعتمد على style.css إلا في المتغيّرات والخطوط. */
+
+.novels-hero{padding:64px 0 56px;text-align:center}
+.novels-hero .kicker{color:var(--accent);letter-spacing:.14em;font-size:.78rem;margin:0 0 12px}
+.novels-hero h1{
+  font-family:"Amiri",serif;font-weight:700;margin:0 0 14px;
+  font-size:clamp(1.9rem,4.6vw,3rem);line-height:1.35;
+}
+.novels-hero .lede{color:var(--ink-soft);margin:0 auto 26px;max-width:56ch;font-size:1.06rem}
+
+.searchbar{display:flex;gap:10px;max-width:620px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+.searchbar input{
+  flex:1 1 260px;min-width:0;font:inherit;font-size:1rem;padding:12px 16px;
+  border:1px solid var(--line);background:#fff;color:var(--ink);
+}
+.searchbar input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.searchbar button{
+  font:inherit;font-size:.98rem;padding:12px 26px;border:1px solid var(--accent);
+  background:var(--accent);color:#fdf9f2;cursor:pointer;
+}
+.searchbar button:hover{background:var(--gold);border-color:var(--gold)}
+.search-note{color:var(--muted);font-size:.86rem;margin:14px 0 0}
+
+.results{margin:30px auto 0;max-width:980px;text-align:start}
+.results-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 14px}
+.results-head h2{font-family:"Amiri",serif;font-size:1.15rem;margin:0}
+.results-head button{font:inherit;font-size:.85rem;background:none;border:0;color:var(--accent);cursor:pointer;padding:0}
+.results-empty{color:var(--muted);margin:0}
+
+/* صفّ كتب */
+.brow{list-style:none;margin:0;padding:0;display:grid;gap:26px 22px;grid-template-columns:repeat(4,1fr)}
+.bcard{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bcard a{display:block;border:0}
+.bcover{
+  position:relative;aspect-ratio:2/3;background:#fbf7ee;border:1px solid var(--line);
+  box-shadow:0 1px 0 #fff inset, 0 16px 26px -22px rgba(24,20,16,.55);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.bcover img{width:100%;height:100%;object-fit:cover;display:block}
+.bcover.is-ph{padding:12px;text-align:center;flex-direction:column;gap:8px}
+.bcover.is-ph img{width:26px;height:26px;object-fit:contain;opacity:.55}
+.bcover.is-ph .ph-t{font-family:"Amiri",serif;font-size:.92rem;line-height:1.5;color:var(--ink-soft);overflow:hidden}
+.btitle{font-family:"Amiri",serif;font-size:1.02rem;line-height:1.5;margin:0;color:var(--ink)}
+.bmeta{color:var(--muted);font-size:.82rem;margin:0;line-height:1.6}
+.bstars{color:var(--gold);font-size:.85rem;margin:0}
+.bslug{color:var(--muted);font-size:.78rem;margin:0}
+
+.shelf-cta{background:var(--tint);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.shelf-cta .wrap{max-width:70ch;text-align:center}
+.shelf-cta h2{font-family:"Amiri",serif;font-size:1.5rem;margin:0 0 12px}
+.shelf-cta p{color:var(--ink-soft);margin:0 0 20px}
+.btn-solid{
+  display:inline-block;font-size:.98rem;padding:12px 28px;background:var(--accent);
+  color:#fdf9f2;border:1px solid var(--accent);
+}
+.btn-solid:hover{background:var(--gold);border-color:var(--gold)}
+
+@media (max-width:760px){
+  .novels-hero{padding:44px 0 38px}
+  .searchbar{flex-direction:column;align-items:stretch;max-width:none}
+  .searchbar input,.searchbar button{width:100%;flex:0 0 auto}
+  .searchbar input{height:48px}
+  .searchbar button{padding:12px 16px}
+  .brow{grid-template-columns:repeat(2,1fr);gap:20px 14px}
+  .btitle{font-size:.95rem}
+  .bmeta,.bslug{font-size:.76rem}
+}
