@@ -239,6 +239,7 @@
         <p class="lede">${t('browse.sub')}</p>
         <p class="note">${t('browse.free_note')}</p>
         <p class="note">${t('browse.ownership_note')}</p>
+        <p class="note">${t('browse.admin_note')}</p>
       </section>
       <section class="filters">
         <form class="search" data-form="search">
