@@ -186,4 +186,22 @@
   <url><loc>https://hany-elframawy.github.io/reviews.html?novel=%D9%8A%D9%84%D8%A7-%D8%B4%D8%B1%D8%AF%D8%A9-efe68f</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://hany-elframawy.github.io/reviews.html?novel=%D9%8A%D9%88%D9%85-%D9%85%D9%82%D8%AA%D9%84-%D8%A7%D9%84%D8%B2%D8%B9%D9%8A%D9%85-45cb63</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <!-- novels:end -->
+  <url>
+    <loc>https://hany-elframawy.github.io/services.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://hany-elframawy.github.io/en-services.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://hany-elframawy.github.io/es-services.html</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="nav.js"></script>
 <meta property="og:type" content="book">
 <meta property="og:site_name" content="Egyptos Publishing">
 <meta property="og:locale" content="es_ES">
@@ -117,16 +118,31 @@
 <header class="site-head">
   <div class="wrap">
     <a class="mark" href="es.html"><img class="mark-logo" src="egyptos-mark.png" alt="" width="26" height="26"><span class="mark-imprint">Egyptos Publishing</span><span class="mark-author">Hany Elframawy</span></a>
-    <nav>
-      <a href="#libro">El libro</a>
-      <a href="#comprar">Comprar</a>
-      <a href="#autor">El autor</a>
-      <a href="reviews.html" hreflang="ar" lang="ar">رفّ القراء</a>
-      <a href="announce.html" hreflang="ar" lang="ar">روايتي</a>
-      <a href="market/index.html">Guiones</a>
-      <a href="es-services.html">Servicios</a>
-      <a class="lang" href="index.html" hreflang="ar" lang="ar">العربية</a>
-      <a class="lang" href="en.html" hreflang="en" lang="en">English</a>
+    <nav class="site-nav" aria-label="Secciones">
+      <button class="nav-btn" type="button" aria-expanded="false" aria-controls="nav-panel">Secciones</button>
+      <div class="nav-panel" id="nav-panel">
+        <div class="nav-grp">
+          <span class="nav-grp-t">La casa</span>
+          <a href="#libro">El libro</a>
+          <a href="#comprar">Comprar</a>
+          <a href="#autor">El autor</a>
+          <a href="#founder">Fundador</a>
+        </div>
+        <div class="nav-grp">
+          <span class="nav-grp-t">Lectores</span>
+          <a href="reviews.html" hreflang="ar" lang="ar">رفّ القراء</a>
+          <a href="announce.html" hreflang="ar" lang="ar">روايتي</a>
+        </div>
+        <div class="nav-grp">
+          <span class="nav-grp-t">Servicios</span>
+          <a href="market/index.html">Guiones</a>
+          <a href="es-services.html">Servicios</a>
+        </div>
+        <div class="nav-grp nav-grp-lang">
+          <a class="lang" href="index.html" hreflang="ar" lang="ar">العربية</a>
+          <a class="lang" href="en.html" hreflang="en" lang="en">English</a>
+        </div>
+      </div>
     </nav>
   </div>
 </header>
@@ -216,7 +232,7 @@
 <footer>
   <div class="wrap">
     <span>&copy; 2026 Egyptos Publishing. Todos los derechos reservados.</span>
-    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a> · <a href="es-services.html">Servicios</a></span>
+    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a> · <a href="es-services.html">Servicios</a> · <a href="#founder">Fundador</a></span>
     <span class="legal-links"><a href="en-terms.html">Términos (en inglés)</a> &middot; <a href="en-privacy.html">Privacidad (en inglés)</a></span>
     <span class="pub-line"><img class="pub-mark" src="egyptos-mark.png" alt="" width="14" height="14">Egyptos Publishing</span>
   </div>

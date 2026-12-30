@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="nav.js"></script>
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="Egyptos Publishing">
 <meta property="og:locale" content="ar_AR">
@@ -170,17 +171,39 @@
 <header class="site-head">
   <div class="wrap">
     <a class="mark" href="index.html"><img class="mark-logo" src="egyptos-mark.png" alt="" width="26" height="26"><span class="mark-imprint">Egyptos Publishing</span><span class="mark-author">هاني الفرماوي</span></a>
-    <nav>
-      <a href="#about">عنه</a>
-      <a href="#works">الأعمال</a>
-      <a href="sample.html">مقتطف</a>
-      <a href="reviews.html">رفّ القراء</a>
-      <a href="announce.html">روايتي</a>
-      <a href="readers.html">للقراء</a>
-      <a href="#contact">تواصل</a>
-      <a href="market/index.html">سوق السيناريوهات</a>
-      <a class="lang" href="en.html" hreflang="en" lang="en">English</a>
-      <a class="lang" href="es.html" hreflang="es" lang="es">Español</a>
+    <nav class="site-nav" aria-label="أقسام الموقع">
+      <button class="nav-btn" type="button" aria-expanded="false" aria-controls="nav-panel">أقسام الموقع</button>
+      <div class="nav-panel" id="nav-panel">
+        <div class="nav-grp">
+          <span class="nav-grp-t">الدار</span>
+          <a href="#about">عنه</a>
+          <a href="#founder">المؤسس</a>
+          <a href="#contact">تواصل</a>
+        </div>
+        <div class="nav-grp">
+          <span class="nav-grp-t">الكتب</span>
+          <a href="#works">الأعمال</a>
+          <a href="sample.html">مقتطف</a>
+          <a href="articles.html">مقالات</a>
+          <a href="quotes.html">اقتباسات</a>
+        </div>
+        <div class="nav-grp">
+          <span class="nav-grp-t">القراء</span>
+          <a href="reviews.html" hreflang="ar" lang="ar">رفّ القراء</a>
+          <a href="announce.html" hreflang="ar" lang="ar">روايتي</a>
+          <a href="readers.html">للقراء</a>
+        </div>
+        <div class="nav-grp">
+          <span class="nav-grp-t">الخدمات</span>
+          <a href="services.html">خدمات النشر</a>
+          <a href="market/index.html">سوق السيناريوهات</a>
+          <a href="write/index.html">مساحة الكاتب</a>
+        </div>
+        <div class="nav-grp nav-grp-lang">
+          <a class="lang" href="en.html" hreflang="en" lang="en">English</a>
+          <a class="lang" href="es.html" hreflang="es" lang="es">Español</a>
+        </div>
+      </div>
     </nav>
   </div>
 </header>
@@ -356,6 +379,48 @@
     </div>
   </section>
 
+  <section id="sections" class="sections">
+    <div class="wrap">
+      <h2>أقسام الموقع</h2>
+      <p class="sec-note">كل قسم في الموقع، ومكانه. اضغط على أي واحد منهم، أو افتح قائمة «أقسام الموقع» فوق.</p>
+      <div class="sec-map">
+        <article class="sec-card">
+          <h3>الكتب</h3>
+          <ul>
+            <li><a href="#works">الأعمال</a><span>ثلاث روايات صادرة، ورواية قادمة في يناير ٢٠٢٧</span></li>
+            <li><a href="sample.html">مقتطف</a><span>الفصل الأول من «مخطوطة العشاء الأخير» كاملًا، مجانًا</span></li>
+            <li><a href="articles.html">مقالات</a><span>كتابات عن الإسكندرية القديمة، وعن الروايات، وعن التاريخ</span></li>
+            <li><a href="quotes.html">اقتباسات</a><span>اقتباسات من الروايات، تُقرأ وحدها</span></li>
+          </ul>
+        </article>
+        <article class="sec-card">
+          <h3>القراء</h3>
+          <ul>
+            <li><a href="reviews.html">رفّ القراء</a><span>قيّم أي رواية عربية واكتب رأيك، واقرأ رأي غيرك</span></li>
+            <li><a href="announce.html">روايتي</a><span>أعلن روايتك الجديدة برقم ISBN متحقَّق</span></li>
+            <li><a href="readers.html">للقراء</a><span>قل رأيك في الفصل المجاني، والرد يصلك</span></li>
+          </ul>
+        </article>
+        <article class="sec-card">
+          <h3>الخدمات</h3>
+          <ul>
+            <li><a href="services.html">خدمات النشر</a><span>تنضيد عربي، وملف لكيندل، وملف جاهز للمطبعة</span></li>
+            <li><a href="market/index.html">سوق السيناريوهات</a><span>سيناريوهات معروضة بأقلام كاتبيها، وتُطلب بعقد واضح</span></li>
+            <li><a href="write/index.html">مساحة الكاتب</a><span>مساحة كتابة عربية: حفظ تلقائي، فصول، وتصدير Word</span></li>
+          </ul>
+        </article>
+        <article class="sec-card">
+          <h3>الدار</h3>
+          <ul>
+            <li><a href="#about">عنه</a><span>من هو، وما كتب</span></li>
+            <li><a href="#founder">المؤسس</a><span>من أسّس الدار، ولماذا</span></li>
+            <li><a href="#contact">تواصل</a><span>البريد، وحسابات الكاتب</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section id="writing">
     <div class="wrap split">
       <h2>عن الكتابة</h2>
@@ -414,7 +479,7 @@
 <footer>
   <div class="wrap">
     <span>© ٢٠٢٦ Egyptos Publishing. جميع الحقوق محفوظة.</span>
-    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a></span>
+    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a> · <a href="#founder">المؤسس</a></span>
     <span class="legal-links"><a href="terms.html">الشروط والأحكام</a> · <a href="privacy.html">سياسة الخصوصية</a></span>
     <span class="pub-line"><img class="pub-mark" src="egyptos-mark.png" alt="" width="14" height="14">Egyptos Publishing</span>
   </div>

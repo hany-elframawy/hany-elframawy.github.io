@@ -145,6 +145,7 @@
     nav.innerHTML = h`
       <a href="#/" data-nav="browse">${t('nav.browse')}</a>
       <a href="#/how" data-nav="how">${t('nav.how')}</a>
+      <a href="../index.html#founder">${raw(LANG === 'ar' ? 'المؤسس' : (LANG === 'es' ? 'Fundador' : 'Founder'))}</a>
       ${me ? raw(h`<a href="#/account" data-nav="account">${t('nav.account')}${S.unread ? raw(' <b class="dot">' + esc(S.unread) + '</b>') : raw('')}</a>`) : raw('')}
       ${S.admin ? raw(h`<a href="#/admin" data-nav="admin">${t('nav.admin')}${S.queue ? raw(' <b class="dot">' + esc(S.queue) + '</b>') : raw('')}</a>`) : raw('')}
       ${me

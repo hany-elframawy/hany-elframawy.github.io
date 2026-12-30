@@ -442,14 +442,13 @@
 
     var btn = el('submit-btn');
     btn.disabled = true;
-    btn.textContent = 'جارٍ النشر…';
+    btn.textContent = 'جارٍ الإرسال…';
     try {
       await S.rpc('submit_review', {
         p_novel_id: selected.novel_id, p_rating: rating, p_body: body,
         p_name: name, p_email: email, p_honeypot: hp
       });
-      var link = 'reviews.html?novel=' + encodeURIComponent(selected.slug);
-      showMsg('ok', 'نُشرت مراجعتك. شكرًا لك. <a href="' + link + '">اقرأها على صفحة الرواية</a>', true);
+      showMsg('ok', 'وصلت مراجعتك إلى إدارة الموقع، وستظهر على صفحة الرواية بعد مراجعتها. شكرًا لك.', true);
       el('review-form').reset();
       el('picked').hidden = true;
       el('rate-value').textContent = '';
@@ -459,10 +458,10 @@
       renderIndex(); renderCatalogue();
       if (currentSlug) showNovel(currentSlug);
     } catch (err) {
-      showMsg('err', err.message || 'تعذّر نشر المراجعة. حاول مرة أخرى.');
+      showMsg('err', err.message || 'تعذّر إرسال المراجعة. حاول مرة أخرى.');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'انشر مراجعتي';
+      btn.textContent = 'أرسل مراجعتي';
     }
   });
 

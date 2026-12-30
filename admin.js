@@ -3,7 +3,7 @@
   var S = window.Shelf;
   var el = function (id) { return document.getElementById(id); };
   var session = sessionStorage.getItem('shelf_jwt') || '';
-  var reviewStatus = 'published';
+  var reviewStatus = 'pending';
   var annStatus = 'pending';
 
   function msg(kind, text) {
@@ -54,6 +54,7 @@
     el('panel').hidden = false;
     el('adm-forget').hidden = false;
     loadReviews();
+    badges();
   }
 
   el('adm-enter').addEventListener('click', async function () {
@@ -89,7 +90,7 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
       b.setAttribute('aria-selected', 'true');
-      ['reviews', 'announce', 'novels'].forEach(function (t) {
+      ['reviews', 'announce', 'notes', 'novels'].forEach(function (t) {
         el('tab-' + t).hidden = t !== b.getAttribute('data-tab');
       });
     });
@@ -148,6 +149,73 @@
       loadReviews();
     });
   });
+
+  /* ---------- رسائل القراء ---------- */
+  var noteStatus = 'new';
+
+  async function loadNotes() {
+    var box = el('notes-list');
+    box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    try {
+      var rows = await rpc('admin_reader_notes', { p_status: noteStatus, p_limit: 200 });
+      if (!rows.length) { box.innerHTML = '<p class="hint">لا رسائل في هذه الحالة.</p>'; return; }
+      box.innerHTML = rows.map(function (n) {
+        var stars = n.rating ? S.stars(n.rating) : '';
+        var meta = [n.name, n.email, n.edition, n.finished].filter(Boolean).map(S.esc).join(' · ');
+        return '<article class="adm-row" data-id="' + S.esc(n.id) + '">' +
+          '<div class="body">' +
+            '<h3>' + S.esc(n.name) + ' ' + stars + '</h3>' +
+            '<p class="meta">' + meta + ' · ' + S.fmtDate(n.created_at) + '</p>' +
+            '<p>' + S.esc(n.body) + '</p>' +
+            (n.newsletter ? '<p class="meta">طلب أن يُبلَّغ بالكتاب القادم.</p>' : '') +
+          '</div>' +
+          '<div class="acts">' +
+            (n.status !== 'read' ? '<button class="btn ghost" data-nact="read">علّمها مقروءة</button>' : '') +
+            (n.status !== 'archived' ? '<button class="btn ghost" data-nact="archived">أرشِفها</button>' : '') +
+            (n.status !== 'new' ? '<button class="btn ghost" data-nact="new">أعِدها للجديدة</button>' : '') +
+          '</div>' +
+        '</article>';
+      }).join('');
+      S.coverFallbacks(box);
+    } catch (e) {
+      box.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
+    }
+  }
+
+  el('notes-list').addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-nact]');
+    if (!btn) return;
+    var id = btn.closest('.adm-row').getAttribute('data-id');
+    try {
+      await rpc('admin_set_reader_note', { p_id: id, p_status: btn.getAttribute('data-nact') });
+      msg('ok', 'تغيّرت حالة الرسالة.');
+      loadNotes();
+      badges();
+    } catch (err) { msg('err', err.message); }
+  });
+
+  document.querySelectorAll('[data-nstatus]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-nstatus]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
+      b.setAttribute('aria-selected', 'true');
+      noteStatus = b.getAttribute('data-nstatus');
+      loadNotes();
+    });
+  });
+
+  /* ---------- عدّاد ما ينتظر الإدارة ---------- */
+  async function badges() {
+    var tabR = document.querySelector('[data-tab="reviews"]');
+    var tabN = document.querySelector('[data-tab="notes"]');
+    try {
+      var rows = await rpc('admin_reviews', { p_status: 'pending', p_limit: 200 });
+      if (tabR) tabR.textContent = 'المراجعات' + (rows.length ? ' (' + S.ar(rows.length) + ')' : '');
+    } catch (e) { /* الصلاحية تتغيّر مع الجلسة، ولا نعطّل الصفحة لأجل عدّاد */ }
+    try {
+      var n = await rpc('admin_reader_notes_new_count', {});
+      if (tabN) tabN.textContent = 'رسائل القراء' + (n ? ' (' + S.ar(n) + ')' : '');
+    } catch (e) { }
+  }
 
   /* ---------- الإعلانات ---------- */
   async function loadAnnounce() {

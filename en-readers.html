@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="nav.js"></script>
 <link rel="canonical" href="https://hany-elframawy.github.io/en-readers.html">
 <link rel="alternate" hreflang="ar" href="https://hany-elframawy.github.io/readers.html">
 <link rel="alternate" hreflang="en" href="https://hany-elframawy.github.io/en-readers.html">
@@ -109,17 +110,35 @@
 <header class="site-head">
   <div class="wrap">
     <a class="mark" href="en.html"><img class="mark-logo" src="egyptos-mark.png" alt="" width="26" height="26"><span class="mark-imprint">Egyptos Publishing</span><span class="mark-author">Hany Elframawy</span></a>
-    <nav>
-      <a href="en.html#about">About</a>
-      <a href="en.html#works">Works</a>
-      <a href="en-sample.html">Excerpt</a>
-      <a href="reviews.html" hreflang="ar" lang="ar">رفّ القراء</a>
-      <a href="announce.html" hreflang="ar" lang="ar">روايتي</a>
-      <a href="en-readers.html">Readers</a>
-      <a href="en.html#contact">Contact</a>
-      <a href="market/index.html">Screenplays</a>
-      <a href="en-services.html">Services</a>
-      <a class="lang" href="readers.html" hreflang="ar" lang="ar">العربية</a>
+    <nav class="site-nav" aria-label="Sections">
+      <button class="nav-btn" type="button" aria-expanded="false" aria-controls="nav-panel">Sections</button>
+      <div class="nav-panel" id="nav-panel">
+        <div class="nav-grp">
+          <span class="nav-grp-t">The house</span>
+          <a href="en.html#about">About</a>
+          <a href="en.html#founder">Founder</a>
+          <a href="en.html#contact">Contact</a>
+        </div>
+        <div class="nav-grp">
+          <span class="nav-grp-t">Books</span>
+          <a href="en.html#works">Works</a>
+          <a href="en-sample.html">Excerpt</a>
+        </div>
+        <div class="nav-grp">
+          <span class="nav-grp-t">Readers</span>
+          <a href="reviews.html" hreflang="ar" lang="ar">رفّ القراء</a>
+          <a href="announce.html" hreflang="ar" lang="ar">روايتي</a>
+          <a href="en-readers.html" aria-current="page">Readers</a>
+        </div>
+        <div class="nav-grp">
+          <span class="nav-grp-t">Services</span>
+          <a href="market/index.html">Screenplays</a>
+          <a href="en-services.html">Services</a>
+        </div>
+        <div class="nav-grp nav-grp-lang">
+          <a class="lang" href="readers.html" hreflang="ar" lang="ar">العربية</a>
+        </div>
+      </div>
     </nav>
   </div>
 </header>
@@ -140,18 +159,14 @@
 
         <div>
           <div class="thanks" id="thanks" hidden>
-            <strong>Your reply arrived. Thank you.</strong><br>
-            I read every response myself, and I publish nothing without the writer's permission.
+            <strong>Your reply reached the site administration. Thank you.</strong><br>
+            The house reads every response, and nothing is published without the writer's permission.
           </div>
 
           <h2>Reader form</h2>
-          <p class="sec-note">One minute. Replies come straight to my inbox.</p>
+          <p class="sec-note">One minute. Replies go to the site administration, and the house reads them.</p>
 
-          <form class="reader-form" action="https://formsubmit.co/Hany.elframawy@hotmail.com" method="POST">
-            <input type="hidden" name="_subject" value="Reader response — Egyptos Publishing site">
-            <input type="hidden" name="_template" value="table">
-            <input type="hidden" name="_captcha" value="false">
-            <input type="hidden" name="_next" value="https://hany-elframawy.github.io/en-readers.html?sent=1">
+          <form class="reader-form" id="reader-form">
             <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
 
             <div class="field">
@@ -209,6 +224,7 @@
               </label>
             </div>
 
+            <div class="form-msg" id="reader-msg" hidden role="status"></div>
             <button type="submit">Send my reply</button>
           </form>
         </div>
@@ -249,17 +265,13 @@
 <footer>
   <div class="wrap">
     <span>&copy; 2026 Hany Elframawy. All rights reserved.</span>
-    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a> · <a href="en-services.html">Services</a></span>
+    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a> · <a href="en-services.html">Services</a> · <a href="en.html#founder">Founder</a></span>
     <span class="pub-line"><img class="pub-mark" src="egyptos-mark.png" alt="" width="14" height="14">Egyptos Publishing</span>
   </div>
 </footer>
 
-<script>
-if (location.search.indexOf('sent=1') > -1) {
-  var t = document.getElementById('thanks');
-  if (t) { t.hidden = false; t.scrollIntoView({block: 'center'}); }
-}
-</script>
+<script src="shelf.js"></script>
+<script src="reader-form.js"></script>
 
 </body>
 </html>

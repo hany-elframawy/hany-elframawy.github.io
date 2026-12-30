@@ -47,7 +47,7 @@
 <main class="adm">
   <div class="wrap">
     <h1>إدارة رفّ القراء</h1>
-    <p class="hint">صفحة خاصة. تُفتح برمز الإدارة، ولا تظهر في القوائم ولا في خريطة الموقع ولا في محرّكات البحث.</p>
+    <p class="hint">صفحة خاصة. تُفتح بحساب الإدارة، ولا تظهر في القوائم ولا في خريطة الموقع ولا في محرّكات البحث. كل مراجعة أو رسالة تصل هنا أولًا، والنشر قرار الإدارة.</p>
 
     <div class="adm-msg" id="adm-msg" hidden></div>
 
@@ -69,12 +69,14 @@
       <div class="adm-tabs" role="tablist">
         <button role="tab" data-tab="reviews" aria-selected="true">المراجعات</button>
         <button role="tab" data-tab="announce" aria-selected="false">الإعلانات</button>
+        <button role="tab" data-tab="notes" aria-selected="false">رسائل القراء</button>
         <button role="tab" data-tab="novels" aria-selected="false">الروايات والأغلفة</button>
       </div>
 
       <div id="tab-reviews">
         <div class="adm-tabs" style="border:0;padding:0;margin-bottom:14px">
-          <button class="btn ghost" data-rstatus="published" aria-selected="true">المنشورة</button>
+          <button class="btn ghost" data-rstatus="pending" aria-selected="true">بانتظار المراجعة</button>
+          <button class="btn ghost" data-rstatus="published" aria-selected="false">المنشورة</button>
           <button class="btn ghost" data-rstatus="hidden" aria-selected="false">المخفية</button>
         </div>
         <div id="reviews-list"></div>
@@ -87,6 +89,16 @@
           <button class="btn ghost" data-astatus="hidden" aria-selected="false">المخفية</button>
         </div>
         <div id="announce-list"></div>
+      </div>
+
+      <div id="tab-notes" hidden>
+        <div class="adm-tabs" style="border:0;padding:0;margin-bottom:14px">
+          <button class="btn ghost" data-nstatus="new" aria-selected="true">جديدة</button>
+          <button class="btn ghost" data-nstatus="read" aria-selected="false">مقروءة</button>
+          <button class="btn ghost" data-nstatus="archived" aria-selected="false">مؤرشفة</button>
+        </div>
+        <p class="hint">كل رسالة تُرسل من صفحة «للقراء». لا تُنشر على الموقع، ولا يراها إلا من يدخل بحساب الإدارة.</p>
+        <div id="notes-list"></div>
       </div>
 
       <div id="tab-novels" hidden>
