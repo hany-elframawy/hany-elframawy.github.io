@@ -1,3 +1,13 @@
+(function () {
+  /* روابط الاستعادة: التوكن بيوصل في الهاش على الصفحة الرئيسية، فنحوّله لصفحة كلمة السر الجديدة. */
+  try {
+    var h = location.hash || '';
+    if (h.indexOf('type=recovery') !== -1 && h.indexOf('access_token=') !== -1 && !/reset-confirm\.html$/.test(location.pathname)) {
+      location.replace('reset-confirm.html' + h);
+      return;
+    }
+  } catch (e) {}
+})();
 /* بوابة الموقع — القفل الحقيقي في الداتابيز، وده اللي الزائر بيشوفه */
 (function () {
   var KEY_STORE = 'sb-yjvwpdsirrdfumobttne-auth-token';
