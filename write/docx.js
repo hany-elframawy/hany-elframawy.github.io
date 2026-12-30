@@ -87,7 +87,11 @@
      It never touches the writer's text. The Latin name and the Arabic page
      label sit in separate runs, each with its own direction, inside a
      right-to-left table so the two ends cannot swap or break. */
-  var STAMP_NAME = 'Written by Egyptos Publishing editor tool';
+  /* The stamp follows the work's type: a screenplay carries the screenplay
+     tool line, a book carries the editor tool line. One line per footer,
+     chosen when the file is built, never part of the writer's text. */
+  var STAMP_EDITOR = 'Written by Egyptos Publishing editor tool';
+  var STAMP_SCREENPLAY = 'Written by Egyptos Publishing screenplay tool';
   var STAMP_LABEL = 'صفحة ';
 
   /* Faces: every one of these is an OFL Google font, so it can be used
@@ -119,7 +123,8 @@
       sz: Math.max(14, Math.round(px * 1.5)),
       line: Math.max(240, Math.round(line * 240)),
       align: opt.align || kind.align,
-      indent: kind.indent
+      indent: kind.indent,
+      stamp: (opt.kind === 'screenplay' || opt.kind === 'tv_series') ? STAMP_SCREENPLAY : STAMP_EDITOR
     };
   }
 
@@ -270,7 +275,7 @@
       '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>' +
       '<w:r><w:tab/></w:r>' +
       mark +
-      '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(STAMP_NAME) + '</w:t></w:r>' +
+      '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(CFG.stamp) + '</w:t></w:r>' +
       '<w:r><w:tab/></w:r>' +
       '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field +
       '</w:p>' +
