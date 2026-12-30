@@ -257,25 +257,33 @@
     renderReviews(list);
     loadNovelQuotes(slug);
 
+    /* التقييم يُقرأ من صف الرواية نفسه، وهو نفس الرقم المعروض على الصفحة،
+       ولا يُحسب هنا من قائمة المراجعات لأن القائمة محدودة بـ100 والرقم لا.
+       ولا يظهر شيء إذا لم تكن هناك مراجعة منشورة واحدة. */
     var book = bookNode(n);
-    if (list.length) {
-      var sum = list.reduce(function (a, r) { return a + r.rating; }, 0);
+    var rc = Number(n.review_count) || 0;
+    var avg = (n.avg_rating === null || n.avg_rating === undefined) ? null : Number(n.avg_rating);
+    if (rc > 0 && avg !== null && !n.forthcoming) {
       book.aggregateRating = {
         '@type': 'AggregateRating',
-        ratingValue: Math.round((sum / list.length) * 100) / 100,
-        reviewCount: list.length,
+        ratingValue: avg,
+        reviewCount: rc,
         bestRating: 5,
         worstRating: 1
       };
-      book.review = list.map(function (r) {
-        return {
-          '@type': 'Review',
-          author: { '@type': 'Person', name: r.reader_name },
-          reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
-          reviewBody: r.body,
-          datePublished: String(r.created_at).slice(0, 10)
-        };
-      });
+      /* فقط المراجعات المعروضة فعلًا على الصفحة، واثنتان بالحد الأقصى */
+      var shown = (list || []).filter(function (r) { return r && r.body; }).slice(0, 2);
+      if (shown.length) {
+        book.review = shown.map(function (r) {
+          return {
+            '@type': 'Review',
+            author: { '@type': 'Person', name: r.reader_name },
+            reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+            reviewBody: r.body,
+            datePublished: String(r.created_at).slice(0, 10)
+          };
+        });
+      }
     }
     setJsonLd('ld-book', { '@context': 'https://schema.org', '@graph': [book] });
     setJsonLd('ld-crumbs', breadcrumbs([
