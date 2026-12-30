@@ -166,6 +166,9 @@
   /* ---------------- gate ---------------- */
   function renderGate() {
     var reg = S.regOpen;
+    /* a sign-in link may carry the username, never the password */
+    var qs = new URLSearchParams(location.search);
+    var pre = qs.get('u') || qs.get('email') || qs.get('username') || '';
     app.innerHTML = h`<div class="wrap"><div class="gate">
       <h1>مساحة الكاتب</h1>
       <p class="lede">مكان خاص تكتب فيه روايتك فصلاً فصلاً، ويُحفظ أولاً بأول، وتصدّره ملف وورد جاهزًا. اللي بتكتبه لا يقرأه أحد غيرك.</p>
@@ -174,7 +177,7 @@
         <form data-form="login" autocomplete="on">
           <div class="field">
             <label for="lg-id">الإيميل أو اسم المستخدم</label>
-            <input id="lg-id" type="text" name="identifier" autocomplete="username" required>
+            <input id="lg-id" type="text" name="identifier" autocomplete="username" value="${pre}" required>
           </div>
           <div class="field">
             <label for="lg-pw">كلمة السر</label>
