@@ -291,13 +291,13 @@ begin
            e.last_export,
            (ct.owner_id is not null)
       from public.profiles p
-      left join (select owner_id, count(*) n, max(updated_at) last_write
-                   from public.works group by owner_id) w on w.owner_id = p.id
-      left join (select owner_id, count(*) n, sum(word_count) words,
-                        sum(char_count) chars, max(updated_at) last_write
-                   from public.chapters group by owner_id) c on c.owner_id = p.id
-      left join (select owner_id, count(*) n, max(created_at) last_export
-                   from public.workspace_exports group by owner_id) e on e.owner_id = p.id
+      left join (select w0.owner_id, count(*) n, max(w0.updated_at) last_write
+                   from public.works w0 group by w0.owner_id) w on w.owner_id = p.id
+      left join (select c0.owner_id, count(*) n, sum(c0.word_count) words,
+                        sum(c0.char_count) chars, max(c0.updated_at) last_write
+                   from public.chapters c0 group by c0.owner_id) c on c.owner_id = p.id
+      left join (select e0.owner_id, count(*) n, max(e0.created_at) last_export
+                   from public.workspace_exports e0 group by e0.owner_id) e on e.owner_id = p.id
       left join public.writer_contacts ct on ct.owner_id = p.id
      order by coalesce(c.last_write, w.last_write) desc nulls last, p.created_at desc;
 end; $$;
