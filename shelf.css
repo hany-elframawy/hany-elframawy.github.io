@@ -160,3 +160,6 @@ footer .sec-links a:hover{color:var(--accent)}
 .stars{position:relative;display:inline-block;color:#d9cdb6;line-height:1;white-space:nowrap;letter-spacing:1px}
 .stars .fill{position:absolute;top:0;inset-inline-start:0;overflow:hidden;color:#c9a227;white-space:nowrap}
 .stars.lg{font-size:1.25rem}
+
+/* hidden يجب أن يتغلّب على أي display من الأصناف */
+.shelf-page [hidden]{display:none!important}
