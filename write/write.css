@@ -292,3 +292,24 @@ body.ws-body .ws-foot{flex:none}
 #app button.star{background:transparent;border:1px solid var(--line);color:var(--ink-soft);font-size:.95rem;padding:8px 14px}
 #app button.star:hover{background:var(--paper-2);color:var(--accent);border-color:var(--accent)}
 .rate{margin-top:10px}
+
+/* ---------- the catalogue, the chat, the measured report ---------- */
+.svc{margin:0 0 18px}
+.svc-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.svc-head h2{margin:0}
+.svc-price{display:flex;flex-direction:column;gap:2px;text-align:end}
+.svc-price b{font-size:1.1rem;color:var(--accent)}
+.svc-measured{border-inline-start:4px solid var(--gold)}
+.measure-line{margin:10px 0 0;padding:9px 12px;background:var(--paper-2);border:1px solid var(--line);font-size:.88rem;color:var(--ink)}
+.svc-includes{margin:10px 0 0;padding-inline-start:20px;font-size:.9rem;color:var(--ink-soft);line-height:1.9}
+.svc-why{margin:10px 0 0;font-size:.9rem;color:var(--ink-soft);line-height:1.85;border-inline-start:3px solid var(--line);padding-inline-start:12px}
+.brief-rule{margin:12px 0 0;font-size:.86rem;color:var(--ink-soft);background:var(--paper-2);border:1px solid var(--line);padding:10px 12px}
+.report-pre{white-space:pre-wrap;font-family:inherit;font-size:.92rem;line-height:1.95;background:#fffdf8;border:1px solid var(--line);padding:14px;margin:10px 0 0}
+.chat-log{max-height:320px;overflow:auto;border:1px solid var(--line);background:#fffdf8;padding:10px;margin:0 0 10px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;background:var(--paper-2);border:1px solid var(--line);padding:8px 11px;font-size:.92rem;line-height:1.7;align-self:flex-start}
+.msg.mine{align-self:flex-end;background:#f6efe4;border-color:#e2d3bd}
+.msg-time{display:block;font-size:.72rem;color:var(--muted);margin-top:4px}
+.chat-send{display:flex;gap:8px;align-items:flex-start}
+.chat-send textarea{flex:1;padding:10px 12px;font-size:.94rem;border:1px solid var(--line);background:#fffdf8}
+.delivered{margin:10px 0 0;padding-inline-start:20px;font-size:.92rem;line-height:1.9}
+.upload{margin:14px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--ink-soft)}
