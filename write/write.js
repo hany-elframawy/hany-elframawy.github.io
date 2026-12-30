@@ -825,7 +825,7 @@
     return h`<section class="panel proof">
       <h2>اطلب تدقيق</h2>
       <p class="hint">اختار فصل واحد أو كام فصل أو العمل كله. عدد الكلمات بيتحسب من نصك نفسه على السيرفر، والسعر بيتحدد على أساسه قبل ما تبعت — من غير أي رقم مخفي في الآخر.</p>
-      ${pick}
+      ${raw(pick)}
       <form data-form="proof">
         <div class="grid">
           <div class="field"><label for="p-name">اسمك</label>
