@@ -140,6 +140,7 @@
       out += h`<a href="#/">مساحتي</a>`;
       if (S.proofreader) out += h`<a href="#/staff">الشغل</a>`;
       if (S.staffAdmin) out += h`<a href="#/stats">النشاط</a>`;
+      out += h`<a href="#/services">الخدمات</a>`;
       out += h`<a href="#/contact">بياناتي</a>`;
       out += h`<a href="#" data-act="logout">خروج</a>`;
     }
@@ -158,6 +159,7 @@
     if (parts[0] === 'job' && parts[1]) return renderJob(parts[1]);
     if (parts[0] === 'stats') return renderStats();
     if (parts[0] === 'contact') return renderContact();
+    if (parts[0] === 'services') return renderCatalogue();
     return renderWorks();
   }
 
@@ -1033,6 +1035,236 @@
     toast('نزل تقرير التعديلات.');
   }
 
+  /* ---------------- the catalogue ---------------- */
+  var SVC_LABEL = { proofreading: 'تدقيق لغوي', analysis: 'تقرير قياس النص', editorial: 'تقرير تحريري', cover_design: 'تصميم غلاف', cover_revision: 'جولة تعديل إضافية' };
+
+  async function loadCatalogue() {
+    var r = await sb.from('services').select('code,name_ar,blurb_ar,kind,unit,role,rounds_included,includes,why_ar,sort')
+      .eq('active', true).order('sort');
+    return r.data || [];
+  }
+
+  function priceLine(q) {
+    if (!q) return '';
+    if (!q.client_gross) return '<b>مجاني</b>';
+    return '<b>الإجمالي: ' + egp(q.client_gross) + '</b>' +
+      '<span class="price-note">صافي ' + egp(q.client_net) + ' + ضريبة ' + egp(q.client_vat) + '</span>';
+  }
+
+  async function renderCatalogue() {
+    app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
+    var svcs = await loadCatalogue();
+    var works = (await sb.from('works').select('id,title,kind').order('updated_at', { ascending: false })).data || [];
+    works = works.filter(function (w) { return w.kind !== 'screenplay'; });
+    var wid = new URLSearchParams(location.search).get('work') || (works[0] && works[0].id);
+    var quotes = {};
+    if (wid) {
+      for (var i = 0; i < svcs.length; i++) {
+        var q = await sb.rpc('quote_service', { p_service: svcs[i].code, p_work: wid, p_chapters: [] });
+        quotes[svcs[i].code] = (q.data && q.data[0]) || null;
+      }
+    }
+    app.innerHTML = h`<div class="wrap">
+      <div class="ws-head"><div><h1>الخدمات</h1>
+        <p>كل خدمة سعرها لوحده، وكل واحدة بتشتغل بشكل مختلف. الأرقام دي على العمل المختار.</p></div>
+        <div>${raw(works.length ? '<label class="ghost small">العمل <select id="svc-work">' + works.map(function (w) {
+          return '<option value="' + esc(w.id) + '"' + (w.id === wid ? ' selected' : '') + '>' + esc(w.title) + '</option>';
+        }).join('') + '</select></label>' : '<span class="hint">مفيش عمل لسه.</span>')}</div>
+      </div>
+      ${raw(svcs.map(function (sv) {
+        var q = quotes[sv.code];
+        var isMeasured = sv.kind === 'measured';
+        return '<div class="panel svc' + (isMeasured ? ' svc-measured' : '') + '">' +
+          '<div class="svc-head"><h2>' + esc(sv.name_ar) + '</h2><div class="svc-price">' + priceLine(q) + '</div></div>' +
+          '<p class="hint">' + esc(sv.blurb_ar || '') + '</p>' +
+          (isMeasured ? '<p class="measure-line">ده قياس للنص، مش حكم عليه. الأرقام بتتحسب من نصك، ومفيش رأي فيها.</p>' : '') +
+          (sv.includes && sv.includes.length ? '<ul class="svc-includes">' + sv.includes.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+          (sv.why_ar ? '<p class="svc-why">' + esc(sv.why_ar) + '</p>' : '') +
+          (isMeasured
+            ? '<div class="actions"><button type="button" data-act="run-analysis" data-id="' + esc(wid || '') + '">اعمل التقرير</button></div>'
+            : '<div class="actions"><button type="button" data-act="order-service" data-id="' + esc(sv.code) + '">اطلب</button></div>') +
+          '</div>';
+      }).join(''))}
+      <div id="svc-form"></div>
+    </div>`;
+    chrome();
+  }
+
+  async function orderService(code) {
+    var wid = $('#svc-work') ? $('#svc-work').value : null;
+    if (!wid) { toast('اختار عمل الأول.', true); return; }
+    var box = $('#svc-form');
+    if (!box) return;
+    if (code === 'cover_design') { box.innerHTML = coverBriefHtml(); chrome(); return; }
+    var q = await sb.rpc('quote_service', { p_service: code, p_work: wid, p_chapters: [] });
+    var qq = (q.data && q.data[0]) || null;
+    box.innerHTML = h`<section class="panel">
+      <h2>طلب ${SVC_LABEL[code] || code}</h2>
+      <div class="quote">${raw(priceLine(qq))}</div>
+      <form data-form="svc-order" data-code="${code}">
+        <div class="grid">
+          <div class="field"><label>اسمك</label><input type="text" name="contact_name" value="${(S.profile && S.profile.display_name) || ''}"></div>
+          <div class="field"><label>إيميل أو تليفون للرد</label><input type="text" name="contact" required></div>
+        </div>
+        <div class="field" style="margin-top:12px"><label>حاجة تحب تقولها (اختياري)</label>
+          <textarea name="note" rows="2" style="width:100%;padding:10px 13px"></textarea></div>
+        <div class="actions"><button type="submit">ابعت الطلب</button></div>
+      </form>
+    </section>`;
+    chrome();
+  }
+
+  function coverBriefHtml() {
+    return h`<section class="panel">
+      <h2>موجز تصميم الغلاف</h2>
+      <p class="hint">الموجز ده هو اللي المصمم بيشتغل عليه وهو اللي بيسعّر. اكتبه بالتفصيل اللي يساعد.</p>
+      <form data-form="cover-brief">
+        <div class="field"><label for="b-summary">ملخص روايتك</label>
+          <textarea id="b-summary" name="summary" rows="3" required style="width:100%;padding:10px 13px"></textarea></div>
+        <div class="field" style="margin-top:12px"><label for="b-feel">عايز الغلاف يحس بإيه</label>
+          <textarea id="b-feel" name="feel" rows="2" required style="width:100%;padding:10px 13px"></textarea></div>
+        <div class="grid">
+          <div class="field"><label for="b-genre">النوع</label><input id="b-genre" type="text" name="genre"></div>
+          <div class="field"><label for="b-trim">مقاس الكتاب لو تعرفه</label><input id="b-trim" type="text" name="trim_size" placeholder="14×21"></div>
+        </div>
+        <div class="field" style="margin-top:12px"><label for="b-comp">أغلفة شبه اللي في دماغك</label>
+          <input id="b-comp" type="text" name="comparables"></div>
+        <div class="field" style="margin-top:12px"><label>الشكل المطلوب</label>
+          <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="fmt" value="print" checked> مطبوع</label>
+          <label style="display:inline-flex;gap:6px;align-items:center;margin-inline-start:14px"><input type="checkbox" name="fmt" value="ebook"> إلكتروني</label></div>
+        <div class="field" style="margin-top:12px"><label style="display:inline-flex;gap:6px;align-items:center">
+          <input type="checkbox" name="source_files" value="1"> عايز ملفات المصدر كمان</label>
+          <p class="price-note">ملفات المصدر شغل زيادة عند أغلب المصممين — من غيرها بتاخد الغلاف جاهز بس.</p></div>
+        <p class="brief-rule">التعديلات المشمولة: جولتان. كل جولة تجمع كل ملاحظاتك في مرة واحدة، وميعادها ٧ أيام من التسليم. الجولة الثالثة خدمة منفصلة بسعرها.</p>
+        <div class="actions"><button type="submit">ابعت الموجز واطلب</button></div>
+      </form>
+    </section>`;
+  }
+
+  async function sendCoverBrief(form) {
+    var wid = $('#svc-work') ? $('#svc-work').value : null;
+    if (!wid) { toast('اختار عمل الأول.', true); return; }
+    var fd = new FormData(form);
+    var brief = {
+      summary: (fd.get('summary') || '').toString().trim(),
+      feel: (fd.get('feel') || '').toString().trim(),
+      genre: (fd.get('genre') || '').toString().trim() || null,
+      comparables: (fd.get('comparables') || '').toString().trim() || null,
+      formats: fd.getAll('fmt'),
+      trim_size: (fd.get('trim_size') || '').toString().trim() || null,
+      source_files: !!fd.get('source_files'),
+      rounds_included: 2
+    };
+    if (!brief.summary || !brief.feel) { toast('الملخص والإحساس مطلوبين.', true); return; }
+    var r = await sb.rpc('request_service', {
+      p_service: 'cover_design', p_work: wid, p_chapters: [],
+      p_contact_name: (S.profile && S.profile.display_name) || null, p_contact: (S.profile && S.profile.username) || null,
+      p_note: null, p_brief: brief
+    });
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    var row = (r.data && r.data[0]) || null;
+    toast('الموجز وصل. الإجمالي ' + (row ? egp(row.client_gross) : '') + '.');
+    renderCatalogue();
+  }
+
+  async function sendServiceOrder(form) {
+    var code = form.getAttribute('data-code');
+    var wid = $('#svc-work') ? $('#svc-work').value : null;
+    var fd = new FormData(form);
+    var r = await sb.rpc('request_service', {
+      p_service: code, p_work: wid, p_chapters: [],
+      p_contact_name: (fd.get('contact_name') || '').toString().trim() || null,
+      p_contact: (fd.get('contact') || '').toString().trim() || null,
+      p_note: (fd.get('note') || '').toString().trim() || null, p_brief: null
+    });
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    var row = (r.data && r.data[0]) || null;
+    toast('الطلب وصل. الإجمالي ' + (row ? egp(row.client_gross) : '') + '.');
+    renderCatalogue();
+  }
+
+  /* ---------------- the measured report: numbers, never a verdict ---------------- */
+  function analyseText(t) {
+    var paras = String(t || '').split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+    var words = counts(t).words;
+    var sents = String(t || '').split(/[.!؟?…]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var lens = sents.map(function (x) { return counts(x).words; }).filter(function (n) { return n > 0; });
+    var dialogue = 0;
+    String(t || '').split('\n').forEach(function (ln) {
+      var l = ln.trim();
+      if (/^[«"“]/.test(l) || /[:：]\s*[«"“]/.test(l)) dialogue += counts(l).words;
+    });
+    var freq = {};
+    var ws = String(t || '').split(/\s+/).filter(Boolean);
+    for (var i = 0; i < ws.length - 2; i++) {
+      var k = ws[i] + ' ' + ws[i + 1] + ' ' + ws[i + 2];
+      if (k.length < 8) continue;
+      freq[k] = (freq[k] || 0) + 1;
+    }
+    var repeats = Object.keys(freq).filter(function (k) { return freq[k] >= 3; })
+      .sort(function (a, b) { return freq[b] - freq[a]; }).slice(0, 12);
+    lens.sort(function (a, b) { return a - b; });
+    return { paragraphs: paras.length, words: words, sentences: sents.length,
+             avgSentence: lens.length ? Math.round(lens.reduce(function (a, b) { return a + b; }, 0) / lens.length) : 0,
+             median: lens.length ? lens[Math.floor(lens.length / 2)] : 0,
+             longest: lens.length ? lens[lens.length - 1] : 0,
+             dialogueWords: dialogue, narrationWords: Math.max(0, words - dialogue), repeats: repeats };
+  }
+
+  async function runAnalysis(workId) {
+    if (!workId) { toast('اختار عمل الأول.', true); return; }
+    var r = await sb.from('chapters').select('title,body,position,word_count').eq('work_id', workId).order('position');
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    var chs = r.data || [];
+    if (!chs.length) { toast('مفيش فصول.', true); return; }
+    var per = chs.map(function (c, i) { var a = analyseText(c.body || ''); a.title = c.title || ('فصل ' + (i + 1)); return a; });
+    var totals = analyseText(chs.map(function (c) { return c.body || ''; }).join('\n\n'));
+    var wc = per.map(function (x) { return x.words; });
+    var max = Math.max.apply(null, wc), min = Math.min.apply(null, wc);
+    var avg = Math.round(wc.reduce(function (a, b) { return a + b; }, 0) / wc.length);
+    var lines = [];
+    lines.push('تقرير قياس النص');
+    lines.push('');
+    lines.push('ده قياس للنص، مش حكم عليه.');
+    lines.push('');
+    lines.push('العمل: ' + ((S.work && S.work.title) || ''));
+    lines.push('الفصول: ' + num(chs.length) + ' — الكلمات: ' + num(totals.words));
+    lines.push('');
+    lines.push('— الفصول —');
+    per.forEach(function (x) {
+      var dev = avg ? Math.round((x.words - avg) / avg * 100) : 0;
+      lines.push(x.title + ': ' + num(x.words) + ' كلمة، ' + num(x.sentences) + ' جملة، متوسط الجملة ' + num(x.avgSentence) + ' كلمة، حوار ' +
+        (x.words ? Math.round(x.dialogueWords / x.words * 100) : 0) + '٪' +
+        (Math.abs(dev) >= 25 ? ' — بعيد عن متوسط العمل بـ ' + (dev > 0 ? '+' : '') + dev + '٪' : ''));
+    });
+    lines.push('');
+    lines.push('— العمل كله —');
+    lines.push('أطول فصل: ' + num(max) + ' كلمة، أقصر فصل: ' + num(min) + ' كلمة، الفرق بينهم ' + num(max - min) + ' كلمة.');
+    lines.push('الجمل: ' + num(totals.sentences) + '، متوسط طول الجملة ' + num(totals.avgSentence) + ' كلمة، الوسيط ' + num(totals.median) + '، أطول جملة ' + num(totals.longest) + ' كلمة.');
+    lines.push('الحوار ' + num(totals.dialogueWords) + ' كلمة (' + (totals.words ? Math.round(totals.dialogueWords / totals.words * 100) : 0) + '٪) والسرد ' + num(totals.narrationWords) + ' كلمة.');
+    lines.push('الفقرات: ' + num(totals.paragraphs) + '.');
+    if (totals.repeats.length) {
+      lines.push('');
+      lines.push('— عبارات اتكررت ٣ مرات أو أكتر —');
+      totals.repeats.forEach(function (k) { lines.push('«' + k + '» — ' + totals.repeats[k] + ' مرات'); });
+    }
+    var text = lines.join('\n');
+    try {
+      await sb.from('analysis_reports').insert({ owner_id: S.session.user.id, work_id: workId, chapters: chs.length, words: totals.words });
+    } catch (e) {}
+    var mark = await stampMark();
+    var bytes = window.EGW_DOCX.build({
+      mark: mark || undefined, title: 'تقرير قياس النص',
+      subtitle: (S.work && S.work.title) || '',
+      author: 'Egyptos Publishing', kind: 'novel',
+      chapters: [{ title: '', body: text }]
+    });
+    download(bytes, safeName('تقرير قياس النص - ' + ((S.work && S.work.title) || '')) + '.docx');
+    var box = $('#svc-form');
+    if (box) box.innerHTML = h`<section class="panel"><h2>تقرير قياس النص</h2><p class="measure-line">ده قياس للنص، مش حكم عليه.</p><pre class="report-pre">${text}</pre></section>`;
+    toast('التقرير نزل، والملخص قدامك.');
+  }
+
   /* ---------------- export ---------------- */
   function safeName(s) {
     return String(s || 'عمل').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'عمل';
@@ -1267,10 +1499,10 @@
     var e = (er.data && er.data[0]) || { jobs_done: 0, words_done: 0, earned: 0, pending: 0, jobs_open: 0 };
 
     var poolHtml = pool.length ? h`<table class="stats-table">
-      <thead><tr><th>العمل</th><th>فصول</th><th>كلمات</th><th>مستحقك</th><th>المدة</th><th></th></tr></thead>
+      <thead><tr><th>الخدمة</th><th>العمل</th><th>كلمات</th><th>مستحقك</th><th>المدة</th><th></th></tr></thead>
       <tbody>${raw(pool.map(function (j) {
-        return '<tr><td>' + esc(j.work_title || 'عمل') + '</td>' +
-          '<td class="num">' + num(j.chapter_count) + '</td>' +
+        return '<tr><td>' + esc(SVC_LABEL[j.service] || j.service || '') + '</td>' +
+          '<td>' + esc(j.work_title || 'عمل') + '</td>' +
           '<td class="num">' + num(j.word_count) + '</td>' +
           '<td class="num">' + egp(j.payout_total) + '<br><span style="color:var(--muted);font-size:.75rem">' + egp(j.payout_per_word * 100) + ' لكل 100 كلمة</span></td>' +
           '<td class="num">' + num(j.due_days) + ' يوم</td>' +
@@ -1318,6 +1550,118 @@
 
   /* ---------------- the proofreader's editor ---------------- */
   var jobTimer = null;
+  function jobExtrasHtml() {
+    var j = S.job;
+    var out = '';
+    if (j.service === 'cover_design') {
+      out += '<div class="panel" id="brief-panel"><h2>الموجز</h2><div id="brief-body"><p class="hint">جارٍ التحميل…</p></div>' +
+        '<div class="upload"><label>سلّم التصميم (PNG أو JPG أو PDF، لحد 20 ميجا)</label>' +
+        '<input type="file" id="deliver-file" accept="image/png,image/jpeg,application/pdf">' +
+        '<button type="button" class="ghost small" data-act="upload-delivery">ارفع</button></div>' +
+        '<div id="delivered-list"></div></div>';
+    }
+    if (j.service === 'editorial') {
+      out += '<div class="panel"><h2>التقرير التحريري</h2>' +
+        '<p class="hint">اكتب تقريرك هنا. بيتحفظ تلقائيًا. لما تسلّم الشغل، الكاتب بيقراه.</p>' +
+        '<textarea class="editor" id="jreport" dir="rtl" placeholder="اكتب تقريرك…"></textarea></div>';
+    }
+    out += '<div class="panel" id="chat-panel"><h2>الشات</h2>' +
+      '<p class="hint">بينك وبين الطرف التاني بس. ممنوع تبادل أرقام أو إيميلات أو حسابات — الرسالة بتترفض وبتتسجل.</p>' +
+      '<div id="chat-log" class="chat-log"></div>' +
+      '<div class="chat-send"><textarea id="chat-body" rows="2" placeholder="اكتب رسالتك…"></textarea>' +
+      '<button type="button" class="ghost small" data-act="send-message">ابعت</button></div></div>';
+    return out;
+  }
+
+  async function loadJobExtras() {
+    var j = S.job;
+    if (!j) return;
+    if (j.service === 'cover_design') {
+      var b = await sb.rpc('job_brief', { p_job: j.id });
+      var row = (b.data && b.data[0]) || null;
+      var el = $('#brief-body');
+      if (el) {
+        el.innerHTML = row ? h`<p><b>الملخص:</b> ${row.summary}</p>
+          <p><b>الإحساس:</b> ${row.feel}</p>
+          <p><b>النوع:</b> ${row.genre || '—'} · <b>المقاس:</b> ${row.trim_size || '—'}</p>
+          <p><b>أغلفة مشابهة:</b> ${row.comparables || '—'}</p>
+          <p><b>الشكل:</b> ${(row.formats || []).join(' + ') || '—'} · <b>ملفات المصدر:</b> ${row.source_files ? 'مطلوبة' : 'مش مطلوبة'}</p>
+          <p class="brief-rule">التعديلات المشمولة: ${num(row.rounds_included)} جولة، كل جولة مجمعة وميعادها ٧ أيام.</p>`
+          : '<p class="hint">مفيش موجز.</p>';
+      }
+      await listDelivered();
+    }
+    if (j.service === 'editorial') {
+      var rep = await sb.rpc('job_report', { p_job: j.id });
+      var ta = $('#jreport');
+      if (ta && rep.data) ta.value = rep.data || '';
+    }
+    await loadChat();
+  }
+
+  async function listDelivered() {
+    var j = S.job;
+    var box = $('#delivered-list');
+    if (!box) return;
+    var r = await sb.storage.from('deliveries').list('jobs/' + j.id);
+    var files = r.data || [];
+    if (!files.length) { box.innerHTML = '<p class="hint">مفيش ملفات مسلّمة لسه.</p>'; return; }
+    var out = [];
+    for (var i = 0; i < files.length; i++) {
+      var sg = await sb.storage.from('deliveries').createSignedUrl('jobs/' + j.id + '/' + files[i].name, 3600);
+      out.push('<li><a href="' + esc((sg.data && sg.data.signedUrl) || '#') + '" target="_blank" rel="noopener">' + esc(files[i].name) + '</a></li>');
+    }
+    box.innerHTML = '<ul class="delivered">' + out.join('') + '</ul>';
+  }
+
+  async function uploadDelivery() {
+    var j = S.job;
+    var f = ($('#deliver-file') || {}).files;
+    if (!f || !f[0]) { toast('اختار ملف الأول.', true); return; }
+    var file = f[0];
+    if (file.size > 20 * 1024 * 1024) { toast('الملف أكبر من 20 ميجا.', true); return; }
+    var path = 'jobs/' + j.id + '/' + file.name.replace(/[^\w.\-]+/g, '_');
+    var up = await sb.storage.from('deliveries').upload(path, file, { upsert: true });
+    if (up.error) { toast(msgFor(up.error), true); return; }
+    toast('الملف اترفع.');
+    await listDelivered();
+  }
+
+  async function loadChat() {
+    var j = S.job, log = $('#chat-log');
+    if (!log) return;
+    var r = await sb.rpc('job_messages_for', { p_job: j.id });
+    var msgs = r.data || [];
+    log.innerHTML = msgs.length ? msgs.map(function (m) {
+      return '<div class="msg' + (m.mine ? ' mine' : '') + '"><div>' + esc(m.body) + '</div>' +
+        '<span class="msg-time">' + when(m.created_at) + '</span></div>';
+    }).join('') : '<p class="hint">مفيش رسايل لسه.</p>';
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function sendMessage() {
+    var j = S.job, ta = $('#chat-body');
+    if (!ta) return;
+    var body = ta.value.trim();
+    if (!body) return;
+    var r = await sb.rpc('job_post_message', { p_job: j.id, p_body: body });
+    if (r.error) {
+      var m = String(r.error.message || '');
+      if (m.indexOf('contact_blocked') >= 0) {
+        var why = m.split(':')[1] || '';
+        var map = { link: 'لينك', email: 'إيميل', handle: 'اسم حساب', platform: 'اسم منصة تواصل', number: 'رقم' };
+        toast('الرسالة اترفضت: فيها ' + (map[why] || 'وسيلة تواصل') + '. الشات ده بينك وبين الطرف التاني بس، وبيتابعه الدار.', true);
+      } else {
+        toast(msgFor(r.error), true);
+      }
+      return;
+    }
+    ta.value = '';
+    await loadChat();
+  }
+
+  var reportTimer = null;
+
 
   async function renderJob(id) {
     app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
@@ -1378,8 +1722,10 @@
           <textarea class="editor" id="jeditor" spellcheck="true" lang="ar" dir="rtl" placeholder="اكتب هنا…"></textarea>
         </section>
       </div>
+      ${raw(jobExtrasHtml())}
     </div>`;
     openJobChapter(S.jobCh, true);
+    loadJobExtras();
   }
 
   async function openJobChapter(id, first) {
@@ -1857,6 +2203,10 @@
     if (act === 'jitalic') return jwrap('italic');
     if (act === 'jsep') return jwrap('sep');
     if (act === 'rate-job') { await rateJob(id, parseInt(btn.getAttribute('data-stars'), 10)); return; }
+    if (act === 'send-message') { await sendMessage(); return; }
+    if (act === 'upload-delivery') { await uploadDelivery(); return; }
+    if (act === 'order-service') { await orderService(id); return; }
+    if (act === 'run-analysis') { await runAnalysis(id); return; }
     if (act === 'get-delivery') { var jb = (S.proof && S.proof.job) || null; if (jb) await downloadDelivery(jb); return; }
     if (act === 'settle-debt') { await settleDebt(id); return; }
     if (act === 'pay-out') { await payOut(id, parseInt(btn.getAttribute('data-amount'), 10)); return; }
@@ -1887,6 +2237,13 @@
       return;
     }
     if (t.id === 'j-size' || t.id === 'j-line') applyJobTypo();
+    if (t.id === 'jreport' && S.job) {
+      clearTimeout(reportTimer);
+      reportTimer = setTimeout(async function () {
+        var r = await sb.rpc('staff_save_report', { p_job: S.job.id, p_body: t.value });
+        var st = $('#jsave'); if (st) st.textContent = r.error ? '' : 'اتحفظ';
+      }, 1200);
+    }
   });
 
   document.addEventListener('submit', async function (e) {
@@ -1897,6 +2254,8 @@
     var btn = form.querySelector('button[type=submit]');
     if (btn) btn.disabled = true;
     try {
+      if (kind === 'cover-brief') { await sendCoverBrief(form); return; }
+      if (kind === 'svc-order') { await sendServiceOrder(form); return; }
       if (kind === 'login') {
         var fd = new FormData(form);
         var ident = (fd.get('identifier') || '').toString().trim();
