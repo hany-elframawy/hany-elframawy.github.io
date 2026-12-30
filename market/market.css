@@ -95,6 +95,15 @@ body.en #app .block h2{font-family:"Cormorant Garamond",serif;font-weight:600;fo
 #app .tags li{border:1px solid var(--line);background:#fffdf8;padding:5px 12px;font-size:.86rem;color:var(--ink-soft)}
 #app .two{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
 
+/* ---------- published sample ---------- */
+#app .sample-body{
+  white-space:pre-wrap;font-size:.97rem;line-height:1.95;color:var(--ink);
+  background:#fffdf8;border:1px solid var(--line);border-inline-start:3px solid var(--gold);
+  padding:22px 24px;
+}
+#app .sample .note{margin-top:14px}
+#app .trapfield{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
+
 /* ---------- request form / generic form ---------- */
 #app .box,.form{
   border:1px solid var(--line);background:var(--paper-2);padding:22px 22px 18px;margin:18px 0 0;

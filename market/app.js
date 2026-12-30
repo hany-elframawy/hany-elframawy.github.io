@@ -145,7 +145,6 @@
     nav.innerHTML = h`
       <a href="#/" data-nav="browse">${t('nav.browse')}</a>
       <a href="#/how" data-nav="how">${t('nav.how')}</a>
-      <a href="../index.html#founder">${raw(LANG === 'ar' ? 'المؤسس' : (LANG === 'es' ? 'Fundador' : 'Founder'))}</a>
       ${me ? raw(h`<a href="#/account" data-nav="account">${t('nav.account')}${S.unread ? raw(' <b class="dot">' + esc(S.unread) + '</b>') : raw('')}</a>`) : raw('')}
       ${S.admin ? raw(h`<a href="#/admin" data-nav="admin">${t('nav.admin')}${S.queue ? raw(' <b class="dot">' + esc(S.queue) + '</b>') : raw('')}</a>`) : raw('')}
       ${me
@@ -298,8 +297,29 @@
           <ul class="tags">${raw((l.rights || []).map(function (k) { return '<li>' + esc(vocab('rights', k)) + '</li>'; }).join(''))}</ul>
         </div>
 
+        ${l.sample_text ? raw(h`
+        <div class="block sample">
+          <h2>${t('listing.sample')}</h2>
+          <div class="sample-body">${l.sample_text}</div>
+          <p class="note">${t('listing.sample_note')}</p>
+        </div>`) : raw('')}
+
         <div class="block actions">
           <p class="note">${t('listing.no_script')}</p>
+          <h2>${t('enq.title')}</h2>
+          <p class="note">${t('enq.note')}</p>
+          <form class="box" data-form="enquiry" data-id="${l.id}">
+            <div class="row">
+              <label>${t('enq.name')}<input type="text" name="name" maxlength="80" required></label>
+              <label>${t('enq.email')}<input type="email" name="email" maxlength="190" required></label>
+            </div>
+            <label>${t('enq.message')}<textarea name="message" rows="5" maxlength="2000" required></textarea></label>
+            <div class="trapfield" aria-hidden="true">
+              <label>Website<input type="text" name="trap" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <div class="row end"><button type="submit">${t('enq.send')}</button></div>
+          </form>
+          <div id="enqbox"></div>
           ${mine ? raw(h`<p class="note">${t('listing.mine')} <a href="#/edit/${l.id}">${t('form.edit_title')}</a></p>`) : raw('')}
           ${!S.session ? raw(h`<p class="note"><a href="#/login">${t('listing.login_first')}</a></p>`) : raw('')}
           ${canAct ? raw(h`
@@ -660,6 +680,23 @@
       </li>`;
     }).join('');
 
+    var enq = await sb.from('enquiries')
+      .select('id,name,email,message,status,created_at,listing_id,listings(title)')
+      .order('created_at', { ascending: false }).limit(100);
+    var enqRows = (enq.data || []).map(function (q) {
+      return h`<li class="qrow">
+        <div>
+          <span class="badge s-${q.status === 'new' ? 'pending' : 'approved'}">${q.status === 'new' ? t('admin.enq_open') : t('admin.enq_replied')}</span>
+          <b>${q.name}</b> <span class="dim">· <code>${q.email}</code></span>
+          <p class="dim">${t('admin.enq_from')} ${(q.listings && q.listings.title) || ''} · ${dateStr(q.created_at)}</p>
+          <p class="msg">${q.message}</p>
+        </div>
+        <div class="qacts">
+          ${q.status === 'new' ? raw(h`<button data-act="enq-status" data-id="${q.id}" data-status="read">${t('admin.enq_replied')}</button>`) : raw('')}
+        </div>
+      </li>`;
+    }).join('');
+
     var inv = await sb.rpc('admin_list_invites');
     var invites = (inv.data || []).map(function (v) {
       return h`<li><code>${v.email}</code> <button class="ghost" data-act="rm-invite" data-email="${v.email}">${t('admin.remove')}</button></li>`;
@@ -692,6 +729,8 @@
     return h`
       <section class="panel admin">
         <h1>${t('admin.title')}</h1>
+        <h2>${t('admin.enquiries')}</h2>
+        ${enqRows ? raw(h`<ul class="qlist">${raw(enqRows)}</ul>`) : raw(h`<p class="empty">${t('admin.enq_none')}</p>`)}
         <h2>${t('admin.registration')}</h2>
         <p class="dim">
           <span class="badge ${raw(S.regOpen ? 's-approved' : 's-rejected')}">${S.regOpen ? t('admin.reg_open') : t('admin.reg_closed')}</span>
@@ -868,6 +907,13 @@
       if (tr.error) { toast(msgFor(tr.error), true); return; }
       S.regOpen = want;
       toast(want ? t('admin.reg_open_toast') : t('acc.saved')); render(); return;
+    }
+
+    if (act === 'enq-status') {
+      e.preventDefault();
+      var es = await sb.rpc('admin_set_enquiry_status', { p_id: a.getAttribute('data-id'), p_status: a.getAttribute('data-status') });
+      if (es.error) { toast(msgFor(es.error), true); return; }
+      toast(t('acc.saved')); render(); return;
     }
 
     if (act === 'rm-invite') {
@@ -1051,6 +1097,22 @@
 
       if (kind === 'listing') {
         await saveListing(form, false);
+        return;
+      }
+
+      if (kind === 'enquiry') {
+        var en = val(fd, 'name'), ee = val(fd, 'email'), em2 = val(fd, 'message');
+        var et = val(fd, 'trap');
+        if (en.length < 2 || em2.length < 10) { toast(t('enq.need'), true); return; }
+        if (!/^[^@\s]{1,64}@[^@\s]{1,190}\.[a-zA-Z]{2,20}$/.test(ee)) { toast(t('enq.bad_email'), true); return; }
+        var er = await sb.from('enquiries').insert({
+          listing_id: form.getAttribute('data-id'),
+          name: en, email: ee, message: em2, trap: et
+        });
+        if (er.error) { toast(msgFor(er.error), true); return; }
+        form.reset();
+        var eb = document.getElementById('enqbox');
+        if (eb) eb.innerHTML = h`<p class="thanks">${t('enq.done')}</p>`;
         return;
       }
 
