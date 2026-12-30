@@ -5,6 +5,7 @@
   /* الجلسة بتتخزن مع refresh_token، وبتتجدد لوحدها قبل أي طلب.
      قبل كده كانت بتخزن access_token بس، وبعد ساعة كل طلب إداري كان بيرجع «not admin». */
   var auth = (function () {
+    try { var s0 = JSON.parse(localStorage.getItem('sb-yjvwpdsirrdfumobttne-auth-token') || 'null'); if (s0 && s0.access_token) return s0; } catch (e) {}
     try { var v = JSON.parse(localStorage.getItem('shelf_jwt') || 'null'); if (v && v.access_token) return v; } catch (e) {}
     var t = localStorage.getItem('shelf_jwt') || '';
     return t ? { access_token: t, refresh_token: '', expires_at: 0 } : null;
