@@ -802,6 +802,10 @@
         <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_total)}</b>
           <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة.</span>
           <span class="price-note">خلص في ${when(job.completed_at || job.created_at)}.</span></div>
+        <div class="actions" style="margin:0 0 12px">
+          <button type="button" class="ghost small" data-act="get-delivery" data-id="${job.id}">نزّل النسخة المدققة</button>
+          <button type="button" class="ghost small" data-act="get-report" data-id="${job.id}">تقرير التعديلات</button>
+        </div>
         <div class="rate">
           ${raw(stars ? '<p class="hint">تقييمك: ' + '★'.repeat(stars) + '☆'.repeat(5 - stars) + '</p>' : h`<p class="hint">قيّم الشغل — التقييم بيروح لسجل المدقق.</p>
           <div class="stars">${raw([1,2,3,4,5].map(function (n) {
@@ -856,6 +860,174 @@
     toast('الطلب وصل. المبلغ المستحق ' + (row ? egp(row.client_total) : '') + '.');
     S.quote = null;
     await loadProof();
+  }
+
+  /* ---------------- the ledger ---------------- */
+  function kindLabel(k) {
+    return k === 'debt' ? 'مستحق عليك' : k === 'earning' ? 'مستحق ليك'
+      : k === 'payout' ? 'اتسدد ليك' : k;
+  }
+  function stateLabel(st) {
+    return st === 'open' ? 'مفتوح' : st === 'pending' ? 'معلّق لحد التقييم'
+      : st === 'available' ? 'متاح' : st === 'settled' ? 'اتسدد' : st === 'void' ? 'ملغي' : st;
+  }
+
+  function ledgerHtml(bal, rows) {
+    var b = (bal && bal[0]) || { owed: 0, paid: 0, pending: 0, available: 0, received: 0 };
+    var list = rows.length ? h`<table class="stats-table">
+      <thead><tr><th>التاريخ</th><th>البند</th><th>الحالة</th><th>المبلغ</th><th>العمل</th><th>ملاحظة</th></tr></thead>
+      <tbody>${raw(rows.map(function (r) {
+        return '<tr><td class="num">' + when(r.created_at) + '</td>' +
+          '<td>' + kindLabel(r.kind) + '</td>' +
+          '<td>' + stateLabel(r.state) + '</td>' +
+          '<td class="num">' + egp(r.amount) + '</td>' +
+          '<td>' + esc(r.work_title || '—') + '</td>' +
+          '<td>' + esc(r.note || '') + '</td></tr>';
+      }).join(''))}</tbody></table>` : '<p class="hint">مفيش حركة في الحساب لسه.</p>';
+
+    return h`<div class="panel" style="overflow-x:auto">
+      <h2>حسابي</h2>
+      <p class="hint">ده سجل مش محفظة: كل سطر مربوط بشغل معيّن. الموقع مش بيستقبل فلوس ومش بيدفع — الدار بتسدد معاك بنفسها، والسجل بيحفظ اللي اتفق عليه.</p>
+      <div class="proof-facts">
+        <div><b>${egp(b.owed)}</b><span>مستحق عليك</span></div>
+        <div><b>${egp(b.paid)}</b><span>سددته</span></div>
+        <div><b>${egp(b.pending)}</b><span>معلّق لحد التقييم</span></div>
+        <div><b>${egp(b.available)}</b><span>متاح ليك</span></div>
+        <div><b>${egp(b.received)}</b><span>استلمته</span></div>
+      </div>
+      ${raw(list)}
+    </div>`;
+  }
+
+  /* ---------------- the delivered file and the change report ---------------- */
+  async function authorRows(jobId) {
+    var r = await sb.rpc('author_job_text', { p_job: jobId });
+    if (r.error) { toast(msgFor(r.error), true); return null; }
+    return r.data || [];
+  }
+
+  async function downloadDelivery(job) {
+    var rows = await authorRows(job.id);
+    if (!rows) return;
+    var chs = rows.map(function (r) {
+      return { title: r.title, body: (r.delivered_text != null && r.delivered_text !== '') ? r.delivered_text : r.original_text };
+    });
+    if (!chs.length) { toast('مفيش نص في الشغل ده.', true); return; }
+    var mark = await stampMark();
+    var bytes = window.EGW_DOCX.build({
+      mark: mark || undefined,
+      title: (S.work && S.work.title) || job.work_title || 'عمل',
+      author: (S.profile && S.profile.display_name) || '',
+      kind: (S.work && S.work.kind) || 'novel',
+      face: S.work && S.work.typeface,
+      size: S.work && S.work.font_size,
+      line: S.work && S.work.line_height,
+      chapters: chs,
+      credits: {
+        proofreader: job.proofreader_name || '',
+        site: 'Egyptus Publishing — hany-elframawy.github.io',
+        note: 'تدقيق لغوي'
+      }
+    });
+    download(bytes, safeName((S.work && S.work.title) || job.work_title || 'عمل') + ' - مدقق.docx');
+    toast('نزل الملف المدقق، وفيه صفحة حقوق المدقق.');
+  }
+
+  /* a word-level diff, honestly counted: spans and words, not "errors" */
+  function words(t) { return String(t || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean); }
+  function punctOnly(w) { return /^[\p{P}\p{S}\s]+$/u.test(w); }
+
+  function diffStats(orig, deliv) {
+    var A = words(orig), B = words(deliv);
+    var n = A.length, m = B.length;
+    var p = 0;
+    while (p < n && p < m && A[p] === B[p]) p++;
+    var s = 0;
+    while (s < n - p && s < m - p && A[n - 1 - s] === B[m - 1 - s]) s++;
+    var a = A.slice(p, n - s), b = B.slice(p, m - s);
+    var spans = [], added = 0, removed = 0, punct = 0, wordChanges = 0;
+
+    function push(del, ins) {
+      var all = del.concat(ins);
+      if (!all.length) return;
+      var isPunct = all.every(punctOnly);
+      spans.push({ del: del, ins: ins, punct: isPunct });
+      removed += del.length; added += ins.length;
+      if (isPunct) punct += del.length + ins.length; else wordChanges += del.length + ins.length;
+    }
+
+    if (a.length * b.length > 1600000) {
+      push(a, b);
+    } else if (a.length || b.length) {
+      var dp = [];
+      for (var i = 0; i <= a.length; i++) { dp.push(new Uint16Array(b.length + 1)); }
+      for (i = a.length - 1; i >= 0; i--) {
+        for (var j = b.length - 1; j >= 0; j--) {
+          dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      var i2 = 0, j2 = 0, del = [], ins = [];
+      while (i2 < a.length && j2 < b.length) {
+        if (a[i2] === b[j2]) { push(del, ins); del = []; ins = []; i2++; j2++; }
+        else if (dp[i2 + 1][j2] >= dp[i2][j2 + 1]) { del.push(a[i2++]); }
+        else { ins.push(b[j2++]); }
+      }
+      while (i2 < a.length) del.push(a[i2++]);
+      while (j2 < b.length) ins.push(b[j2++]);
+      push(del, ins);
+    }
+    return { wordsA: n, wordsB: m, spans: spans.length, added: added, removed: removed,
+             punct: punct, wordChanges: wordChanges, detail: spans.slice(0, 40) };
+  }
+
+  function diffReportText(job, rows) {
+    var total = { spans: 0, added: 0, removed: 0, punct: 0, wordChanges: 0 };
+    var lines = [];
+    lines.push('تقرير التعديلات');
+    lines.push('');
+    lines.push('العمل: ' + ((S.work && S.work.title) || job.work_title || ''));
+    lines.push('المدقق: ' + (job.proofreader_name || '—'));
+    lines.push('تاريخ التسليم: ' + when(job.completed_at || job.created_at));
+    lines.push('');
+    lines.push('ده تقرير فروق بين النص اللي بعته والنص اللي رجعلك. الفرق بيوريك التعديلات، ومش كل تعديل غلطة: تصحيح إملائي وإعادة صياغة جملة بيظهروا الاتنين كتعديل.');
+    lines.push('');
+    rows.forEach(function (r) {
+      var d = diffStats(r.original_text || '', (r.delivered_text != null && r.delivered_text !== '') ? r.delivered_text : (r.original_text || ''));
+      total.spans += d.spans; total.added += d.added; total.removed += d.removed;
+      total.punct += d.punct; total.wordChanges += d.wordChanges;
+      lines.push('— ' + (r.title || 'فصل') + ': ' + d.spans + ' موضع تعديل، ' +
+        d.removed + ' كلمة اتشالت، ' + d.added + ' كلمة اتضافت (' +
+        d.punct + ' حرف ترقيم أو مسافة، ' + d.wordChanges + ' كلمة).');
+      d.detail.slice(0, 6).forEach(function (sp) {
+        var left = sp.del.slice(0, 6).join(' ');
+        var right = sp.ins.slice(0, 6).join(' ');
+        if (!left) left = '(مفيش)';
+        if (!right) right = '(اتشال)';
+        lines.push('    «' + left + '» ← «' + right + '»');
+      });
+      lines.push('');
+    });
+    lines.push('الإجمالي: ' + total.spans + ' موضع تعديل، ' + total.removed + ' كلمة اتشالت، ' +
+      total.added + ' كلمة اتضافت. منهم ' + total.punct + ' حرف ترقيم أو مسافة و' +
+      total.wordChanges + ' كلمة اتغيرت.');
+    return lines.join('\n');
+  }
+
+  async function downloadReport(job) {
+    var rows = await authorRows(job.id);
+    if (!rows) return;
+    var text = diffReportText(job, rows);
+    var mark = await stampMark();
+    var bytes = window.EGW_DOCX.build({
+      mark: mark || undefined,
+      title: 'تقرير التعديلات',
+      subtitle: (S.work && S.work.title) || job.work_title || '',
+      author: 'Egyptus Publishing',
+      kind: 'novel',
+      chapters: [{ title: '', body: text }]
+    });
+    download(bytes, safeName('تقرير التعديلات - ' + ((S.work && S.work.title) || job.work_title || '')) + '.docx');
+    toast('نزل تقرير التعديلات.');
   }
 
   /* ---------------- export ---------------- */
@@ -982,6 +1154,9 @@
     app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
     var r = await sb.from('writer_contacts').select('*').eq('owner_id', S.session.user.id).maybeSingle();
     var c = r.data || {};
+    await sb.rpc('apply_due_auto_ratings');
+    var bal = ((await sb.rpc('my_balance')).data) || [];
+    var led = ((await sb.rpc('my_ledger', { p_limit: 50 })).data) || [];
     app.innerHTML = h`<div class="wrap">
       <div class="ws-head"><div><h1>بياناتي</h1>
         <p>${S.profile ? S.profile.username + ' · ' + S.profile.display_name : ''}</p></div>
@@ -1009,6 +1184,7 @@
             <textarea id="c-note" name="note" rows="3" style="width:100%;padding:10px 13px;font-size:.98rem">${c.note || ''}</textarea></div>
           <div class="actions"><button type="submit">حفظ</button></div>
         </form>
+        ${raw(ledgerHtml(bal, led))}
         <div class="danger-zone">
           <p><b>مسح البيانات.</b> تقدر تمسح كل أعمالك من السيرفر في أي وقت. المسح نهائي ومفيش رجعة.</p>
           <div class="actions">
@@ -1077,6 +1253,7 @@
       chrome();
       return;
     }
+    await sb.rpc('apply_due_auto_ratings');
     var er = await sb.rpc('my_staff_earnings');
     var jr = await sb.rpc('my_staff_jobs');
     var pr = await sb.rpc('staff_pool');
@@ -1626,6 +1803,8 @@
     if (act === 'jitalic') return jwrap('italic');
     if (act === 'jsep') return jwrap('sep');
     if (act === 'rate-job') { await rateJob(id, parseInt(btn.getAttribute('data-stars'), 10)); return; }
+    if (act === 'get-delivery') { var jb = (S.proof && S.proof.job) || null; if (jb) await downloadDelivery(jb); return; }
+    if (act === 'get-report') { var jb2 = (S.proof && S.proof.job) || null; if (jb2) await downloadReport(jb2); return; }
     if (act === 'close-report') { await closeReport(id); return; }
   });
 
