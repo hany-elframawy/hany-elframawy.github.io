@@ -11,6 +11,12 @@
 
   var FIELDS = 'novel_id,slug,title,title_en,author,cover_url,source_url,isbn,publisher,pub_date,format,buy_url,blurb,is_author,origin,sort_order,review_count,avg_rating,forthcoming,forthcoming_note';
 
+  /* صورة تُعرض فعلًا: أغلفة أبجد لا تُسحب من CDN شركة أخرى، فلا تُستخدم في الواجهة ولا في البيانات المهيكلة. */
+  function shownCover(n) {
+    var u = n && n.cover_url;
+    return (u && !S.thirdPartyCover(u)) ? u : '';
+  }
+
   async function loadNovels() {
     /* الكتالوج أكبر من حدّ PostgREST الافتراضي (1000 صف)، فنقرأه على صفحات. */
     var ORDER = '&order=has_cover.desc,sort_order.asc,title.asc,novel_id.asc';
@@ -59,7 +65,8 @@
       url: PAGE + '?novel=' + encodeURIComponent(n.slug),
       inLanguage: 'ar'
     };
-    if (n.cover_url) b.image = n.cover_url;
+    var cu = shownCover(n);
+    if (cu) b.image = cu;
     if (n.isbn) b.isbn = n.isbn;
     if (n.publisher) b.publisher = { '@type': 'Organization', name: n.publisher };
     return b;
@@ -272,8 +279,9 @@
     selected = n;
     el('f-novel').value = n.title;
     el('picked').hidden = false;
-    el('picked-thumb').innerHTML = n.cover_url
-      ? '<img src="' + S.esc(n.cover_url) + '" alt="">'
+    var pu = shownCover(n);
+    el('picked-thumb').innerHTML = pu
+      ? '<img src="' + S.esc(pu) + '" alt="">'
       : '';
     el('picked-title').textContent = n.title;
     el('picked-author').textContent = n.author;
@@ -325,7 +333,7 @@
     }
     list.innerHTML = matches.map(function (n, i) {
       return '<li class="ac-item" role="option" id="ac-' + i + '" aria-selected="' + (i === active) + '" data-i="' + i + '">' +
-        '<span class="thumb">' + (n.cover_url ? '<img src="' + S.esc(n.cover_url) + '" alt="">' : '') + '</span>' +
+        '<span class="thumb">' + (shownCover(n) ? '<img src="' + S.esc(shownCover(n)) + '" alt="">' : '') + '</span>' +
         '<span class="meta"><span class="tt">' + S.esc(n.title) + '</span><br><span class="aa">' + S.esc(n.author) + '</span></span>' +
         '</li>';
     }).join('');
