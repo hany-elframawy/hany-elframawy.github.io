@@ -351,6 +351,7 @@
             <input id="work-name" type="text" maxlength="160" value="${esc(w.title === NO_NAME ? '' : w.title)}"
                    placeholder="اسم العمل" autocomplete="off">
             <span class="hint">الاسم ده هو اللي يظهر في قائمة أعمالك، وفي اختيار العمل في الخدمات، وعلى ملف الوورد اللي بتصدّره.</span>
+            <span class="work-kind-line">نوع العمل: <b id="work-kind">${(KINDS[w.kind] || {}).label || ''}</b> — بيتغيّر من بره المحرر، من شاشة النوع.</span>
           </div>
           <div class="toolbar" id="toolbar">
             <button type="button" class="ghost small only-mobile" data-act="toggle-chapters">الفصول</button>
@@ -376,9 +377,6 @@
           <textarea class="editor" id="editor" spellcheck="true" lang="ar" dir="rtl" placeholder="اكتب هنا…"></textarea>
           <div class="typo" id="typo">
             <div class="typo-row">
-              <label>نوع العمل
-                <select id="t-kind">${raw(FACES_KINDS())}</select>
-              </label>
               <label>الخط
                 <select id="t-face">${raw(FACES_OPTS())}</select>
               </label>
@@ -423,28 +421,81 @@
 
   function kindName(k) { return (KINDS[k] || {}).label || k || '—'; }
 
-  /* The six cards. Nothing is created until one is chosen. */
-  function openKindPicker() {
-    var old = $('#kindpick');
-    if (old) { old.scrollIntoView({ block: 'center' }); return; }
-    var cards = Object.keys(KINDS).map(function (k) {
+  /* One screen, two things: the six types for a new work, and the works he
+     already has, by their own names, so opening one never goes back through
+     the type choice. */
+  function kindCards(mode, workId) {
+    var act = mode === 'retype' ? 'apply-retype' : 'pick-kind';
+    return Object.keys(KINDS).map(function (k) {
       var v = KINDS[k];
-      return '<button type="button" class="kind-card" data-act="pick-kind" data-kind="' + k + '">'
+      return '<button type="button" class="kind-card" data-act="' + act + '" data-kind="' + k + '"' +
+        (workId ? ' data-id="' + esc(workId) + '"' : '') + '>'
         + '<span class="kc-name">' + esc(v.label) + '</span>'
         + '<span class="kc-blurb">' + esc(v.blurb) + '</span>'
         + '<span class="kc-unit">يبدأ بـ: ' + esc(v.unit) + '</span>'
         + '</button>';
     }).join('');
+  }
+
+  function openKindPicker() {
+    var old = $('#kindpick');
+    if (old) { old.scrollIntoView({ block: 'center' }); return; }
+    var works = (S.works || []);
+    var worksHtml = works.length ? '<div class="pick-works">' + works.map(function (w) {
+      return '<div class="pick-work">' +
+        '<button type="button" class="pick-open" data-act="open-work" data-id="' + esc(w.id) + '">' +
+          '<span class="pw-name">' + esc(workName(w.title)) + '</span>' +
+          '<span class="pw-meta">' + esc((KINDS[w.kind] || {}).label || '') + ' · ' +
+            (w._n ? num(w._n) + ' فصل · ' + num(w._words) + ' كلمة' : 'لسه فاضي') + '</span>' +
+        '</button>' +
+        '<button type="button" class="ghost small" data-act="retype-work" data-id="' + esc(w.id) + '">تغيير النوع</button>' +
+      '</div>';
+    }).join('') + '</div>'
+      : '<p class="hint">مفيش أعمال لسه.</p>';
+
     var box = document.createElement('div');
     box.className = 'kindpick';
     box.id = 'kindpick';
     box.innerHTML = '<div class="kindpick-in">'
-      + '<h2>نوع العمل إيه؟</h2>'
-      + '<p class="hint">الاختيار بيظبط شكل المساحة وأول وحدة في العمل. وتقدر تغيّره بعدين من جوه العمل، من غير ما يتغيّر حرف كتبته.</p>'
-      + '<div class="kind-grid">' + cards + '</div>'
+      + '<h2>أعمالك</h2>'
+      + '<p class="hint">افتح عمل من هنا على طول. نوع العمل بيتغيّر من الشاشة دي، مش من جوه المحرر.</p>'
+      + worksHtml
+      + '<h2 style="margin-top:22px">عمل جديد</h2>'
+      + '<p class="hint">اختار النوع الأول، وبعدها اسم العمل. الاختيار بيظبط شكل المساحة وأول وحدة في العمل، وتقدر تغيّره بعدين من الشاشة دي من غير ما يتغيّر حرف كتبته.</p>'
+      + '<div class="kind-grid">' + kindCards('new', null) + '</div>'
       + '<div class="kindpick-foot"><button type="button" class="ghost" data-act="close-kind">إلغاء</button></div>'
       + '</div>';
     document.body.appendChild(box);
+  }
+
+  /* Re-typing an existing work: said plainly, and the text is untouched —
+     only the work's kind and its typesetting change. */
+  function retypeScreen(workId) {
+    var w = (S.works || []).filter(function (x) { return x.id === workId; })[0];
+    var box = $('#kindpick');
+    if (!box || !w) return;
+    box.querySelector('.kindpick-in').innerHTML =
+      '<h2>تغيير نوع «' + esc(workName(w.title)) + '»</h2>'
+      + '<p class="hint">النوع الحالي: <b>' + esc((KINDS[w.kind] || {}).label || '—') + '</b>. ' +
+        'لو غيّرته، النص كله بيفضل زي ما هو بنفس الكلمات، واللي بيتغيّر هو شكل المساحة وأول وحدة فيها. مفيش حرف بيضيع.</p>'
+      + '<div class="kind-grid">' + kindCards('retype', workId) + '</div>'
+      + '<div class="kindpick-foot"><button type="button" class="ghost" data-act="open-kind">رجوع</button></div>';
+  }
+
+  async function applyRetype(workId, kind) {
+    var k = KINDS[kind];
+    if (!k) return;
+    var r = await sb.from('works')
+      .update({ kind: kind, typeface: k.face, font_size: k.size, line_height: k.line })
+      .eq('id', workId);
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    var w = (S.works || []).filter(function (x) { return x.id === workId; })[0];
+    if (w) { w.kind = kind; w.typeface = k.face; }
+    var box = $('#kindpick');
+    if (box) box.remove();
+    toast('بقى ' + k.label + '. النص زي ما هو.');
+    location.hash = '#/w/' + workId;
+    if (S.work && S.work.id === workId) render();
   }
 
   /* Type first, then the name: the work is not created until both are known,
@@ -482,11 +533,6 @@
     location.hash = '#/w/' + r.data.id;
   }
 
-  function FACES_KINDS() {
-    return Object.keys(KINDS).map(function (k) {
-      return '<option value="' + k + '">' + esc(KINDS[k].label) + '</option>';
-    }).join('');
-  }
   function FACES_OPTS() {
     return FACES.map(function (f) {
       return '<option value="' + f[0] + '">' + esc(f[1]) + '</option>';
@@ -499,7 +545,8 @@
     ed.setAttribute('data-face', S.work.typeface || 'naskh');
     ed.style.fontSize = (S.work.font_size || 20) + 'px';
     ed.style.lineHeight = String(S.work.line_height || 2);
-    if ($('#t-kind')) $('#t-kind').value = S.work.kind || 'novel';
+    var kindTag = $('#work-kind');
+    if (kindTag) kindTag.textContent = (KINDS[S.work.kind] || {}).label || '';
     if ($('#t-face')) $('#t-face').value = S.work.typeface || 'naskh';
     if ($('#t-size')) $('#t-size').value = S.work.font_size || 20;
     if ($('#t-line')) $('#t-line').value = S.work.line_height || 2;
@@ -1518,14 +1565,6 @@
   /* ---------------- typography ---------------- */
   /* Choosing a type applies that type's face, size and spacing, so the
      writer sees the result immediately; each can still be adjusted after. */
-  async function changeKind(kind) {
-    var k = KINDS[kind];
-    if (!k || !S.work) return;
-    S.work.kind = kind;
-    await saveTypo({ kind: kind, typeface: k.face, font_size: k.size, line_height: k.line });
-    toast('ظبطت المساحة على مقاس ' + k.label + '. تقدر تعدّل الخط والحجم بعد كده.');
-  }
-
   async function saveTypo(patch) {
     if (!S.work) return;
     Object.keys(patch).forEach(function (k) { S.work[k] = patch[k]; });
@@ -2311,6 +2350,10 @@
     if (act === 'new-work') { openKindPicker(); return; }
     if (act === 'close-kind') { var kp0 = $('#kindpick'); if (kp0) kp0.remove(); return; }
     if (act === 'pick-kind') { askWorkName(btn.getAttribute('data-kind')); return; }
+    if (act === 'open-work') { var kp1 = $('#kindpick'); if (kp1) kp1.remove(); location.hash = '#/w/' + id; return; }
+    if (act === 'open-kind') { var kp2 = $('#kindpick'); if (kp2) kp2.remove(); openKindPicker(); return; }
+    if (act === 'retype-work') { retypeScreen(id); return; }
+    if (act === 'apply-retype') { await applyRetype(id, btn.getAttribute('data-kind')); return; }
     if (act === 'create-work') { await createWork(btn.getAttribute('data-kind')); return; }
     if (act === 'open') { location.hash = '#/w/' + id; return; }
     if (act === 'del-work') {
@@ -2478,7 +2521,8 @@
       }, 900);
       return;
     }
-    if (t.id === 't-kind') return changeKind(t.value);
+    /* the type is never written from inside the editor: it is chosen in the
+       picker, outside, and that is the only place it can change. */
     if (t.id === 't-face') return saveTypo({ typeface: t.value });
     if (t.id === 't-size') return saveTypo({ font_size: parseInt(t.value, 10) });
     if (t.id === 't-line') return saveTypo({ line_height: parseFloat(t.value) });
