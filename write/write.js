@@ -77,8 +77,21 @@
   function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   /* A service is priced by its own unit. Showing a per-work price as a
      per-100-words rate multiplies a cover by the length of the manuscript. */
-  var SVC_UNIT = { proofreading: 'word', editorial: '1000_words',
+  var SVC_UNIT = { proofreading: 'word', article_proofreading: 'word', editorial: '1000_words',
                    analysis: 'work', cover_design: 'work', cover_revision: 'work' };
+  /* The floor is a real number on the rate row. When it is what decided the
+     price, the writer is told so, instead of seeing a total that does not match
+     the words he wrote. */
+  function floorNote(service, q) {
+    if (!q || !q.word_count) return '';
+    var units = SVC_UNIT[service] === 'work' ? 1
+      : SVC_UNIT[service] === '1000_words' ? Math.max(1, Math.ceil(q.word_count / 1000))
+      : q.word_count;
+    var byWords = (q.client_price_per_word || 0) * units;
+    if (q.client_net > byWords) return '<span class="price-note">الحد الأدنى للخدمة ' + egp(q.client_net) + ' — الطلب أصغر من إن السعر يتحسب بالكلمة.</span>';
+    return '';
+  }
+
   function rateLine(service, perUnit) {
     var u = SVC_UNIT[service] || 'word';
     if (u === 'work') return egp(perUnit) + ' للعمل';
@@ -853,6 +866,7 @@
     if (!q.word_count) return '<span class="price-note">اختار فصل واحد على الأقل.</span>';
     return h`<b>الإجمالي: ${egp(q.client_gross)}</b>
       <span>${raw(amountLine(q.service, q.client_price_per_word, q.word_count))} = ${egp(q.client_total)} + ضريبة ${egp(q.client_vat)}.</span>
+      ${raw(floorNote(q.service, q))}
       <span class="price-note">ده المبلغ اللي هيتحسب عليك لما الشغل يخلص، وهو نفسه اللي هيتسجل في حسابك. مفيش دفع على الموقع — الدار بتتفق معاك على طريقة السداد.</span>`;
   }
 
@@ -1158,7 +1172,7 @@
   }
 
   /* ---------------- the catalogue ---------------- */
-  var SVC_LABEL = { proofreading: 'تدقيق لغوي', analysis: 'تقرير قياس النص', editorial: 'تقرير تحريري', cover_design: 'تصميم غلاف', cover_revision: 'جولة تعديل إضافية' };
+  var SVC_LABEL = { proofreading: 'تدقيق لغوي', article_proofreading: 'تدقيق مقالات', analysis: 'تقرير قياس النص', editorial: 'تقرير تحريري', cover_design: 'تصميم غلاف', cover_revision: 'جولة تعديل إضافية' };
 
   async function loadCatalogue() {
     var r = await sb.from('services').select('code,name_ar,blurb_ar,kind,unit,role,rounds_included,includes,why_ar,sort')
@@ -1174,7 +1188,8 @@
       return '<b>مجاني</b>';
     }
     return '<b>الإجمالي: ' + egp(q.client_gross) + '</b>' +
-      '<span class="price-note">صافي ' + egp(q.client_net) + ' + ضريبة ' + egp(q.client_vat) + '</span>';
+      '<span class="price-note">صافي ' + egp(q.client_net) + ' + ضريبة ' + egp(q.client_vat) + '</span>' +
+      floorNote(q.service, q);
   }
 
   async function renderCatalogue() {
