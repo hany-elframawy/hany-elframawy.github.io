@@ -1323,6 +1323,7 @@
       if (kind === 'contact') { await saveContact(form); return; }
       if (kind === 'proof') { await askProof(form); return; }
       if (kind === 'staff') { await addStaff(form); return; }
+      if (kind === 'profile') { await saveProfile(form); return; }
       if (kind === 'job') { await createJob(form); return; }
     } finally {
       if (btn) btn.disabled = false;
@@ -1378,12 +1379,42 @@
 
   function renderNoProfile() {
     app.innerHTML = h`<div class="wrap"><div class="gate">
-      <h1>حسابك مالوش ملف</h1>
-      <p class="lede">الحساب موجود، بس ملف الكاتب لسه ما اتعملش. كمّل بياناتك في السوق مرة واحدة، وبعدها المساحة هتفتح.</p>
-      <p><a class="btn" href="../market/index.html#/account">كمّل بياناتك في السوق</a></p>
+      <h1>الحساب جاهز، ناقص بس اسمك</h1>
+      <p class="lede">دخلت بنجاح. اختار اسم مستخدم واسم يظهر للقراء، وبعدها مساحتك تفتح على طول.</p>
+      <div class="card">
+        <form data-form="profile">
+          <div class="field">
+            <label for="p-user">اسم المستخدم (حروف إنجليزي صغيرة وأرقام و_ من ٣ لـ٢٤)</label>
+            <input id="p-user" type="text" name="username" dir="ltr" required>
+          </div>
+          <div class="field">
+            <label for="p-disp">الاسم اللي يظهر</label>
+            <input id="p-disp" type="text" name="display_name" required>
+          </div>
+          <div class="actions"><button type="submit">افتح المساحة</button></div>
+        </form>
+      </div>
+      <p class="fine">ده نفس الملف اللي بيظهر في سوق السيناريوهات — حساب واحد للموقع كله.</p>
       <p class="fine"><a href="#" data-act="logout">خروج</a></p>
     </div></div>`;
     chrome();
+  }
+
+  async function saveProfile(form) {
+    var fd = new FormData(form);
+    var un = (fd.get('username') || '').toString().trim().toLowerCase();
+    var dn = (fd.get('display_name') || '').toString().trim();
+    if (!/^[a-z0-9_]{3,24}$/.test(un)) { toast('اسم المستخدم: حروف إنجليزي صغيرة وأرقام و_ من ٣ لـ٢٤.', true); return; }
+    if (dn.length < 2) { toast('اكتب الاسم اللي يظهر.', true); return; }
+    var r = await sb.rpc('create_my_profile', {
+      p_username: un, p_display_name: dn, p_is_writer: true, p_is_buyer: false
+    });
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    await loadProfile();
+    if (!S.profile) { toast('الملف ما اتعملش. جرّب تاني.', true); return; }
+    toast('أهلاً ' + S.profile.display_name + '.');
+    location.hash = '#/';
+    route();
   }
 
   /* ---------------- boot ---------------- */
