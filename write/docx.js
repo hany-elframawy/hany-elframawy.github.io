@@ -1,0 +1,283 @@
+/* Word export for مساحة الكاتب.
+   A real .docx: a ZIP of OOXML parts, built in the browser, no library.
+   Arabic and right-to-left are set in the file itself (w:bidi, w:rtl,
+   cs fonts), and the work's own typeface, size, line spacing and
+   alignment are carried through from the editor. */
+(function (root) {
+  'use strict';
+
+  /* ---------- CRC32 ---------- */
+  var CRC = (function () {
+    var t = new Int32Array(256), c, n, k;
+    for (n = 0; n < 256; n++) {
+      c = n;
+      for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c;
+    }
+    return t;
+  })();
+
+  function crc32(buf) {
+    var c = 0 ^ -1;
+    for (var i = 0; i < buf.length; i++) c = (c >>> 8) ^ CRC[(c ^ buf[i]) & 0xFF];
+    return (c ^ -1) >>> 0;
+  }
+
+  var ENC = new TextEncoder();
+
+  /* ---------- ZIP (stored, no compression) ---------- */
+  function zipStore(files) {
+    var chunks = [], central = [], offset = 0;
+    var now = new Date();
+    var dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() / 2)) & 0xFFFF;
+    var dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+
+    function u16(v) { return [v & 0xFF, (v >>> 8) & 0xFF]; }
+    function u32(v) { return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; }
+
+    files.forEach(function (f) {
+      var name = ENC.encode(f.name);
+      var data = f.data;
+      var crc = crc32(data);
+      var local = [].concat(
+        u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(data.length), u32(data.length),
+        u16(name.length), u16(0)
+      );
+      chunks.push(new Uint8Array(local), name, data);
+      central.push([].concat(
+        u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(dosTime), u16(dosDate),
+        u32(crc), u32(data.length), u32(data.length),
+        u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(offset)
+      ), name);
+      offset += local.length + name.length + data.length;
+    });
+
+    var cdStart = offset, cdSize = 0;
+    central.forEach(function (c) {
+      var b = c instanceof Uint8Array ? c : new Uint8Array(c);
+      chunks.push(b);
+      cdSize += b.length;
+    });
+    chunks.push(new Uint8Array([].concat(
+      u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+      u32(cdSize), u32(cdStart), u16(0)
+    )));
+
+    var total = 0;
+    chunks.forEach(function (c) { total += c.length; });
+    var out = new Uint8Array(total), p = 0;
+    chunks.forEach(function (c) { out.set(c, p); p += c.length; });
+    return out;
+  }
+
+  /* ---------- XML ---------- */
+  function xesc(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+
+  var HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  var W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+
+  /* Faces: every one of these is an OFL Google font, so it can be used
+     and redistributed freely. A font we cannot license is not offered. */
+  var FACES = {
+    naskh: 'Noto Naskh Arabic',
+    amiri: 'Amiri',
+    plex: 'IBM Plex Sans Arabic',
+    system: 'Times New Roman'
+  };
+
+  /* Per-type layout. px is what the editor shows; Word wants half-points
+     (1px = 0.75pt, so half-points = px * 1.5). */
+  var KINDS = {
+    novel:       { face: 'naskh', px: 20, line: 2.00, align: 'both', indent: 425 },
+    short_story: { face: 'amiri', px: 19, line: 1.95, align: 'both', indent: 425 },
+    screenplay:  { face: 'plex',  px: 17, line: 1.70, align: 'right', indent: 0 }
+  };
+
+  var CFG = {};
+
+  function setCfg(opt) {
+    var kind = KINDS[opt.kind] || KINDS.novel;
+    var face = FACES[opt.face] || FACES[kind.face] || FACES.naskh;
+    var px = Number(opt.size) || kind.px;
+    var line = Number(opt.line) || kind.line;
+    CFG = {
+      cs: face,
+      sz: Math.max(14, Math.round(px * 1.5)),
+      line: Math.max(240, Math.round(line * 240)),
+      align: opt.align || kind.align,
+      indent: kind.indent
+    };
+  }
+
+  function rPr(bold, italic, sizeHalf) {
+    var sz = sizeHalf || CFG.sz;
+    return '<w:rPr>' +
+      (bold ? '<w:b/><w:bCs/>' : '') + (italic ? '<w:i/><w:iCs/>' : '') +
+      '<w:rtl/><w:rFonts w:ascii="' + xesc(CFG.cs) + '" w:hAnsi="' + xesc(CFG.cs) + '" w:cs="' + xesc(CFG.cs) + '"/>' +
+      '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>' +
+      '</w:rPr>';
+  }
+
+  function run(text, bold, italic, sizeHalf) {
+    if (text === '') return '';
+    return '<w:r>' + rPr(bold, italic, sizeHalf) + '<w:t xml:space="preserve">' + xesc(text) + '</w:t></w:r>';
+  }
+
+  /* **bold** and *italic*, the only inline markup the editor offers. */
+  function inlineRuns(line, sizeHalf) {
+    var parts = String(line).split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
+    var out = '';
+    parts.forEach(function (p) {
+      if (!p) return;
+      if (/^\*\*[^*]+\*\*$/.test(p)) out += run(p.slice(2, -2), true, false, sizeHalf);
+      else if (/^\*[^*\n]+\*$/.test(p)) out += run(p.slice(1, -1), false, true, sizeHalf);
+      else out += run(p, false, false, sizeHalf);
+    });
+    return out;
+  }
+
+  function para(inner, opts) {
+    opts = opts || {};
+    var ppr = '<w:pPr><w:bidi/>' +
+      '<w:jc w:val="' + (opts.align || CFG.align) + '"/>' +
+      '<w:spacing w:after="' + (opts.after == null ? 160 : opts.after) + '"' +
+      (opts.before ? ' w:before="' + opts.before + '"' : '') +
+      ' w:line="' + (opts.line || CFG.line) + '" w:lineRule="auto"/>' +
+      (opts.indent ? '<w:ind w:firstLine="' + opts.indent + '"/>' : '') +
+      '</w:pPr>';
+    return '<w:p>' + ppr + inner + '</w:p>';
+  }
+
+  function bodyParagraph(text) {
+    var lines = String(text).split('\n');
+    var inner = '';
+    lines.forEach(function (ln, i) {
+      if (i) inner += '<w:r><w:rPr><w:rtl/></w:rPr><w:br/></w:r>';
+      inner += inlineRuns(ln);
+    });
+    return para(inner, { indent: CFG.indent });
+  }
+
+  function headingParagraph(text, extra) {
+    var sz = CFG.sz + (extra || 8);
+    return '<w:p><w:pPr><w:bidi/><w:jc w:val="center"/>' +
+      '<w:spacing w:before="240" w:after="240" w:line="' + CFG.line + '" w:lineRule="auto"/>' +
+      '<w:outlineLvl w:val="0"/></w:pPr>' +
+      run(text, true, false, sz) + '</w:p>';
+  }
+
+  function pageBreak() {
+    return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  }
+
+  function chapterParagraphs(chapter) {
+    var out = '';
+    var blocks = String(chapter.body || '').split(/\n[ \t]*\n+/);
+    blocks.forEach(function (b) {
+      var t = b.replace(/[ \t]+$/g, '');
+      if (!t.trim()) return;
+      if (/^(\*{3,}|-{3,}|_{3,}|—{2,}|ـ{3,})$/.test(t.trim())) {
+        out += para(run('* * *'), { align: 'center', indent: 0 });
+        return;
+      }
+      out += bodyParagraph(t);
+    });
+    return out;
+  }
+
+  var CONTENT_TYPES = HEAD +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+    '</Types>';
+
+  var RELS = HEAD +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+    '</Relationships>';
+
+  var DOC_RELS = HEAD +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>';
+
+  function stylesXml() {
+    return HEAD +
+      '<w:styles ' + W + '>' +
+      '<w:docDefaults>' +
+      '<w:rPrDefault><w:rPr><w:rtl/>' +
+      '<w:rFonts w:ascii="' + xesc(CFG.cs) + '" w:hAnsi="' + xesc(CFG.cs) + '" w:cs="' + xesc(CFG.cs) + '"/>' +
+      '<w:sz w:val="' + CFG.sz + '"/><w:szCs w:val="' + CFG.sz + '"/><w:lang w:bidi="ar-EG"/></w:rPr></w:rPrDefault>' +
+      '<w:pPrDefault><w:pPr><w:bidi/><w:jc w:val="' + CFG.align + '"/>' +
+      '<w:spacing w:line="' + CFG.line + '" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
+      '</w:docDefaults>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+      '</w:styles>';
+  }
+
+  function coreXml(title, author) {
+    var iso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    return HEAD +
+      '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
+      'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" ' +
+      'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+      '<dc:title>' + xesc(title) + '</dc:title>' +
+      '<dc:creator>' + xesc(author || '') + '</dc:creator>' +
+      '<cp:lastModifiedBy>' + xesc(author || '') + '</cp:lastModifiedBy>' +
+      '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created>' +
+      '<dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified>' +
+      '</cp:coreProperties>';
+  }
+
+  /* build({title, subtitle, author, kind, face, size, line, chapters, titlePage}) -> Uint8Array */
+  function build(opt) {
+    setCfg(opt);
+    var title = opt.title || 'عمل بلا عنوان';
+    var author = opt.author || '';
+    var parts = '';
+
+    if (opt.titlePage !== false) {
+      parts += para('', { after: 0 });
+      parts += para(run(title, true, false, CFG.sz + 12), { align: 'center', after: 240, line: CFG.line + 120 });
+      if (opt.subtitle) parts += para(run(opt.subtitle, false, true), { align: 'center', after: 240 });
+      if (author) parts += para(run(author), { align: 'center', after: 120 });
+      var d = new Date();
+      parts += para(run(d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long' })), { align: 'center', after: 240 });
+      if (opt.chapters.length) parts += pageBreak();
+    }
+
+    opt.chapters.forEach(function (ch, i) {
+      if (i > 0) parts += pageBreak();
+      if (ch.title) parts += headingParagraph(ch.title, 6);
+      parts += chapterParagraphs(ch);
+    });
+
+    var doc = HEAD + '<w:document ' + W + '><w:body>' + parts +
+      '<w:sectPr><w:bidi/><w:pgSz w:w="11906" w:h="16838"/>' +
+      '<w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>' +
+      '</w:sectPr></w:body></w:document>';
+
+    return zipStore([
+      { name: '[Content_Types].xml', data: ENC.encode(CONTENT_TYPES) },
+      { name: '_rels/.rels', data: ENC.encode(RELS) },
+      { name: 'docProps/core.xml', data: ENC.encode(coreXml(title, author)) },
+      { name: 'word/_rels/document.xml.rels', data: ENC.encode(DOC_RELS) },
+      { name: 'word/styles.xml', data: ENC.encode(stylesXml()) },
+      { name: 'word/document.xml', data: ENC.encode(doc) }
+    ]);
+  }
+
+  var api = { build: build, zipStore: zipStore, crc32: crc32, FACES: FACES, KINDS: KINDS };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.EGW_DOCX = api;
+})(typeof window !== 'undefined' ? window : globalThis);
