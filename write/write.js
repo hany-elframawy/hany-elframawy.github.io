@@ -756,9 +756,9 @@
     var q = S.quote;
     if (!q) return '<span class="price-note">بحسب السعر…</span>';
     if (!q.word_count) return '<span class="price-note">اختار فصل واحد على الأقل.</span>';
-    return h`<b>المبلغ المستحق: ${egp(q.client_total)}</b>
-      <span>${num(q.word_count)} كلمة × ${egp(q.client_price_per_word * 100)} لكل 100 كلمة.</span>
-      <span class="price-note">ده المبلغ اللي هيتحسب عليك لما الشغل يخلص. مفيش دفع على الموقع — الدار بتتفق معاك على طريقة السداد.</span>`;
+    return h`<b>الإجمالي: ${egp(q.client_gross)}</b>
+      <span>${num(q.word_count)} كلمة × ${egp(q.client_price_per_word * 100)} لكل 100 كلمة = ${egp(q.client_total)} + ضريبة ${egp(q.client_vat)}.</span>
+      <span class="price-note">ده المبلغ اللي هيتحسب عليك لما الشغل يخلص، وهو نفسه اللي هيتسجل في حسابك. مفيش دفع على الموقع — الدار بتتفق معاك على طريقة السداد.</span>`;
   }
 
   function proofHtml() {
@@ -786,8 +786,8 @@
     if (job && job.status !== 'done') {
       return h`<section class="panel proof">
         <h2>التدقيق</h2>
-        <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_total)}</b>
-          <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة.</span>
+        <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_gross || job.client_total)}</b>
+          <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة${raw(job.client_vat ? ' + ضريبة ' + egp(job.client_vat) : '')}.</span>
           <span class="price-note">${job.status === 'new' ? 'الطلب عند الدار، مستني مدقق ياخده.'
             : job.status === 'assigned' ? 'الشغل اتسند لمدقق.' : 'مدقق شغال على النص دلوقتي.'}${raw(job.due_at ? ' المفروض يخلص قبل ' + when(job.due_at) + '.' : '')}</span>
         </div>
@@ -799,8 +799,8 @@
       var stars = job.stars || 0;
       return h`<section class="panel proof">
         <h2>التدقيق خلص</h2>
-        <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_total)}</b>
-          <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة.</span>
+        <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_gross || job.client_total)}</b>
+          <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة${raw(job.client_vat ? ' + ضريبة ' + egp(job.client_vat) : '')}.</span>
           <span class="price-note">خلص في ${when(job.completed_at || job.created_at)}.</span></div>
         <div class="actions" style="margin:0 0 12px">
           <button type="button" class="ghost small" data-act="get-delivery" data-id="${job.id}">نزّل النسخة المدققة</button>
@@ -857,7 +857,7 @@
     });
     if (r.error) { toast(msgFor(r.error), true); return; }
     var row = (r.data && r.data[0]) || null;
-    toast('الطلب وصل. المبلغ المستحق ' + (row ? egp(row.client_total) : '') + '.');
+    toast('الطلب وصل. الإجمالي ' + (row ? egp(row.client_gross || row.client_total) : '') + '، وده اللي اتسجل في حسابك.');
     S.quote = null;
     await loadProof();
   }
