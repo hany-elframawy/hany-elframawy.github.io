@@ -181,6 +181,22 @@
   .home-grid > .articles-col{position:static}
   .articles-col{margin:26px 20px 34px}
 }
+
+/* the works section, split: rating here / links elsewhere */
+.part-head{font-family:"Amiri",serif;font-size:1.28rem;margin:34px 0 6px;color:var(--ink,#2a2119)}
+.part-note{margin:0 0 18px;font-size:.9rem;line-height:1.85;color:var(--muted,#8a7f6d);max-width:60ch}
+.rate-now{margin:14px 0 6px}
+.rate-line{margin:0;font-size:.85rem;color:var(--ink-soft,#5c5145)}
+.rate-line .stars{color:#c9a227;letter-spacing:2px}
+.rate-line .fill{color:#c9a227}
+.out-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.out-work{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:11px 0;border-bottom:1px solid var(--line,#eee7d8)}
+.out-work:last-child{border-bottom:0}
+.out-title{font-weight:600;min-width:16ch;color:var(--ink,#2a2119)}
+.out-rows{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.out-rows a{color:var(--accent,#a2542f);text-decoration:none;border-bottom:1px solid rgba(162,84,47,.28);padding-bottom:1px}
+.out-rows a:hover{border-bottom-color:var(--accent,#a2542f)}
+.out-by{font-size:.74rem;color:var(--muted,#8a7f6d);margin-left:-4px}
 </style>
 </head>
 <body>
@@ -311,6 +327,9 @@
       <h2>الأعمال</h2>
       <p class="sec-note">ثلاثة أعمال صادرة، واحدة منها بست لغات، ورواية قادمة في يناير ٢٠٢٧.</p>
 
+      <h3 class="part-head">روايات تُقيَّم هنا</h3>
+      <p class="part-note">التقييم والمراجعة على هذا الموقع: نجومك من خمسة ومراجعتك تُحفظ هنا. الرواية نفسها لا تُقرأ على الموقع، ولا معاينة ولا مقتطف منها في هذا القسم.</p>
+
       <div class="works">
 
         <article class="work">
@@ -319,10 +338,8 @@
             <h3>يويافرينيا: محظية يوشيوارا</h3>
             <p class="meta">الجزء الأول · رواية · دار تنوين للنشر · ٢٠٢٥</p>
             <p class="blurb">الجزء الأول من سلسلة «يويافرينيا»، صدر عن دار تنوين للنشر، وشارك في معرض القاهرة الدولي للكتاب 2025.</p>
-            <p class="buy-now"><a class="buy-btn" href="https://www.abjjad.com/book/1034085793793/%D9%8A%D9%88%D9%8A%D8%A7%D9%81%D8%B1%D9%8A%D9%86%D9%8A%D8%A7-%D8%A7%D9%84%D8%AC%D8%B2%D8%A1-%D8%A7%D9%84%D8%A7%D9%88%D9%84-%D9%85%D8%AD%D8%B8%D9%8A%D8%A9-%D9%8A%D9%88%D8%B4%D9%8A%D9%88%D8%A7%D8%B1%D8%A7/1033785147393">اشتري النسخة الرقمية · 3$</a></p>
-            <ul class="links">
-              <li><a href="https://www.goodreads.com/book/show/236574920">Goodreads</a></li>
-            </ul>
+            <p class="rate-now"><a class="buy-btn" href="reviews.html?novel=yoyafrenia">قيّم الرواية واكتب مراجعتك</a></p>
+            <p class="rate-line" data-novel="yoyafrenia">لا مراجعات بعد</p>
           </div>
         </article>
 
@@ -332,20 +349,8 @@
             <h3>مخطوطة العشاء الأخير</h3>
             <p class="meta">رواية · الإسكندرية ٢٥٠ ميلادية · ٢٠٢٥</p>
             <p class="blurb">في زمنٍ تمزّقه الثنائية بين الإيمان والمعرفة، كانت الإسكندرية القلب النابض للفكر الإنساني؛ مسرحًا لصراع أبدي بين نور العقيدة وظلال الحكمة الباطنية. أيهما يقود الإنسان إلى الخلاص: المعرفة أم الإيمان؟</p>
-            <p class="buy-now"><a class="buy-btn" href="https://payhip.com/b/HEw12">اشتري النسخة الرقمية · 2.99$</a></p>
-            <ul class="links">
-              <li><a href="https://payhip.com/EgyptosPublishing">المتجر: ست لغات وأسعارها</a></li>
-            </ul>
-            <details class="editions">
-              <summary>الإصدارات بلغات أخرى</summary>
-              <ul>
-                <li><span class="lang-name">English</span><span><a href="https://payhip.com/b/21i86">Payhip</a><span class="sep">·</span><a href="https://www.amazon.com/dp/B0G5LF79HQ">Kindle</a></span></li>
-                <li><span class="lang-name">Français</span><span><a href="https://payhip.com/b/DdPBU">Payhip</a><span class="sep">·</span><a href="https://www.amazon.com/dp/B0G5ZXH5C6">Kindle</a></span></li>
-                <li><span class="lang-name">Español</span><span><a href="https://payhip.com/b/cnA1K">Payhip</a><span class="sep">·</span><a href="https://www.amazon.com/dp/B0G6GBPKDS">Kindle</a></span></li>
-                <li><span class="lang-name">Deutsch</span><span><a href="https://payhip.com/b/BPFeL">Payhip</a></span></li>
-                <li><span class="lang-name">Italiano</span><span><a href="https://payhip.com/b/vy91B">Payhip</a> · <a href="https://www.amazon.co.uk/dp/B0G6NHY9B7">Kindle</a></span></li>
-              </ul>
-            </details>
+            <p class="rate-now"><a class="buy-btn" href="reviews.html?novel=codex-last-supper">قيّم الرواية واكتب مراجعتك</a></p>
+            <p class="rate-line" data-novel="codex-last-supper">لا مراجعات بعد</p>
           </div>
         </article>
 
@@ -355,17 +360,85 @@
             <h3>الماركيز</h3>
             <p class="meta">رواية · ٢٠٢٦</p>
             <p class="blurb">قبل مئات السنين، امتلك رجلٌ رؤيةً غيّرت مجرى الواقع، فحوّلها إلى قوانين صارمة توارثتها الأجيال. رواية غموض وتشويق تدور بين سطوة القوة وخطرها، والسرّ الذي يتحكم في مصائر الأجيال.</p>
-            <p class="buy-now"><a class="buy-btn" href="https://www.abjjad.com/book/1034088218663/%D8%A7%D9%84%D9%85%D8%A7%D8%B1%D9%83%D9%8A%D8%B2/1033787572263">اشتري النسخة الرقمية · 3$</a></p>
-            <ul class="links">
-              <li><a href="https://www.goodreads.com/book/show/249538433">Goodreads</a></li>
-            </ul>
+            <p class="rate-now"><a class="buy-btn" href="reviews.html?novel=almarquez">قيّم الرواية واكتب مراجعتك</a></p>
+            <p class="rate-line" data-novel="almarquez">لا مراجعات بعد</p>
           </div>
         </article>
 
       </div>
 
+      <h3 class="part-head">شراء أو قراءة خارج الموقع</h3>
+      <p class="part-note">الرابط هنا يوصف بما يفعله فعلاً في الطرف الآخر، لا بما نتمنّاه. كل رابط ورد من المؤلف أو الناشر، ومكتوب بجانبه من أورده.</p>
+
+      <ul class="out-links">
+        <li class="out-work">
+          <span class="out-title">يويافرينيا: محظية يوشيوارا</span>
+          <span class="out-rows">
+            <a href="https://www.abjjad.com/book/1034085793793/%D9%8A%D9%88%D9%8A%D8%A7%D9%81%D8%B1%D9%8A%D9%86%D9%8A%D8%A7-%D8%A7%D9%84%D8%AC%D8%B2%D8%A1-%D8%A7%D9%84%D8%A7%D9%88%D9%84-%D9%85%D8%AD%D8%B8%D9%8A%D8%A9-%D9%8A%D9%88%D8%B4%D9%8A%D9%88%D8%A7%D8%B1%D8%A7/1033785147393" target="_blank" rel="noopener" data-supplied-by="publisher">اقرأ على أبجد</a>
+            <span class="out-by">من الناشر</span>
+            <a href="https://www.goodreads.com/book/show/236574920" target="_blank" rel="noopener" data-supplied-by="author">آراء القراء على جودريدز</a>
+            <span class="out-by">من المؤلف</span>
+          </span>
+        </li>
+        <li class="out-work">
+          <span class="out-title">الماركيز</span>
+          <span class="out-rows">
+            <a href="https://www.abjjad.com/book/1034088218663/%D8%A7%D9%84%D9%85%D8%A7%D8%B1%D9%83%D9%8A%D8%B2/1033787572263" target="_blank" rel="noopener" data-supplied-by="publisher">اقرأ على أبجد</a>
+            <span class="out-by">من الناشر</span>
+            <a href="https://www.goodreads.com/book/show/249538433" target="_blank" rel="noopener" data-supplied-by="author">آراء القراء على جودريدز</a>
+            <span class="out-by">من المؤلف</span>
+          </span>
+        </li>
+        <li class="out-work">
+          <span class="out-title">مخطوطة العشاء الأخير — العربية</span>
+          <span class="out-rows">
+            <a href="https://payhip.com/b/HEw12" target="_blank" rel="noopener" data-supplied-by="author">اشتري من متجر المؤلف · 2.99$</a>
+            <span class="out-by">من المؤلف</span>
+          </span>
+        </li>
+        <li class="out-work">
+          <span class="out-title">English</span>
+          <span class="out-rows">
+            <a href="https://payhip.com/b/21i86" target="_blank" rel="noopener" data-supplied-by="author">اشتري من متجر المؤلف</a>
+            <a href="https://www.amazon.com/dp/B0G5LF79HQ" target="_blank" rel="noopener" data-supplied-by="author">كيندل</a>
+            <span class="out-by">من المؤلف</span>
+          </span>
+        </li>
+        <li class="out-work">
+          <span class="out-title">Français</span>
+          <span class="out-rows">
+            <a href="https://payhip.com/b/DdPBU" target="_blank" rel="noopener" data-supplied-by="author">اشتري من متجر المؤلف</a>
+            <a href="https://www.amazon.com/dp/B0G5ZXH5C6" target="_blank" rel="noopener" data-supplied-by="author">كيندل</a>
+            <span class="out-by">من المؤلف</span>
+          </span>
+        </li>
+        <li class="out-work">
+          <span class="out-title">Español</span>
+          <span class="out-rows">
+            <a href="https://payhip.com/b/cnA1K" target="_blank" rel="noopener" data-supplied-by="author">اشتري من متجر المؤلف</a>
+            <a href="https://www.amazon.com/dp/B0G6GBPKDS" target="_blank" rel="noopener" data-supplied-by="author">كيندل</a>
+            <span class="out-by">من المؤلف</span>
+          </span>
+        </li>
+        <li class="out-work">
+          <span class="out-title">Deutsch</span>
+          <span class="out-rows">
+            <a href="https://payhip.com/b/BPFeL" target="_blank" rel="noopener" data-supplied-by="author">اشتري من متجر المؤلف</a>
+            <span class="out-by">من المؤلف</span>
+          </span>
+        </li>
+        <li class="out-work">
+          <span class="out-title">Italiano</span>
+          <span class="out-rows">
+            <a href="https://payhip.com/b/vy91B" target="_blank" rel="noopener" data-supplied-by="author">اشتري من متجر المؤلف</a>
+            <a href="https://www.amazon.co.uk/dp/B0G6NHY9B7" target="_blank" rel="noopener" data-supplied-by="author">كيندل</a>
+            <span class="out-by">من المؤلف</span>
+          </span>
+        </li>
+      </ul>
+
       <ul class="links store-links">
-        <li><a href="https://payhip.com/EgyptosPublishing">متجري على Payhip: إصدارات «مخطوطة العشاء الأخير» الستة في مكان واحد</a></li>
+        <li><a href="https://payhip.com/EgyptosPublishing" data-supplied-by="author">متجر المؤلف على Payhip: إصدارات «مخطوطة العشاء الأخير» الستة في مكان واحد</a></li>
       </ul>
 
       <div class="forthcoming">
@@ -506,5 +579,34 @@
 })();
 </script>
 
+<script>
+/* نجوم التقييم من الموقع نفسه: تُقرأ من قاعدة الموقع وتُعرض بجانب كل رواية */
+(function () {
+  var box = document.querySelectorAll('.rate-line[data-novel]');
+  if (!box.length) return;
+  var U = 'https://yjvwpdsirrdfumobttne.supabase.co/rest/v1/novels';
+  var K = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
+  var slugs = [].slice.call(box).map(function (el) { return el.getAttribute('data-novel'); });
+  var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  fetch(U + '?select=slug,avg_rating,review_count&slug=in.(' + slugs.join(',') + ')',
+        { headers: { apikey: K, Authorization: 'Bearer ' + K } })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (rows) {
+      var by = {};
+      rows.forEach(function (r) { by[r.slug] = r; });
+      [].slice.call(box).forEach(function (el) {
+        var r = by[el.getAttribute('data-novel')];
+        if (!r || !r.review_count) return;
+        var avg = Math.round((r.avg_rating || 0) * 10) / 10;
+        var pct = Math.max(0, Math.min(100, (avg / 5) * 100));
+        el.innerHTML = '<span class="stars" role="img" aria-label="' + ar(avg) + ' من ٥">' +
+          '<span class="fill" style="width:' + pct.toFixed(1) + '%">★★★★★</span>★★★★★</span> ' +
+          ar(avg) + ' من ٥ · ' + ar(r.review_count) + ' مراجعة';
+      });
+    })
+    .catch(function () {});
+})();
+</script>
 </body>
 </html>
