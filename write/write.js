@@ -314,7 +314,7 @@
       </div>
       <section class="panel">
         ${l ? raw(h`<p class="hint">حالة الإعلان: <b>${marketChip(l)}</b></p>`) : raw(h`<p class="hint">العمل ده مش معروض في السوق لسه.</p>`)}
-        <form data-form="sell" data-id="${workId}">
+        <form class="sell-form" data-form="sell" data-id="${workId}">
           <div class="field">
             <label for="sl-price">السعر المطلوب</label>
             <input id="sl-price" type="number" name="price" min="1" step="1" inputmode="decimal" value="${l && l.price_amount != null ? l.price_amount : ''}" required>

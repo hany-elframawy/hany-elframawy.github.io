@@ -352,3 +352,12 @@ body.ws-body .ws-foot{flex:none}
 .work-kind-line{display:block;margin:8px 0 0;font-size:.8rem;color:var(--muted)}
 .work-kind-line b{color:var(--ink-soft)}
 @media (max-width:520px){ .pick-work{flex-direction:column} .pick-work .ghost{width:100%} }
+
+/* ---- selling a work in the market ---- */
+#app .sell-form input[type=number]{width:100%;padding:10px 12px;font-size:.94rem;border:1px solid var(--line);background:#fffdf8;border-radius:0;font-family:inherit;color:inherit}
+#app .sell-form input[type=number]:focus{outline:none;border-color:var(--accent,#8a4b2a)}
+#app .sell-form textarea{width:100%;padding:10px 12px;font-size:.94rem;line-height:1.9;border:1px solid var(--line);background:#fffdf8;border-radius:0;resize:vertical}
+#app .sell-form select{width:100%}
+#app .sell-form .field{margin:0 0 16px}
+#app .sell-form .fine{display:block;margin:8px 0 0;font-size:.8rem;color:var(--muted);line-height:1.75}
+#app .sell-form .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
