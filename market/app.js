@@ -244,10 +244,10 @@
           <button type="submit">${t('browse.search_btn')}</button>
         </form>
         <div class="selects">
-          <label>${t('browse.genre')}<select data-filter="genre">${selectOpts('genres', F.genre, t('browse.filters'))}</select></label>
-          <label>${t('browse.language')}<select data-filter="lang">${selectOpts('languages', F.lang, t('browse.filters'))}</select></label>
-          <label>${t('browse.format')}<select data-filter="format">${selectOpts('formats', F.format, t('browse.filters'))}</select></label>
-          <label>${t('browse.rights')}<select data-filter="rights">${selectOpts('rights', F.rights, t('browse.filters'))}</select></label>
+          <label>${t('browse.genre')}<select data-filter="genre">${selectOpts('genres', F.genre, t('browse.all'))}</select></label>
+          <label>${t('browse.language')}<select data-filter="lang">${selectOpts('languages', F.lang, t('browse.all'))}</select></label>
+          <label>${t('browse.format')}<select data-filter="format">${selectOpts('formats', F.format, t('browse.all'))}</select></label>
+          <label>${t('browse.rights')}<select data-filter="rights">${selectOpts('rights', F.rights, t('browse.all'))}</select></label>
           <button class="ghost" data-act="clear-filters">${t('browse.clear')}</button>
         </div>
       </section>
@@ -838,7 +838,7 @@
       var r1 = await sb.rpc('admin_set_listing_status', {
         p_id: a.getAttribute('data-id'), p_status: st, p_note: note ? note.value.trim() : null });
       if (r1.error) { toast(msgFor(r1.error), true); return; }
-      toast(t('acc.saved')); render(); return;
+      toast(t('acc.saved')); await loadProfile(); render(); return;
     }
 
     if (act === 'rstatus') {
@@ -848,7 +848,7 @@
         p_id: a.getAttribute('data-id'), p_status: a.getAttribute('data-status'),
         p_note: note2 ? note2.value.trim() : null });
       if (r2.error) { toast(msgFor(r2.error), true); return; }
-      toast(t('acc.saved')); render(); return;
+      toast(t('acc.saved')); await loadProfile(); render(); return;
     }
 
     if (act === 'show-contacts') {
