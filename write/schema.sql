@@ -680,6 +680,9 @@ create table if not exists public.proof_quotes (
   client_gross          int not null default 0,
   created_at            timestamptz not null default now()
 );
+alter table public.proof_quotes add column if not exists vat_bp int not null default 1400;
+alter table public.proof_quotes add column if not exists client_vat int not null default 0;
+alter table public.proof_quotes add column if not exists client_gross int not null default 0;
 alter table public.proof_quotes enable row level security;
 revoke all on public.proof_quotes from anon, authenticated;
 
