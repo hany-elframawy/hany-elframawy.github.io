@@ -122,9 +122,10 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
       b.setAttribute('aria-selected', 'true');
-      ['reviews', 'announce', 'notes', 'novels'].forEach(function (t) {
+      ['reviews', 'announce', 'notes', 'novels', 'staff'].forEach(function (t) {
         el('tab-' + t).hidden = t !== b.getAttribute('data-tab');
       });
+      if (b.getAttribute('data-tab') === 'staff') loadStaff();
     });
   });
 
@@ -351,6 +352,59 @@
 
   el('novel-go').addEventListener('click', function () { loadNovels(el('novel-q').value); });
   el('novel-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') loadNovels(this.value); });
+
+
+  /* ---------- الصلاحيات ---------- */
+  var ROLE_AR = { admin: 'مدير', editor: 'محرّر', proofreader: 'مدقّق' };
+
+  async function loadStaff() {
+    var box = el('staff-list');
+    if (!box) return;
+    box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    try {
+      var rows = await rpc('admin_staff_all');
+      if (!rows || !rows.length) { box.innerHTML = '<p class="hint">لا أعضاء بصلاحيات حتى الآن.</p>'; return; }
+      box.innerHTML = rows.map(function (r) {
+        var roles = (r.roles || []).map(function (x) { return ROLE_AR[x] || x; }).join('، ');
+        return '<article class="adm-row" data-id="' + S.esc(r.user_id) + '">' +
+          '<div class="body">' +
+            '<h3>' + S.esc(r.email || r.user_id) + '</h3>' +
+            '<p class="meta">' + S.esc(roles) + (r.active ? '' : ' · موقوف') + '</p>' +
+          '</div>' +
+          '<div class="acts"><button class="btn ghost" data-sact="remove">أزل الصلاحيات</button></div>' +
+        '</article>';
+      }).join('');
+    } catch (e) {
+      box.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
+    }
+  }
+
+  var staffAdd = el('staff-add');
+  if (staffAdd) staffAdd.addEventListener('click', async function () {
+    var email = el('staff-email').value.trim();
+    var role = el('staff-role').value;
+    if (!email) return msg('err', 'اكتب بريد العضو.');
+    try {
+      await rpc('admin_add_staff', { p_email: email, p_roles: [role] });
+      el('staff-email').value = '';
+      msg('ok', 'أُضيفت الصلاحية.');
+      loadStaff();
+    } catch (e) { msg('err', e.message); }
+  });
+
+  var staffList = el('staff-list');
+  if (staffList) staffList.addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-sact]');
+    if (!btn) return;
+    var row = btn.closest('.adm-row');
+    var id = row.getAttribute('data-id');
+    if (!confirm('سحب كل صلاحيات هذا العضو؟')) return;
+    try {
+      await rpc('admin_remove_staff', { p_user_id: id });
+      msg('ok', 'سُحبت الصلاحيات.');
+      loadStaff();
+    } catch (err) { msg('err', err.message); }
+  });
 
   /* ---------- بدء ---------- */
   (async function start() {
