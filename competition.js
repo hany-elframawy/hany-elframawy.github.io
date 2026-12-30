@@ -19,6 +19,25 @@
       if (typeof v === 'number' && v > 0) out += row(places[i], v, s.currency);
     }
     box.innerHTML = out || '<p class="hint">' + PENDING + '</p>';
+    var st = document.getElementById('comp-stages');
+    if (st) {
+      var L1 = (typeof s.stage_long === 'number' ? s.stage_long : 25);
+      var L2 = (typeof s.stage_short === 'number' ? s.stage_short : 10);
+      var L3 = (typeof s.stage_final === 'number' ? s.stage_final : 5);
+      st.innerHTML =
+        '<div><span class="comp-label">المرحلة الأولى — القائمة الطويلة</span><strong>' + nf.format(L1) + ' رواية</strong></div>' +
+        '<div><span class="comp-label">المرحلة الثانية — القائمة القصيرة</span><strong>' + nf.format(L2) + ' رواية</strong></div>' +
+        '<div><span class="comp-label">المرحلة الثالثة — النهائي</span><strong>' + nf.format(L3) + ' روايات</strong></div>';
+    }
+    var cm = document.getElementById('comp-committee');
+    if (cm) cm.textContent = (s.committee_text || '').trim() || 'لجنة شعبية من القراء، ولجنة تحكيم متخصصة من خمسة أعضاء.';
+    var w = document.getElementById('comp-weight');
+    if (w) {
+      var wr = (typeof s.weight_readers === 'number' ? s.weight_readers : 60);
+      var wj = (typeof s.weight_judges === 'number' ? s.weight_judges : 40);
+      w.textContent = 'الدرجة النهائية: ' + nf.format(wr) + '٪ لتقييم القراء و' + nf.format(wj) +
+        '٪ للجنة التحكيم. الموقع للقراء أولًا، ودرجة القراء هي الأثقل.';
+    }
     var d = document.getElementById('comp-deadline');
     var j = document.getElementById('comp-judges');
     if (d) d.textContent = (s.deadline_text || '').trim() || PENDING;
