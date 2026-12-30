@@ -17,6 +17,10 @@ Every absolute URL in the site is generated from that value: `canonical`,
 the JSON-LD, every `<loc>` in `sitemap.xml`, and the `Sitemap:` line in
 `robots.txt`.
 
+`tools/build_services.py`, the generator that writes the three services pages,
+reads the same `domain.conf`, so it has no second copy of the domain to forget.
+(It used to carry its own hardcoded `BASE`; that was removed on 30 Dec 2026.)
+
 Nothing else needs editing. **No page links to another page by absolute URL** —
 every `href` and `src` inside the site is relative, so pages keep working on any
 domain untouched.
