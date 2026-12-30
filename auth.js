@@ -90,6 +90,7 @@
       '<form id="lock-form">' +
       '<label>البريد الإلكتروني<input id="lock-email" type="email" autocomplete="username" required></label>' +
       '<label>كلمة السر<input id="lock-pass" type="password" autocomplete="current-password" required></label>' +
+      '<p style="margin:6px 0 0;font-size:.9rem"><a href="reset.html" style="color:inherit">نسيت كلمة السر؟</a></p>' +
       '<button type="submit">دخول</button>' +
       '</form>' +
       '<p class="lock-err" id="lock-err" hidden></p>' +
