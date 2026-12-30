@@ -87,14 +87,24 @@
   /* The floor is a real number on the rate row. When it is what decided the
      price, the writer is told so, instead of seeing a total that does not match
      the words he wrote. */
+  function unitsOf(service, words) {
+    return SVC_UNIT[service] === 'work' ? 1
+      : SVC_UNIT[service] === '1000_words' ? Math.max(1, Math.ceil((words || 0) / 1000))
+      : (words || 0);
+  }
+  /* quote_service calls the net client_net, quote_proof calls it client_total.
+     Both are the writer's net before VAT, so read whichever the call returned. */
+  function netOf(q) {
+    if (!q) return 0;
+    return q.client_net != null ? q.client_net : (q.client_total || 0);
+  }
+  function floorApplies(service, q) {
+    if (!q || !q.word_count) return false;
+    return netOf(q) > (q.client_price_per_word || 0) * unitsOf(service, q.word_count);
+  }
   function floorNote(service, q) {
-    if (!q || !q.word_count) return '';
-    var units = SVC_UNIT[service] === 'work' ? 1
-      : SVC_UNIT[service] === '1000_words' ? Math.max(1, Math.ceil(q.word_count / 1000))
-      : q.word_count;
-    var byWords = (q.client_price_per_word || 0) * units;
-    if (q.client_net > byWords) return '<span class="price-note">الحد الأدنى للخدمة ' + egp(q.client_net) + ' — الطلب أصغر من إن السعر يتحسب بالكلمة.</span>';
-    return '';
+    if (!floorApplies(service, q)) return '';
+    return '<span class="price-note">الحد الأدنى للخدمة ' + egp(netOf(q)) + ' — الطلب أصغر من إن السعر يتحسب بالكلمة.</span>';
   }
 
   function rateLine(service, perUnit) {
@@ -215,7 +225,6 @@
     if (!S.session) return renderGate();
     if (!S.profile) return renderNoProfile();
     if (parts[0] === 'w' && parts[1]) return renderEditor(parts[1]);
-    if (parts[0] === 'sell' && parts[1]) return renderSell(parts[1]);
     if (parts[0] === 'profile') return renderNoProfile();
     if (parts[0] === 'staff') return renderStaff();
     if (parts[0] === 'job' && parts[1]) return renderJob(parts[1]);
@@ -273,121 +282,6 @@
       a.n++; a.words += c.word_count || 0;
     });
     S.works.forEach(function (w) { w._n = (agg[w.id] || {}).n || 0; w._words = (agg[w.id] || {}).words || 0; });
-    var lr = await sb.from('listings')
-      .select('id,work_id,status,price_amount,price_currency')
-      .not('work_id', 'is', null);
-    var byWork = {};
-    (lr.data || []).forEach(function (l) { byWork[l.work_id] = l; });
-    S.works.forEach(function (w) { w._listing = byWork[w.id] || null; });
-  }
-
-  function moneyAr(a, cur) {
-    try { return new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 }).format(Number(a)) + ' ' + (cur || 'EGP'); }
-    catch (e) { return String(a); }
-  }
-  function marketChip(l) {
-    var s = l.status;
-    var label = s === 'approved' ? 'منشور في السوق'
-      : s === 'pending' ? 'في انتظار اعتماد السوق'
-      : s === 'draft' ? 'مسحوب من السوق'
-      : s === 'rejected' ? 'مرفوض — بص على ملاحظة الموقع'
-      : s === 'hidden' ? 'موقوف في السوق' : 'في السوق';
-    return label + (l.price_amount != null ? ' · ' + moneyAr(l.price_amount, l.price_currency) : '');
-  }
-
-  /* ---------------- selling a work in the market ---------------- */
-  async function renderSell(workId) {
-    app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
-    var wr = await sb.from('works').select('id,title,kind').eq('id', workId).maybeSingle();
-    if (!wr.data) { toast('العمل ده مش موجود.', true); location.hash = '#/'; return; }
-    var w = wr.data;
-    var lr = await sb.from('listings').select('*').eq('work_id', workId).maybeSingle();
-    var l = lr.data || null;
-    var curs = ['EGP', 'USD', 'EUR', 'SAR', 'AED', 'GBP', 'MAD'];
-    app.innerHTML = h`<div class="wrap">
-      <div class="ws-head">
-        <div>
-          <h1>النشر في السوق</h1>
-          <p>«${w.title}» — إعلان في سوق السيناريوهات.</p>
-        </div>
-        <div><button type="button" class="ghost small" data-act="back-works">رجوع</button></div>
-      </div>
-      <section class="panel">
-        ${l ? raw(h`<p class="hint">حالة الإعلان: <b>${marketChip(l)}</b></p>`) : raw(h`<p class="hint">العمل ده مش معروض في السوق لسه.</p>`)}
-        <form class="sell-form" data-form="sell" data-id="${workId}">
-          <div class="field">
-            <label for="sl-price">السعر المطلوب</label>
-            <input id="sl-price" type="number" name="price" min="1" step="1" inputmode="decimal" value="${l && l.price_amount != null ? l.price_amount : ''}" required>
-            <span class="fine">السعر مطلوب. مفيش نشر من غير سعر، وتقدر تغيّره بعد كده.</span>
-          </div>
-          <div class="field">
-            <label for="sl-cur">العملة</label>
-            <select id="sl-cur" name="currency">${raw(curs.map(function (c) { return '<option value="' + c + '"' + ((l && l.price_currency === c) || (!l && c === 'EGP') ? ' selected' : '') + '>' + c + '</option>'; }).join(''))}</select>
-          </div>
-          <div class="field">
-            <label for="sl-log">اللوجلاين</label>
-            <textarea id="sl-log" name="logline" rows="2" maxlength="400">${l && l.logline ? l.logline : ''}</textarea>
-            <span class="fine">جملة واحدة: مين البطل، وعايز إيه، وإيه اللي واقف في طريقه.</span>
-          </div>
-          <div class="field">
-            <label for="sl-syn">الملخص</label>
-            <textarea id="sl-syn" name="synopsis" rows="9" maxlength="4000">${l && l.synopsis ? l.synopsis : ''}</textarea>
-            <span class="fine">فقرة قصيرة بالترتيب اللي الحكاية بتمشي بيه، من غير ما تحكي النهاية. اللوجلاين والملخص بكلماتك أنت — الموقع ما بيكتبهمش.</span>
-          </div>
-          <div class="actions">
-            <button type="submit">${l ? 'حفظ التغييرات' : 'انشر في السوق'}</button>
-            ${l ? raw(h`<button type="button" class="ghost" data-act="withdraw" data-id="${l.id}">شيل الإعلان من السوق</button>`) : raw('')}
-          </div>
-        </form>
-      </section>
-    </div>`;
-    chrome();
-  }
-
-  async function saveSell(form) {
-    var fd = new FormData(form);
-    var workId = form.getAttribute('data-id');
-    var price = (fd.get('price') || '').toString().trim();
-    var cur = (fd.get('currency') || 'EGP').toString();
-    var logline = (fd.get('logline') || '').toString().trim();
-    var synopsis = (fd.get('synopsis') || '').toString().trim();
-    if (!price || isNaN(Number(price)) || Number(price) <= 0) { toast('اكتب السعر الأول — مفيش نشر من غير سعر.', true); return; }
-    if (logline && logline.length < 10) { toast('اللوجلاين قصير أوي — جملة واحدة على الأقل.', true); return; }
-    var wr = await sb.from('works').select('id,title,kind').eq('id', workId).maybeSingle();
-    if (!wr.data) { toast('العمل ده مش موجود.', true); return; }
-    var w = wr.data;
-    var existing = await sb.from('listings').select('id,status').eq('work_id', workId).maybeSingle();
-    var adm = await sb.rpc('is_admin');
-    var isAdmin = !adm.error && adm.data === true;
-    var own = await sb.rpc('is_owner_account');
-    var isOwner = !own.error && own.data === true;
-    var live = isAdmin || isOwner;
-    var payload = {
-      title: w.title,
-      logline: logline || null,
-      synopsis: synopsis || null,
-      price_amount: Number(price),
-      price_currency: cur,
-      format: (w.kind === 'tv_series' || w.kind === 'series') ? 'series' : (w.kind === 'short_story' ? 'short' : 'feature'),
-      language: 'ar'
-    };
-    if (existing.data) {
-      var up = await sb.from('listings').update(payload).eq('id', existing.data.id).select('id').maybeSingle();
-      if (up.error) { toast(msgFor(up.error), true); return; }
-      if (live) toast('اتحفظ. الإعلان في السوق.');
-      else if (existing.data.status === 'approved' || existing.data.status === 'hidden') toast('اتحفظ. الإعلان رجع لمراجعة الموقع قبل ما يظهر تاني.');
-      else toast('اتحفظ. الإعلان في انتظار اعتماد الموقع.');
-    } else {
-      payload.writer_id = S.profile.id;
-      payload.work_id = workId;
-      payload.status = live ? 'approved' : 'pending';
-      if (live) payload.approved_at = new Date().toISOString();
-      var ins = await sb.from('listings').insert(payload).select('id').maybeSingle();
-      if (ins.error) { toast(msgFor(ins.error), true); return; }
-      toast(live ? 'انشر في السوق.' : 'وصل. الإعلان في انتظار اعتماد الموقع.');
-    }
-    location.hash = '#/';
-    route();
   }
 
   async function renderWorks() {
@@ -404,11 +298,9 @@
         <div class="meta">
           <h2>${w.title}</h2>
           <div class="sub">${kindName(w.kind)} · ${w._n ? num(w._n) + ' فصل · ' + num(w._words) + ' كلمة' : 'فاضي'} · آخر كتابة ${when(w.last_wrote_at || w.updated_at)}</div>
-          ${w._listing ? raw(h`<div class="sub">${marketChip(w._listing)}</div>`) : raw('')}
         </div>
         <div class="acts">
           <button type="button" data-act="open" data-id="${w.id}">افتح</button>
-          <button type="button" class="ghost small" data-act="sell" data-id="${w.id}">${w._listing ? 'السوق' : 'انشر للبيع'}</button>
           <button type="button" class="ghost small" data-act="del-work" data-id="${w.id}" data-title="${w.title}">حذف</button>
         </div>
       </li>`;
@@ -1059,9 +951,11 @@
     var q = S.quote;
     if (!q) return '<span class="price-note">بحسب السعر…</span>';
     if (!q.word_count) return '<span class="price-note">اختار فصل واحد على الأقل.</span>';
+    var byLine = floorApplies(q.service, q)
+      ? 'الحد الأدنى للخدمة ' + egp(netOf(q)) + ' + ضريبة ' + egp(q.client_vat) + '.'
+      : amountLine(q.service, q.client_price_per_word, q.word_count) + ' = ' + egp(netOf(q)) + ' + ضريبة ' + egp(q.client_vat) + '.';
     return h`<b>الإجمالي: ${egp(q.client_gross)}</b>
-      <span>${raw(amountLine(q.service, q.client_price_per_word, q.word_count))} = ${egp(q.client_total)} + ضريبة ${egp(q.client_vat)}.</span>
-      ${raw(floorNote(q.service, q))}
+      <span>${raw(byLine)}</span>
       <span class="price-note">ده المبلغ اللي هيتحسب عليك لما الشغل يخلص، وهو نفسه اللي هيتسجل في حسابك. مفيش دفع على الموقع — إدارة الموقع بتتفق معاك على طريقة السداد.</span>`;
   }
 
@@ -2474,27 +2368,6 @@
     if (act === 'apply-retype') { await applyRetype(id, btn.getAttribute('data-kind')); return; }
     if (act === 'create-work') { await createWork(btn.getAttribute('data-kind')); return; }
     if (act === 'open') { location.hash = '#/w/' + id; return; }
-    if (act === 'sell') { location.hash = '#/sell/' + id; return; }
-    if (act === 'back-works') { location.hash = '#/'; return; }
-    if (act === 'withdraw') {
-      if (btn.getAttribute('data-armed') !== '1') {
-        btn.setAttribute('data-armed', '1');
-        btn.textContent = 'متأكد؟ اضغط تاني';
-        setTimeout(function () {
-          if (btn.getAttribute('data-armed') === '1') {
-            btn.removeAttribute('data-armed');
-            btn.textContent = 'شيل الإعلان من السوق';
-          }
-        }, 6000);
-        return;
-      }
-      var wd = await sb.rpc('writer_withdraw_listing', { p_id: id });
-      if (wd.error) { toast(msgFor(wd.error), true); return; }
-      toast('اتشال من السوق.');
-      location.hash = '#/';
-      route();
-      return;
-    }
     if (act === 'del-work') {
       if (!confirm('تحذف «' + btn.getAttribute('data-title') + '» وكل فصوله؟ مفيش رجعة.')) return;
       var d = await sb.from('works').delete().eq('id', id);
@@ -2630,7 +2503,6 @@
         return;
       }
       if (kind === 'contact') { await saveContact(form); return; }
-      if (kind === 'sell') { await saveSell(form); return; }
       if (kind === 'proof') { await askProof(form); return; }
       if (kind === 'staff') { await addStaff(form); return; }
       if (kind === 'profile') { await saveProfile(form); return; }
