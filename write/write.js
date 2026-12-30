@@ -944,7 +944,7 @@
     return h`<b>الإجمالي: ${egp(q.client_gross)}</b>
       <span>${raw(amountLine(q.service, q.client_price_per_word, q.word_count))} = ${egp(q.client_total)} + ضريبة ${egp(q.client_vat)}.</span>
       ${raw(floorNote(q.service, q))}
-      <span class="price-note">ده المبلغ اللي هيتحسب عليك لما الشغل يخلص، وهو نفسه اللي هيتسجل في حسابك. مفيش دفع على الموقع — الدار بتتفق معاك على طريقة السداد.</span>`;
+      <span class="price-note">ده المبلغ اللي هيتحسب عليك لما الشغل يخلص، وهو نفسه اللي هيتسجل في حسابك. مفيش دفع على الموقع — إدارة الموقع بتتفق معاك على طريقة السداد.</span>`;
   }
 
   function proofHtml() {
@@ -980,10 +980,10 @@
         <h2>التدقيق</h2>
         <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_gross || job.client_total)}</b>
           <span>${raw(amountLine(job.service, job.client_price_per_word, job.word_count))}${raw(job.client_vat ? ' + ضريبة ' + egp(job.client_vat) : '')}.</span>
-          <span class="price-note">${job.status === 'new' ? 'الطلب عند الدار، مستني مدقق ياخده.'
+          <span class="price-note">${job.status === 'new' ? 'الطلب عند إدارة الموقع، مستني مدقق ياخده.'
             : job.status === 'assigned' ? 'الشغل اتسند لمدقق.' : 'مدقق شغال على النص دلوقتي.'}${raw(job.due_at ? ' المفروض يخلص قبل ' + when(job.due_at) + '.' : '')}</span>
         </div>
-        <p class="hint">النص اللي اختارته وقت الطلب محفوظ عند الدار عند المدقق. مش بيتحرك من عندك لحد ما تسلّمه.</p>
+        <p class="hint">النص اللي اختارته وقت الطلب محفوظ عند إدارة الموقع عند المدقق. مش بيتحرك من عندك لحد ما تسلّمه.</p>
         ${raw(pastHtml)}
       </section>`;
     }
@@ -1026,7 +1026,7 @@
           <textarea id="p-note" name="note" rows="2" style="width:100%;padding:10px 13px;font-size:.96rem"></textarea></div>
         <div class="actions"><button type="submit">ابعت الطلب</button></div>
       </form>
-      ${raw(last ? '<p class="proof-state">آخر طلب على العمل ده: ' + num(last.word_count) + ' كلمة، ' + when(last.created_at) + ' — ' + (last.status === 'new' ? 'مستني رد الدار' : last.status === 'answered' ? 'اترد عليه' : 'مقفول') + '.</p>' : '')}
+      ${raw(last ? '<p class="proof-state">آخر طلب على العمل ده: ' + num(last.word_count) + ' كلمة، ' + when(last.created_at) + ' — ' + (last.status === 'new' ? 'مستني رد إدارة الموقع' : last.status === 'answered' ? 'اترد عليه' : 'مقفول') + '.</p>' : '')}
     </section>`;
   }
 
@@ -1081,7 +1081,7 @@
 
     return h`<div class="panel" style="overflow-x:auto">
       <h2>حسابي</h2>
-      <p class="hint">ده سجل مش محفظة: كل سطر مربوط بشغل معيّن. الموقع مش بيستقبل فلوس ومش بيدفع — الدار بتسدد معاك بنفسها، والسجل بيحفظ اللي اتفق عليه.</p>
+      <p class="hint">ده سجل مش محفظة: كل سطر مربوط بشغل معيّن. الموقع مش بيستقبل فلوس ومش بيدفع — إدارة الموقع بتسدد معاك بنفسها، والسجل بيحفظ اللي اتفق عليه.</p>
       <div class="proof-facts">
         <div><b>${egp(b.owed)}</b><span>مستحق عليك</span></div>
         <div><b>${egp(b.paid)}</b><span>سددته</span></div>
@@ -1626,7 +1626,7 @@
             <div class="field"><label for="c-web">موقع أو صفحة (https://)</label>
               <input id="c-web" type="url" name="website" value="${c.website || ''}" placeholder="https://"></div>
           </div>
-          <div class="field" style="margin-top:14px"><label for="c-note">حاجة تحب الدار تعرفها</label>
+          <div class="field" style="margin-top:14px"><label for="c-note">حاجة تحب إدارة الموقع تعرفها</label>
             <textarea id="c-note" name="note" rows="3" style="width:100%;padding:10px 13px;font-size:.98rem">${c.note || ''}</textarea></div>
           <div class="actions"><button type="submit">حفظ</button></div>
         </form>
@@ -1744,7 +1744,7 @@
           <div><b>${egp(e.pending)}</b><span>شغل مفتوح (${num(e.jobs_open)})</span></div>
           <div><b>${raw(rate && rate.avg_stars ? String(rate.avg_stars) : '—')}</b><span>تقييمك (${num(rate ? rate.jobs_rated : 0)} تقييم)</span></div>
         </div>
-        <p class="ledger-note"><b>ده سجل مش محفظة.</b> المبلغ المستحق بيتحسب من الشغل اللي خلص، والدار بتسدد معاك بنفسها. الموقع مش بيدفع ومش بيستقبل فلوس.</p>
+        <p class="ledger-note"><b>ده سجل مش محفظة.</b> المبلغ المستحق بيتحسب من الشغل اللي خلص، وإدارة الموقع بتسدد معاك بنفسها. الموقع مش بيدفع ومش بيستقبل فلوس.</p>
       </div>
       <div class="panel" style="overflow-x:auto">
         <h2>الطابور</h2>
@@ -1861,7 +1861,7 @@
       if (m.indexOf('contact_blocked') >= 0) {
         var why = m.split(':')[1] || '';
         var map = { link: 'لينك', email: 'إيميل', handle: 'اسم حساب', platform: 'اسم منصة تواصل', number: 'رقم' };
-        toast('الرسالة اترفضت: فيها ' + (map[why] || 'وسيلة تواصل') + '. الشات ده بينك وبين الطرف التاني بس، وبيتابعه الدار.', true);
+        toast('الرسالة اترفضت: فيها ' + (map[why] || 'وسيلة تواصل') + '. الشات ده بينك وبين الطرف التاني بس، وبيتابعه إدارة الموقع.', true);
       } else {
         toast(msgFor(r.error), true);
       }
@@ -1928,7 +1928,7 @@
             <span class="counts" id="jcounts"></span>
             <span class="save-state" id="jsave"></span>
           </div>
-          <p class="save-note">بيتحفظ تلقائيًا. الشغل محفوظ عند الدار، مش على جهازك.</p>
+          <p class="save-note">بيتحفظ تلقائيًا. الشغل محفوظ عند إدارة الموقع، مش على جهازك.</p>
           <div class="chap-head"><input class="chap-title-input" id="jchap-title" type="text" readonly></div>
           <textarea class="editor" id="jeditor" spellcheck="true" lang="ar" dir="rtl" placeholder="اكتب هنا…"></textarea>
         </section>
@@ -2108,7 +2108,7 @@
       </div>
       <div class="panel" style="overflow-x:auto">
         <h2>حسابات الفريق</h2>
-        <p class="hint">اللي كل واحد مستحق له من الشغل اللي خلص. الدار بتسدد بنفسها — مفيش دفع على الموقع.</p>
+        <p class="hint">اللي كل واحد مستحق له من الشغل اللي خلص. إدارة الموقع بتسدد بنفسها — مفيش دفع على الموقع.</p>
         ${raw(staffHtml)}
         <form data-form="staff" style="margin-top:18px">
           <div class="grid">
@@ -2243,7 +2243,7 @@
     if (v === null) return;
     var piastres = Math.round(parseFloat(v) * 100);
     if (isNaN(piastres) || piastres <= 0) { toast('اكتب مبلغ صحيح.', true); return; }
-    var r = await sb.rpc('admin_record_payout', { p_user: userId, p_amount: piastres, p_note: 'تحويل من الدار' });
+    var r = await sb.rpc('admin_record_payout', { p_user: userId, p_amount: piastres, p_note: 'تحويل من إدارة الموقع' });
     if (r.error) {
       toast(/more_than_available/.test(String(r.error.message)) ? 'المبلغ أكبر من المتاح للمدقق.' : msgFor(r.error), true);
       return;
