@@ -244,10 +244,10 @@
           <button type="submit">${t('browse.search_btn')}</button>
         </form>
         <div class="selects">
-          <label>${t('browse.genre')}${selectOpts('genres', F.genre, t('browse.filters'))}</label>
-          <label>${t('browse.language')}${selectOpts('languages', F.lang, t('browse.filters'))}</label>
-          <label>${t('browse.format')}${selectOpts('formats', F.format, t('browse.filters'))}</label>
-          <label>${t('browse.rights')}${selectOpts('rights', F.rights, t('browse.filters'))}</label>
+          <label>${t('browse.genre')}<select data-filter="genre">${selectOpts('genres', F.genre, t('browse.filters'))}</select></label>
+          <label>${t('browse.language')}<select data-filter="lang">${selectOpts('languages', F.lang, t('browse.filters'))}</select></label>
+          <label>${t('browse.format')}<select data-filter="format">${selectOpts('formats', F.format, t('browse.filters'))}</select></label>
+          <label>${t('browse.rights')}<select data-filter="rights">${selectOpts('rights', F.rights, t('browse.filters'))}</select></label>
           <button class="ghost" data-act="clear-filters">${t('browse.clear')}</button>
         </div>
       </section>
@@ -869,6 +869,13 @@
 
   /* ---------- events: change (photo) ---------- */
   document.addEventListener('change', async function (e) {
+    var fs = e.target.closest('select[data-filter]');
+    if (fs) {
+      F[fs.getAttribute('data-filter')] = fs.value;
+      PAGE = 0;
+      render();
+      return;
+    }
     var inp = e.target.closest('input[data-act="photo"]');
     if (!inp || !inp.files || !inp.files[0]) return;
     var f = inp.files[0];
