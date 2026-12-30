@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محرر السيناريو العربي — Egyptos Publishing</title>
+<meta name="description" content="محرر سيناريو عربي مجاني في المتصفح: عناصر السيناريو السبعة، ترقيم مشاهد تلقائي، مشاهد فرنسية، وإحصائية لكل شخصية. يصدّر PDF و Fountain و Final Draft ووورد.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="screenplay.css">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Egyptos Publishing">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="محرر السيناريو العربي — Egyptos Publishing">
+<meta property="og:description" content="اكتب سيناريو عربي على عناصره السبعة، بترقيم مشاهد تلقائي وإحصائية لكل شخصية، وصدّره PDF أو Final Draft.">
+<meta property="og:url" content="https://hany-elframawy.github.io/screenplay/">
+<meta property="og:image" content="https://hany-elframawy.github.io/share-home.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hany-elframawy.github.io/screenplay/">
+</head>
+<body class="sp-body">
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="mark" href="../index.html"><img class="mark-logo" src="../egyptos-mark.png" alt="" width="26" height="26"><span class="mark-imprint">Egyptos Publishing</span><span class="mark-author">محرر السيناريو</span></a>
+    <nav class="sp-nav">
+      <a href="../index.html">الموقع</a>
+      <a href="../market/index.html">سوق السيناريوهات</a>
+      <a href="../write/index.html">مساحة الكاتب</a>
+    </nav>
+  </div>
+</header>
+
+<div class="sp-app" id="app">
+
+  <section class="sp-intro" id="intro">
+    <div class="sp-intro-in">
+      <div>
+        <h1>اكتب سيناريو عربي على عناصره السبعة</h1>
+        <p>كل سطر له نوعه: عنوان مشهد، حركة، شخصية، توجيه، حوار، انتقال، لقطة. الإنتر بينقلك للنوع اللي بعده، والترقيم والإحصائية بيتحسبوا من النص نفسه. الأسماء بتتحفظ كشخصيات، ولكل واحدة عدد مشاهدها وحواراتها.</p>
+        <p class="sp-fine">شغّال على جهازك: المشروع بيتحفظ في المتصفح ده، ومفيش حساب ولا رفع للسيرفر. نزّل نسخة من المشروع لو هتفتحه على جهاز تاني.</p>
+      </div>
+      <button class="sp-x" id="intro-hide" type="button" aria-label="طيّ المقدمة">×</button>
+    </div>
+  </section>
+
+  <div class="sp-bar">
+    <div class="sp-bar-a">
+      <input id="proj-title" class="sp-title" type="text" placeholder="اسم العمل" aria-label="اسم العمل" autocomplete="off">
+      <div class="sp-kind" id="kind" role="group" aria-label="نوع العمل">
+        <button type="button" data-kind="film">فيلم</button>
+        <button type="button" data-kind="series">مسلسل</button>
+      </div>
+    </div>
+    <div class="sp-bar-b">
+      <span class="sp-save" id="save-state" aria-live="polite">محفوظ</span>
+      <button class="sp-btn" id="btn-side" type="button" aria-controls="side" aria-expanded="false">اللوحة</button>
+      <button class="sp-btn" id="btn-proof" type="button">تدقيق</button>
+      <button class="sp-btn" id="btn-projects" type="button">مشاريعي</button>
+      <button class="sp-btn sp-btn-main" id="btn-export" type="button">تصدير</button>
+    </div>
+  </div>
+
+  <div class="sp-tools" id="tools" role="toolbar" aria-label="نوع السطر">
+    <span class="sp-tools-l">السطر الحالي</span>
+    <div class="sp-tools-b" id="tools-btns"></div>
+    <button class="sp-btn sp-btn-ghost" id="btn-insert-scene" type="button" title="إدراج مشهد جديد بعد السطر الحالي">+ مشهد</button>
+    <button class="sp-btn sp-btn-ghost" id="btn-dir" type="button" title="اتجاه السطر الحالي">اتجاه السطر</button>
+  </div>
+
+  <div class="sp-bdbar" id="bdbar" aria-label="ملخص التفكيك"></div>
+
+  <div class="sp-grid">
+    <main class="sp-paper-wrap" id="paper-wrap">
+      <div class="sp-epbar" id="epbar" hidden></div>
+      <div class="sp-paper" id="paper" dir="rtl" aria-label="محرر السيناريو"></div>
+      <p class="sp-hint">إنتر سطر جديد · Tab يغيّر نوع السطر · Ctrl+S حفظ فوري · الحوار بعد اسم الشخصية</p>
+    </main>
+
+    <aside class="sp-side" id="side" aria-label="لوحة العمل">
+      <button class="sp-side-x" id="side-x" type="button">إغلاق اللوحة ×</button>
+      <div class="sp-tabs" role="tablist" id="tabs">
+        <button type="button" role="tab" data-tab="bd" aria-selected="true">التفكيك</button>
+        <button type="button" role="tab" data-tab="chars" aria-selected="false">الشخصيات</button>
+        <button type="button" role="tab" data-tab="scenes" aria-selected="false">المشاهد</button>
+        <button type="button" role="tab" data-tab="table" aria-selected="false">الجدول</button>
+      </div>
+      <div class="sp-panels" id="panels"></div>
+    </aside>
+  </div>
+</div>
+
+<footer class="sp-foot">
+  <div class="wrap">
+    <span>محرر السيناريو · Egyptos Publishing</span>
+    <span class="legal-links"><a href="../terms.html">الشروط</a> · <a href="../privacy.html">الخصوصية</a> · <a href="../index.html">الموقع الرئيسي</a></span>
+  </div>
+</footer>
+
+<div class="sp-sheet" id="sheet" hidden>
+  <div class="sp-sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sp-sheet-head">
+      <h2 id="sheet-title">تصدير</h2>
+      <button class="sp-x" id="sheet-x" type="button" aria-label="إغلاق">×</button>
+    </div>
+    <div class="sp-sheet-body" id="sheet-body"></div>
+  </div>
+</div>
+
+<div class="sp-toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript><div class="wrap"><p style="padding:24px 0">المحرر ده محتاج جافاسكربت في المتصفح.</p></div></noscript>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
+<script src="core.js"></script>
+<script src="docx.js"></script>
+<script src="panels.js"></script>
+<script src="table.js"></script>
+<script src="server.js"></script>
+<script src="proof.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
