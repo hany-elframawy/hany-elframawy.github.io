@@ -4,7 +4,9 @@
   var KEY = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
 
   function headers(extra) {
-    var h = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+    /* لو فيه حساب مسجّل دخول، الطلبات بتحمل توكنه — القفل في الداتابيز بيحتاجه. */
+    var tok = (window.SiteAuth && window.SiteAuth.token && window.SiteAuth.token()) || KEY;
+    var h = { apikey: KEY, Authorization: 'Bearer ' + tok };
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
   }
