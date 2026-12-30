@@ -192,6 +192,8 @@
 
   <section id="all-quotes">
     <div class="wrap">
+      <p class="q-policy">الاقتباسات هنا من أعمال لينا حق الاقتباس منها، وكل اقتباس مكتوب معاه اسم روايته واسم كاتبه.</p>
+
       <div class="q-filters" id="qFilters" role="group" aria-label="تصفية الاقتباسات حسب الرواية"></div>
 
       <div class="q-grid" id="qGrid">
@@ -229,8 +231,11 @@
   var pageUrl = 'https://hany-elframawy.github.io/quotes.html';
   var S = window.Shelf;
 
-  function shareText(q) {
-    return q.text + '\n\n— هاني الفرماوي، من «' + (q.source_label || '') + '»\n' + pageUrl;
+  /* السطر اللي بيتنسخ أو بيتشارك: الكاتب والرواية من بيانات الكتاب نفسها، مش من نص ثابت */
+  function credit(title, author) {
+    var t = title ? 'من «' + title + '»' : '';
+    if (author && t) return author + '، ' + t;
+    return author || t;
   }
 
   function copyText(text, btn) {
@@ -261,9 +266,14 @@
 
   function card(q) {
     var book = q.novel_slug || 'none';
-    return '<figure class="qcard" data-book="' + S.esc(book) + '" data-quote="' + S.esc(q.text) + '" data-src="' + S.esc(q.source_label || '') + '">' +
+    var title = q.source_label || q.novel_title || '';
+    var author = q.author || '';
+    return '<figure class="qcard" data-book="' + S.esc(book) + '" data-quote="' + S.esc(q.text) + '" data-src="' + S.esc(title) + '" data-author="' + S.esc(author) + '">' +
       '<blockquote dir="auto">' + S.esc(q.text) + '</blockquote>' +
-      '<figcaption>من «' + S.esc(q.source_label || '') + '»</figcaption>' +
+      '<figcaption class="qcap">' +
+        '<span class="q-novel">من «' + S.esc(title) + '»</span>' +
+        (author ? '<span class="q-author">' + S.esc(author) + '</span>' : '') +
+      '</figcaption>' +
       '<div class="qshare"><a data-share="wa" href="#">واتساب</a><a data-share="fb" href="#">فيسبوك</a><button type="button" data-share="copy">نسخ</button></div>' +
       '</figure>';
   }
@@ -272,7 +282,8 @@
     cards.forEach(function (card) {
       var quote = card.getAttribute('data-quote') || '';
       var src = card.getAttribute('data-src') || '';
-      var text = quote + '\n\n— هاني الفرماوي، من «' + src + '»\n' + pageUrl;
+      var who = card.getAttribute('data-author') || '';
+      var text = quote + '\n\n' + credit(src, who) + '\n' + pageUrl;
       var wa = card.querySelector('[data-share="wa"]');
       if (wa) { wa.href = 'https://wa.me/?text=' + encodeURIComponent(text); wa.target = '_blank'; wa.rel = 'noopener'; }
       var fb = card.querySelector('[data-share="fb"]');
@@ -326,12 +337,45 @@
     tag.textContent = JSON.stringify(obj);
   }
 
+  /* اسم المؤلف من سجل الكتاب نفسه (novels)، مش من سلسلة ثابتة في الصفحة */
+  async function loadAuthors(rows) {
+    var slugs = [];
+    rows.forEach(function (q) {
+      if (q.novel_slug && slugs.indexOf(q.novel_slug) < 0) slugs.push(q.novel_slug);
+    });
+    if (!slugs.length) return {};
+    try {
+      var books = await S.get('novels?select=slug,author&slug=in.(' + slugs.map(encodeURIComponent).join(',') + ')');
+      var out = {};
+      books.forEach(function (b) { if (b.author) out[b.slug] = b.author; });
+      return out;
+    } catch (err) {
+      return {};
+    }
+  }
+
+  /* أي اقتباس معلَّم hidden في قاعدة البيانات ما يظهرش، والصف نفسه بيفضل موجود */
+  async function hiddenIds() {
+    try {
+      var rows = await S.get('quotes?select=id&hidden=eq.true');
+      var out = {};
+      rows.forEach(function (r) { out[r.id] = true; });
+      return out;
+    } catch (err) {
+      return {};
+    }
+  }
+
   async function init() {
     var grid = document.getElementById('qGrid');
     var empty = document.getElementById('qEmpty');
     try {
-      var rows = await S.get('quotes_public?select=*&order=sort_order.asc,created_at.asc');
+      var hide = await hiddenIds();
+      var rows = (await S.get('quotes_public?select=*&order=sort_order.asc,created_at.asc'))
+        .filter(function (q) { return !hide[q.id]; });
       if (!rows.length) { if (empty) empty.hidden = false; return; }
+      var authors = await loadAuthors(rows);
+      rows.forEach(function (q) { q.author = authors[q.novel_slug] || ''; });
       grid.innerHTML = rows.map(card).join('');
       var cards = [].slice.call(grid.querySelectorAll('.qcard'));
       bindCards(cards);
@@ -345,7 +389,9 @@
           var item = {
             '@type': 'Quotation',
             text: q.text,
-            author: { '@id': 'https://hany-elframawy.github.io/#person' }
+            author: q.author
+              ? { '@type': 'Person', name: q.author }
+              : { '@id': 'https://hany-elframawy.github.io/#person' }
           };
           if (q.source_label) item.about = { '@type': 'Book', name: q.source_label };
           return { '@type': 'ListItem', position: i + 1, item: item };
