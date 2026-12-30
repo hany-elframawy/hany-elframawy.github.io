@@ -359,6 +359,9 @@
     var existing = await sb.from('listings').select('id,status').eq('work_id', workId).maybeSingle();
     var adm = await sb.rpc('is_admin');
     var isAdmin = !adm.error && adm.data === true;
+    var own = await sb.rpc('is_owner_account');
+    var isOwner = !own.error && own.data === true;
+    var live = isAdmin || isOwner;
     var payload = {
       title: w.title,
       logline: logline || null,
@@ -371,17 +374,17 @@
     if (existing.data) {
       var up = await sb.from('listings').update(payload).eq('id', existing.data.id).select('id').maybeSingle();
       if (up.error) { toast(msgFor(up.error), true); return; }
-      if (isAdmin) toast('اتحفظ. الإعلان في السوق.');
+      if (live) toast('اتحفظ. الإعلان في السوق.');
       else if (existing.data.status === 'approved' || existing.data.status === 'hidden') toast('اتحفظ. الإعلان رجع لمراجعة الموقع قبل ما يظهر تاني.');
       else toast('اتحفظ. الإعلان في انتظار اعتماد الموقع.');
     } else {
       payload.writer_id = S.profile.id;
       payload.work_id = workId;
-      payload.status = isAdmin ? 'approved' : 'pending';
-      if (isAdmin) payload.approved_at = new Date().toISOString();
+      payload.status = live ? 'approved' : 'pending';
+      if (live) payload.approved_at = new Date().toISOString();
       var ins = await sb.from('listings').insert(payload).select('id').maybeSingle();
       if (ins.error) { toast(msgFor(ins.error), true); return; }
-      toast(isAdmin ? 'انشر في السوق.' : 'وصل. الإعلان في انتظار اعتماد الموقع.');
+      toast(live ? 'انشر في السوق.' : 'وصل. الإعلان في انتظار اعتماد الموقع.');
     }
     location.hash = '#/';
     route();
@@ -2474,7 +2477,17 @@
     if (act === 'sell') { location.hash = '#/sell/' + id; return; }
     if (act === 'back-works') { location.hash = '#/'; return; }
     if (act === 'withdraw') {
-      if (!confirm('تشيل الإعلان من السوق؟ النص بيفضل محفوظ، وتقدر تنشره تاني.')) return;
+      if (btn.getAttribute('data-armed') !== '1') {
+        btn.setAttribute('data-armed', '1');
+        btn.textContent = 'متأكد؟ اضغط تاني';
+        setTimeout(function () {
+          if (btn.getAttribute('data-armed') === '1') {
+            btn.removeAttribute('data-armed');
+            btn.textContent = 'شيل الإعلان من السوق';
+          }
+        }, 6000);
+        return;
+      }
       var wd = await sb.rpc('writer_withdraw_listing', { p_id: id });
       if (wd.error) { toast(msgFor(wd.error), true); return; }
       toast('اتشال من السوق.');
