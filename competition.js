@@ -164,7 +164,8 @@
         work_path: wp,
         national_id: document.getElementById('comp-national').value.trim(),
         email: document.getElementById('comp-email').value.trim(),
-        phone: document.getElementById('comp-phone').value.trim()
+        phone: document.getElementById('comp-phone').value.trim(),
+        country: document.getElementById('comp-country').value
       };
       var r = await fetch(URL + '/rest/v1/competition_entries', {
         method: 'POST',
