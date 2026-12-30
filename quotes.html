@@ -268,14 +268,117 @@
     var book = q.novel_slug || 'none';
     var title = q.source_label || q.novel_title || '';
     var author = q.author || '';
-    return '<figure class="qcard" data-book="' + S.esc(book) + '" data-quote="' + S.esc(q.text) + '" data-src="' + S.esc(title) + '" data-author="' + S.esc(author) + '">' +
+    return '<figure class="qcard" data-id="' + S.esc(q.id) + '" data-book="' + S.esc(book) + '" data-quote="' + S.esc(q.text) + '" data-src="' + S.esc(title) + '" data-author="' + S.esc(author) + '">' +
       '<blockquote dir="auto">' + S.esc(q.text) + '</blockquote>' +
       '<figcaption class="qcap">' +
         '<span class="q-novel">من «' + S.esc(title) + '»</span>' +
         (author ? '<span class="q-author">' + S.esc(author) + '</span>' : '') +
       '</figcaption>' +
-      '<div class="qshare"><a data-share="wa" href="#">واتساب</a><a data-share="fb" href="#">فيسبوك</a><button type="button" data-share="copy">نسخ</button></div>' +
+      '<div class="qfoot">' +
+        '<div class="qvote">' +
+          '<button type="button" data-vote="1" aria-pressed="false">أعجبني<span class="qv-n">٠</span></button>' +
+          '<button type="button" data-vote="-1" aria-pressed="false">لم يعجبني<span class="qv-n">٠</span></button>' +
+        '</div>' +
+        '<div class="qshare"><a data-share="wa" href="#">واتساب</a><a data-share="fb" href="#">فيسبوك</a><button type="button" data-share="copy">نسخ</button></div>' +
+      '</div>' +
       '</figure>';
+  }
+
+  /* ---------- لايك وديسلايك ----------
+     صوت واحد لكل جهاز: المعرّف بيتولّد في المتصفح ويفضل محفوظ عنده،
+     والاختيار نفسه محفوظ كمان عشان الزرار يرجع مضغوط.
+     ده مش صوت لكل شخص: اللي يمسح بيانات المتصفح يقدر يصوّت تاني. */
+  var COUNTS = {};
+  var VOTER_KEY = 'egyptos.quoteVoter';
+  var VOTES_KEY = 'egyptos.quoteVotes';
+
+  function store(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key);
+      localStorage.setItem(key, value);
+    } catch (e) { /* تصفح خاص أو تخزين مقفول */ }
+    return value;
+  }
+
+  function newId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+    else for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    var h = [].map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+
+  function voterId() {
+    var v = store(VOTER_KEY);
+    if (!v || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v)) {
+      v = newId();
+      store(VOTER_KEY, v);
+    }
+    return v;
+  }
+
+  function myVotes() {
+    try { return JSON.parse(store(VOTES_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function setMyVote(id, vote) {
+    var m = myVotes();
+    if (vote) m[id] = vote; else delete m[id];
+    try { store(VOTES_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+
+  function paint(id) {
+    var card = document.querySelector('.qcard[data-id="' + id + '"]');
+    if (!card) return;
+    var c = COUNTS[id] || { likes: 0, dislikes: 0 };
+    var mine = myVotes()[id] || 0;
+    [].forEach.call(card.querySelectorAll('.qvote button'), function (b) {
+      var v = +b.getAttribute('data-vote');
+      var n = b.querySelector('.qv-n');
+      if (n) n.textContent = S.ar(v === 1 ? c.likes : c.dislikes);
+      b.setAttribute('aria-pressed', v === mine ? 'true' : 'false');
+    });
+  }
+
+  /* العدادات من غير أي معرّف جهاز. لو الجدول لسه ما اتعملش، بترجع null
+     وصف الأزرار بيتشال بدل ما يظهر وهو مش شغال. */
+  async function loadCounts() {
+    try {
+      var rows = await S.get('quote_votes_public?select=quote_id,likes,dislikes');
+      var out = {};
+      rows.forEach(function (r) { out[r.quote_id] = { likes: r.likes || 0, dislikes: r.dislikes || 0 }; });
+      return out;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function bindVotes(cards) {
+    cards.forEach(function (card) {
+      var id = card.getAttribute('data-id');
+      if (!id) return;
+      [].forEach.call(card.querySelectorAll('.qvote button'), function (b) {
+        b.addEventListener('click', function () {
+          if (b.disabled) return;
+          var want = +b.getAttribute('data-vote');
+          var next = (myVotes()[id] || 0) === want ? 0 : want;
+          b.disabled = true;
+          S.rpc('quote_vote', { p_quote: id, p_voter: voterId(), p_vote: next })
+            .then(function (res) {
+              var row = res && res[0];
+              if (row) COUNTS[id] = { likes: row.likes || 0, dislikes: row.dislikes || 0 };
+              setMyVote(id, next);
+              paint(id);
+            })
+            .catch(function () {})
+            .then(function () { b.disabled = false; });
+        });
+      });
+      paint(id);
+    });
   }
 
   function bindCards(cards) {
@@ -376,8 +479,15 @@
       if (!rows.length) { if (empty) empty.hidden = false; return; }
       var authors = await loadAuthors(rows);
       rows.forEach(function (q) { q.author = authors[q.novel_slug] || ''; });
+      var counts = await loadCounts();
       grid.innerHTML = rows.map(card).join('');
       var cards = [].slice.call(grid.querySelectorAll('.qcard'));
+      if (counts) {
+        COUNTS = counts;
+        bindVotes(cards);
+      } else {
+        [].forEach.call(grid.querySelectorAll('.qvote'), function (v) { v.parentNode.removeChild(v); });
+      }
       bindCards(cards);
       buildFilters(rows, cards);
       setJsonLd({
