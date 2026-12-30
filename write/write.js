@@ -32,6 +32,11 @@
   /* Six types, one card each when a work is created. The type is chosen by
      the writer and stored on the work; it is never read off the title, and it
      can be changed later without touching a letter of what was written. */
+  /* A work always has a name. If the writer leaves it empty we say so in
+     words, instead of inventing a title or showing a blank line. */
+  var NO_NAME = 'عمل بلا اسم';
+  function workName(v) { var t = (v == null ? '' : String(v)).trim(); return t || NO_NAME; }
+
   var KINDS = {
     novel:       { label: 'رواية', unit: 'الفصل الأول', face: 'naskh', size: 20, line: 2.0,
                    blurb: 'حكاية واحدة طويلة، فصول ورا بعض.', hint: '' },
@@ -331,7 +336,7 @@
         <aside class="ws-side">
           <div class="side-top">
             <a class="back" href="#/">→ كل الأعمال</a>
-            <input class="work-title" id="work-title" type="text" value="${w.title}" aria-label="عنوان العمل">
+            <div class="work-title" id="work-title">${workName(w.title)}</div>
             <div class="side-meta" id="work-meta">${num(S.chapters.length)} فصل${total ? ' · ' + num(total) + ' كلمة' : ''}</div>
           </div>
           <ul class="chap-list" id="chap-list"></ul>
@@ -341,6 +346,12 @@
           </div>
         </aside>
         <section class="ws-main">
+          <div class="work-name">
+            <label for="work-name">اسم العمل</label>
+            <input id="work-name" type="text" maxlength="160" value="${esc(w.title === NO_NAME ? '' : w.title)}"
+                   placeholder="اسم العمل" autocomplete="off">
+            <span class="hint">الاسم ده هو اللي يظهر في قائمة أعمالك، وفي اختيار العمل في الخدمات، وعلى ملف الوورد اللي بتصدّره.</span>
+          </div>
           <div class="toolbar" id="toolbar">
             <button type="button" class="ghost small only-mobile" data-act="toggle-chapters">الفصول</button>
             <div class="grp">
@@ -436,12 +447,31 @@
     document.body.appendChild(box);
   }
 
+  /* Type first, then the name: the work is not created until both are known,
+     so nothing is ever born called "new work". */
+  function askWorkName(kind) {
+    var k = KINDS[kind] || KINDS.novel;
+    var box = $('#kindpick');
+    if (!box) return;
+    box.querySelector('.kindpick-in').innerHTML =
+      '<h2>' + esc(k.label) + '</h2>' +
+      '<p class="hint">إيه اسم العمل؟ ده الاسم اللي هيظهر في قائمة أعمالك وفي اختيار العمل في الخدمات وعلى ملف الوورد. تقدر تغيّره بعدين من جوه العمل.</p>' +
+      '<div class="field"><label for="new-work-name">اسم العمل</label>' +
+      '<input id="new-work-name" type="text" maxlength="160" placeholder="مثال: يويافينيا" autocomplete="off"></div>' +
+      '<div class="kindpick-foot"><button type="button" class="ghost" data-act="close-kind">إلغاء</button>' +
+      '<button type="button" data-act="create-work" data-kind="' + esc(kind) + '">ابدأ الكتابة</button></div>';
+    var inp = $('#new-work-name');
+    if (inp) { inp.focus(); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); createWork(kind); } }); }
+  }
+
   async function createWork(kind) {
     var k = KINDS[kind] || KINDS.novel;
     if (S.creating) return;
+    var nameEl = $('#new-work-name');
+    var title = workName(nameEl ? nameEl.value : '');
     S.creating = true;
     var r = await sb.from('works').insert({
-      owner_id: S.session.user.id, title: 'عمل جديد', kind: kind,
+      owner_id: S.session.user.id, title: title, kind: kind,
       typeface: k.face, font_size: k.size, line_height: k.line
     }).select('id').maybeSingle();
     S.creating = false;
@@ -2280,7 +2310,8 @@
     if (act === 'logout') return signOut();
     if (act === 'new-work') { openKindPicker(); return; }
     if (act === 'close-kind') { var kp0 = $('#kindpick'); if (kp0) kp0.remove(); return; }
-    if (act === 'pick-kind') { await createWork(btn.getAttribute('data-kind')); return; }
+    if (act === 'pick-kind') { askWorkName(btn.getAttribute('data-kind')); return; }
+    if (act === 'create-work') { await createWork(btn.getAttribute('data-kind')); return; }
     if (act === 'open') { location.hash = '#/w/' + id; return; }
     if (act === 'del-work') {
       if (!confirm('تحذف «' + btn.getAttribute('data-title') + '» وكل فصوله؟ مفيش رجعة.')) return;
@@ -2435,12 +2466,15 @@
       titleTimer = setTimeout(saveTitle, 900);
       return;
     }
-    if (t.id === 'work-title') {
+    if (t.id === 'work-name') {
+      var mirror = $('#work-title');
+      if (mirror) mirror.textContent = workName(t.value);
       clearTimeout(workTitleTimer);
       workTitleTimer = setTimeout(async function () {
-        var v = t.value.trim() || 'عمل بلا عنوان';
+        var v = workName(t.value);
         S.work.title = v;
-        await sb.from('works').update({ title: v }).eq('id', S.work.id);
+        var wr = await sb.from('works').update({ title: v }).eq('id', S.work.id);
+        if (wr.error) toast('مش قادر أحفظ اسم العمل.', true);
       }, 900);
       return;
     }
