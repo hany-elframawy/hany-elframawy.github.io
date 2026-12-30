@@ -12,7 +12,7 @@
   var FIELDS = 'novel_id,slug,title,title_en,author,cover_url,source_url,isbn,publisher,pub_date,format,buy_url,blurb,is_author,origin,sort_order,review_count,avg_rating,forthcoming,forthcoming_note';
 
   async function loadNovels() {
-    novels = await S.get('novel_ratings?select=' + FIELDS + '&order=sort_order.asc,title.asc');
+    novels = await S.get('novel_ratings?select=' + FIELDS + '&order=has_cover.desc,sort_order.asc,title.asc');
   }
 
 
