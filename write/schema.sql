@@ -502,29 +502,8 @@ begin
   if not found then raise exception 'not_yours' using errcode = '42501'; end if;
 end; $$;
 
--- author: what they pay, never the payout or the margin
-create or replace function public.my_author_jobs()
-returns table (id uuid, request_id uuid, work_id uuid, word_count int, status text, currency text,
-               client_price_per_word int, client_total int, created_at timestamptz, completed_at timestamptz)
-language sql stable security definer set search_path = '' as $$
-  select j.id, j.request_id, j.work_id, j.word_count, j.status, j.currency,
-         j.client_price_per_word, j.client_total, j.created_at, j.completed_at
-    from public.proof_jobs j
-   where j.author_id = auth.uid()
-   order by j.created_at desc;
-$$;
-
--- proofreader: what they earn, never the client price or the margin
-create or replace function public.my_staff_jobs()
-returns table (id uuid, word_count int, status text, currency text,
-               payout_per_word int, payout_total int, created_at timestamptz, completed_at timestamptz)
-language sql stable security definer set search_path = '' as $$
-  select j.id, j.word_count, j.status, j.currency,
-         j.payout_per_word, j.payout_total, j.created_at, j.completed_at
-    from public.proof_jobs j
-   where j.assignee_id = auth.uid()
-   order by j.created_at desc;
-$$;
+-- my_author_jobs() and my_staff_jobs() are defined in section 9.6,
+-- which owns their current shape. Do not define them here.
 
 create or replace function public.my_staff_earnings()
 returns table (currency text, jobs_done int, words_done bigint,
@@ -624,8 +603,6 @@ end; $$;
 revoke all on function public.admin_create_job(uuid, uuid) from public, anon;
 revoke all on function public.admin_assign_job(uuid, uuid) from public, anon;
 revoke all on function public.staff_set_job_status(uuid, text) from public, anon;
-revoke all on function public.my_author_jobs() from public, anon;
-revoke all on function public.my_staff_jobs() from public, anon;
 revoke all on function public.my_staff_earnings() from public, anon;
 revoke all on function public.admin_jobs() from public, anon;
 revoke all on function public.admin_staff_summary() from public, anon;
@@ -636,8 +613,6 @@ revoke all on function public.admin_remove_staff(uuid) from public, anon;
 grant execute on function public.admin_create_job(uuid, uuid) to authenticated;
 grant execute on function public.admin_assign_job(uuid, uuid) to authenticated;
 grant execute on function public.staff_set_job_status(uuid, text) to authenticated;
-grant execute on function public.my_author_jobs() to authenticated;
-grant execute on function public.my_staff_jobs() to authenticated;
 grant execute on function public.my_staff_earnings() to authenticated;
 grant execute on function public.admin_jobs() to authenticated;
 grant execute on function public.admin_staff_summary() to authenticated;
@@ -869,6 +844,7 @@ create table if not exists public.job_ratings (
   proofreader_id uuid references auth.users(id) on delete set null,
   stars          int not null check (stars between 1 and 5),
   note           text check (note is null or char_length(note) <= 1000),
+  source         text not null default 'writer' check (source in ('writer','auto')),
   created_at     timestamptz not null default now()
 );
 alter table public.job_ratings enable row level security;
@@ -988,14 +964,18 @@ drop function if exists public.my_author_jobs();
 create or replace function public.my_author_jobs()
 returns table (id uuid, request_id uuid, work_id uuid, work_title text, word_count int, status text, currency text,
                client_price_per_word int, client_total int, due_at timestamptz, stars int,
+               rating_source text, proofreader_name text,
                created_at timestamptz, completed_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select j.id, j.request_id, j.work_id, coalesce(w.title, ''),
          j.word_count, j.status, j.currency, j.client_price_per_word, j.client_total,
-         j.due_at, (select r.stars from public.job_ratings r where r.job_id = j.id),
+         j.due_at, r.stars, r.source,
+         coalesce(p.display_name, ''),
          j.created_at, j.completed_at
     from public.proof_jobs j
     left join public.works w on w.id = j.work_id
+    left join public.job_ratings r on r.job_id = j.id
+    left join public.profiles p on p.id = j.assignee_id
    where j.author_id = auth.uid()
    order by j.created_at desc;
 $$;
@@ -1043,6 +1023,222 @@ grant execute on function public.staff_rating(uuid) to authenticated;
 grant execute on function public.admin_staff_ratings() to authenticated;
 grant execute on function public.admin_reports() to authenticated;
 grant execute on function public.admin_close_report(uuid) to authenticated;
+
+
+-- ============================================================
+-- 10. The ledger. Sending is acceptance: the amount becomes a
+--     debt the moment the writer sends. The proofreader's share
+--     accrues at delivery and becomes available when the job is
+--     rated, or ten days after delivery with an automatic rating.
+--     Every row names its request and its job. No bare numbers,
+--     and no money moves: this is a record, not a wallet.
+-- ============================================================
+
+create table if not exists public.ledger_entries (
+  id          bigserial primary key,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  job_id      uuid references public.proof_jobs(id) on delete set null,
+  request_id  uuid references public.proof_requests(id) on delete set null,
+  kind        text not null check (kind in ('debt','earning','payout')),
+  state       text not null default 'open'
+                check (state in ('open','pending','available','settled','void')),
+  amount      int not null check (amount >= 0),
+  currency    text not null default 'EGP',
+  note        text check (note is null or char_length(note) <= 300),
+  release_at  timestamptz,
+  settled_at  timestamptz,
+  created_at  timestamptz not null default now()
+);
+create unique index if not exists ledger_one_per_job_kind
+  on public.ledger_entries (job_id, kind) where job_id is not null and kind in ('debt','earning');
+create index if not exists ledger_user_idx on public.ledger_entries (user_id, created_at desc);
+alter table public.ledger_entries enable row level security;
+revoke all on public.ledger_entries from anon, authenticated;
+
+-- 10.1 the debt, written when the writer sends, linked when the job exists
+create or replace function public.proof_requests_ledger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(new.client_total, 0) > 0 then
+    insert into public.ledger_entries (user_id, request_id, kind, state, amount, currency, note)
+    values (new.owner_id, new.id, 'debt', 'open', new.client_total, new.currency,
+            'التدقيق: ' || new.word_count || ' كلمة');
+  end if;
+  return new;
+end; $$;
+
+drop trigger if exists proof_requests_ledger_t on public.proof_requests;
+create trigger proof_requests_ledger_t after insert on public.proof_requests
+  for each row execute function public.proof_requests_ledger();
+
+create or replace function public.proof_jobs_ledger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.request_id is not null then
+    update public.ledger_entries
+       set job_id = new.id
+     where request_id = new.request_id and kind = 'debt' and job_id is null;
+  end if;
+  if new.status = 'done' then
+    insert into public.ledger_entries (user_id, job_id, request_id, kind, state, amount, currency, release_at, note)
+    values (new.assignee_id, new.id, new.request_id, 'earning', 'pending',
+            new.payout_total, new.currency,
+            coalesce(new.completed_at, now()) + interval '10 days',
+            'التدقيق: ' || new.word_count || ' كلمة')
+    on conflict do nothing;
+  end if;
+  return new;
+end; $$;
+
+drop trigger if exists proof_jobs_ledger_ins on public.proof_jobs;
+create trigger proof_jobs_ledger_ins after insert on public.proof_jobs
+  for each row execute function public.proof_jobs_ledger();
+drop trigger if exists proof_jobs_ledger_upd on public.proof_jobs;
+create trigger proof_jobs_ledger_upd after update of status on public.proof_jobs
+  for each row execute function public.proof_jobs_ledger();
+
+-- 10.2 a rating releases the earning; the source of the rating is recorded
+alter table public.job_ratings add column if not exists source text not null default 'writer'
+  check (source in ('writer','auto'));
+
+create or replace function public.job_ratings_release()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.ledger_entries
+     set state = 'available'
+   where job_id = new.job_id and kind = 'earning' and state = 'pending';
+  return new;
+end; $$;
+
+drop trigger if exists job_ratings_release_t on public.job_ratings;
+create trigger job_ratings_release_t after insert on public.job_ratings
+  for each row execute function public.job_ratings_release();
+
+-- 10.3 the ten-day fallback, materialised on demand so no scheduler is needed.
+--     4 stars, marked automatic, never the floor and never a 5.
+create or replace function public.apply_due_auto_ratings()
+returns int language plpgsql security definer set search_path = '' as $$
+declare n int := 0;
+begin
+  if auth.uid() is null then raise exception 'not_signed_in' using errcode = '42501'; end if;
+  insert into public.job_ratings (job_id, author_id, proofreader_id, stars, note, source)
+  select j.id, j.author_id, j.assignee_id, 4, null, 'auto'
+    from public.proof_jobs j
+   where j.status = 'done'
+     and j.assignee_id is not null
+     and coalesce(j.completed_at, j.updated_at) < now() - interval '10 days'
+     and not exists (select 1 from public.job_ratings r where r.job_id = j.id)
+  on conflict (job_id) do nothing;
+  get diagnostics n = row_count;
+  return n;
+end; $$;
+
+-- 10.4 the two balances. A row is a fact about a job, never a free number.
+create or replace function public.my_balance()
+returns table (currency text, owed int, paid int, pending int, available int, received int)
+language sql stable security definer set search_path = '' as $$
+  select l.currency,
+         coalesce(sum(l.amount) filter (where l.kind = 'debt' and l.state = 'open'), 0)::int,
+         coalesce(sum(l.amount) filter (where l.kind = 'debt' and l.state = 'settled'), 0)::int,
+         coalesce(sum(l.amount) filter (where l.kind = 'earning' and l.state = 'pending'
+                                          and l.release_at > now()), 0)::int,
+         greatest(coalesce(sum(l.amount) filter (where l.kind = 'earning'
+                                          and (l.state = 'available'
+                                               or (l.state = 'pending' and l.release_at <= now()))), 0)
+                  - coalesce(sum(l.amount) filter (where l.kind = 'payout'), 0), 0)::int,
+         coalesce(sum(l.amount) filter (where l.kind = 'payout'), 0)::int
+    from public.ledger_entries l
+   where l.user_id = auth.uid()
+   group by l.currency;
+$$;
+
+create or replace function public.my_ledger(p_limit int default 100)
+returns table (id bigint, created_at timestamptz, kind text, state text, amount int, currency text,
+               job_id uuid, request_id uuid, work_title text, note text, release_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select l.id, l.created_at, l.kind, l.state, l.amount, l.currency, l.job_id, l.request_id,
+         coalesce(w.title, ''), l.note, l.release_at
+    from public.ledger_entries l
+    left join public.proof_jobs j on j.id = l.job_id
+    left join public.works w on w.id = j.work_id
+   where l.user_id = auth.uid()
+   order by l.created_at desc
+   limit greatest(1, least(coalesce(p_limit, 100), 500));
+$$;
+
+create or replace function public.admin_ledger()
+returns table (user_id uuid, display_name text, owed int, paid int, pending int, available int, received int, currency text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  return query
+    select l.user_id, coalesce(p.display_name, s.display_name, l.user_id::text),
+           coalesce(sum(l.amount) filter (where l.kind = 'debt' and l.state = 'open'), 0)::int,
+           coalesce(sum(l.amount) filter (where l.kind = 'debt' and l.state = 'settled'), 0)::int,
+           coalesce(sum(l.amount) filter (where l.kind = 'earning' and l.state = 'pending' and l.release_at > now()), 0)::int,
+           greatest(coalesce(sum(l.amount) filter (where l.kind = 'earning'
+                                            and (l.state = 'available' or (l.state = 'pending' and l.release_at <= now()))), 0)
+                    - coalesce(sum(l.amount) filter (where l.kind = 'payout'), 0), 0)::int,
+           coalesce(sum(l.amount) filter (where l.kind = 'payout'), 0)::int,
+           l.currency
+      from public.ledger_entries l
+      left join public.profiles p on p.id = l.user_id
+      left join public.staff s on s.user_id = l.user_id
+     group by l.user_id, p.display_name, s.display_name, l.currency
+     order by 3 desc, 6 desc;
+end; $$;
+
+-- 10.5 the house records what it settled outside the site, and can void a charge
+create or replace function public.admin_record_payout(p_user uuid, p_amount int, p_note text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_left int;
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  if p_amount is null or p_amount <= 0 then raise exception 'bad_amount'; end if;
+  select coalesce(sum(amount) filter (where kind = 'earning'
+                     and (state = 'available' or (state = 'pending' and release_at <= now()))), 0)::int
+         - coalesce(sum(amount) filter (where kind = 'payout'), 0)::int
+    into v_left
+    from public.ledger_entries where user_id = p_user;
+  if p_amount > v_left then raise exception 'more_than_available'; end if;
+  insert into public.ledger_entries (user_id, kind, state, amount, note, settled_at)
+  values (p_user, 'payout', 'settled', p_amount, p_note, now());
+end; $$;
+
+create or replace function public.admin_void_charge(p_entry bigint, p_note text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  update public.ledger_entries
+     set state = 'void', note = coalesce(p_note, note)
+   where id = p_entry and kind = 'debt' and state = 'open';
+  if not found then raise exception 'not_voidable'; end if;
+end; $$;
+
+create or replace function public.admin_settle_debt(p_entry bigint)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  update public.ledger_entries set state = 'settled', settled_at = now()
+   where id = p_entry and kind = 'debt' and state = 'open';
+  if not found then raise exception 'not_settleable'; end if;
+end; $$;
+
+revoke all on function public.apply_due_auto_ratings() from public, anon;
+revoke all on function public.my_balance() from public, anon;
+revoke all on function public.my_ledger(int) from public, anon;
+revoke all on function public.admin_ledger() from public, anon;
+revoke all on function public.admin_record_payout(uuid, int, text) from public, anon;
+revoke all on function public.admin_void_charge(bigint, text) from public, anon;
+revoke all on function public.admin_settle_debt(bigint) from public, anon;
+
+grant execute on function public.apply_due_auto_ratings() to authenticated;
+grant execute on function public.my_balance() to authenticated;
+grant execute on function public.my_ledger(int) to authenticated;
+grant execute on function public.admin_ledger() to authenticated;
+grant execute on function public.admin_record_payout(uuid, int, text) to authenticated;
+grant execute on function public.admin_void_charge(bigint, text) to authenticated;
+grant execute on function public.admin_settle_debt(bigint) to authenticated;
 
 
 commit;
