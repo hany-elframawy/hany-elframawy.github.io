@@ -5,8 +5,8 @@
   /* الجلسة بتتخزن مع refresh_token، وبتتجدد لوحدها قبل أي طلب.
      قبل كده كانت بتخزن access_token بس، وبعد ساعة كل طلب إداري كان بيرجع «not admin». */
   var auth = (function () {
-    try { var v = JSON.parse(sessionStorage.getItem('shelf_jwt') || 'null'); if (v && v.access_token) return v; } catch (e) {}
-    var t = sessionStorage.getItem('shelf_jwt') || '';
+    try { var v = JSON.parse(localStorage.getItem('shelf_jwt') || 'null'); if (v && v.access_token) return v; } catch (e) {}
+    var t = localStorage.getItem('shelf_jwt') || '';
     return t ? { access_token: t, refresh_token: '', expires_at: 0 } : null;
   })();
   var session = auth ? auth.access_token : '';
@@ -25,7 +25,7 @@
   function saveAuth(a) {
     auth = a;
     session = a ? a.access_token : '';
-    if (a) sessionStorage.setItem('shelf_jwt', JSON.stringify(a)); else sessionStorage.removeItem('shelf_jwt');
+    if (a) localStorage.setItem('shelf_jwt', JSON.stringify(a)); else localStorage.removeItem('shelf_jwt');
   }
 
   async function ensureToken() {
@@ -95,8 +95,7 @@
       open();
       msg('ok', 'تم الدخول.');
     } catch (e) {
-      session = '';
-      sessionStorage.removeItem('shelf_jwt');
+      saveAuth(null);
       msg('err', e.message || 'البيانات غير صحيحة.');
     }
   });
@@ -111,8 +110,7 @@
   }
 
   el('adm-forget').addEventListener('click', function () {
-    session = '';
-    sessionStorage.removeItem('shelf_jwt');
+    saveAuth(null);
     el('panel').hidden = true;
     el('gate').hidden = false;
     el('adm-forget').hidden = true;
