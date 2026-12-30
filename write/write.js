@@ -75,6 +75,25 @@
   }
   function $(s, r) { return (r || document).querySelector(s); }
   function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  /* A service is priced by its own unit. Showing a per-work price as a
+     per-100-words rate multiplies a cover by the length of the manuscript. */
+  var SVC_UNIT = { proofreading: 'word', editorial: '1000_words',
+                   analysis: 'work', cover_design: 'work', cover_revision: 'work' };
+  function rateLine(service, perUnit) {
+    var u = SVC_UNIT[service] || 'word';
+    if (u === 'work') return egp(perUnit) + ' للعمل';
+    if (u === '1000_words') return egp(perUnit) + ' لكل 1000 كلمة';
+    return egp(perUnit) + ' للكلمة';
+  }
+  function amountLine(service, perUnit, words) {
+    var u = SVC_UNIT[service] || 'word';
+    if (u === 'work') return rateLine(service, perUnit);
+    if (u === '1000_words') {
+      var units = Math.max(1, Math.ceil((words || 0) / 1000));
+      return num(units) + ' × ' + rateLine(service, perUnit);
+    }
+    return num(words) + ' كلمة × ' + rateLine(service, perUnit);
+  }
   function num(n) {
     try { return new Intl.NumberFormat('ar-EG').format(n || 0); } catch (e) { return String(n || 0); }
   }
@@ -820,7 +839,7 @@
     if (!q) return '<span class="price-note">بحسب السعر…</span>';
     if (!q.word_count) return '<span class="price-note">اختار فصل واحد على الأقل.</span>';
     return h`<b>الإجمالي: ${egp(q.client_gross)}</b>
-      <span>${num(q.word_count)} كلمة × ${egp(q.client_price_per_word * 100)} لكل 100 كلمة = ${egp(q.client_total)} + ضريبة ${egp(q.client_vat)}.</span>
+      <span>${raw(amountLine(q.service, q.client_price_per_word, q.word_count))} = ${egp(q.client_total)} + ضريبة ${egp(q.client_vat)}.</span>
       <span class="price-note">ده المبلغ اللي هيتحسب عليك لما الشغل يخلص، وهو نفسه اللي هيتسجل في حسابك. مفيش دفع على الموقع — الدار بتتفق معاك على طريقة السداد.</span>`;
   }
 
@@ -850,7 +869,7 @@
       return h`<section class="panel proof">
         <h2>التدقيق</h2>
         <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_gross || job.client_total)}</b>
-          <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة${raw(job.client_vat ? ' + ضريبة ' + egp(job.client_vat) : '')}.</span>
+          <span>${raw(amountLine(job.service, job.client_price_per_word, job.word_count))}${raw(job.client_vat ? ' + ضريبة ' + egp(job.client_vat) : '')}.</span>
           <span class="price-note">${job.status === 'new' ? 'الطلب عند الدار، مستني مدقق ياخده.'
             : job.status === 'assigned' ? 'الشغل اتسند لمدقق.' : 'مدقق شغال على النص دلوقتي.'}${raw(job.due_at ? ' المفروض يخلص قبل ' + when(job.due_at) + '.' : '')}</span>
         </div>
@@ -863,7 +882,7 @@
       return h`<section class="panel proof">
         <h2>التدقيق خلص</h2>
         <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_gross || job.client_total)}</b>
-          <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة${raw(job.client_vat ? ' + ضريبة ' + egp(job.client_vat) : '')}.</span>
+          <span>${raw(amountLine(job.service, job.client_price_per_word, job.word_count))}${raw(job.client_vat ? ' + ضريبة ' + egp(job.client_vat) : '')}.</span>
           <span class="price-note">خلص في ${when(job.completed_at || job.created_at)}.</span></div>
         <div class="actions" style="margin:0 0 12px">
           <button type="button" class="ghost small" data-act="get-delivery" data-id="${job.id}">نزّل النسخة المدققة</button>
@@ -1104,7 +1123,11 @@
 
   function priceLine(q) {
     if (!q) return '';
-    if (!q.client_gross) return '<b>مجاني</b>';
+    if (!q.client_gross) {
+      if ((SVC_UNIT[q.service] || '') === 'work' && q.service === 'analysis') return '<b>مجاني</b>';
+      if (!q.word_count) return '<b>العمل لسه فاضي</b><span class="price-note">اكتب فصل فيه كلام الأول، وبعدها السعر يظهر.</span>';
+      return '<b>مجاني</b>';
+    }
     return '<b>الإجمالي: ' + egp(q.client_gross) + '</b>' +
       '<span class="price-note">صافي ' + egp(q.client_net) + ' + ضريبة ' + egp(q.client_vat) + '</span>';
   }
@@ -1561,7 +1584,7 @@
         return '<tr><td>' + esc(SVC_LABEL[j.service] || j.service || '') + '</td>' +
           '<td>' + esc(j.work_title || 'عمل') + '</td>' +
           '<td class="num">' + num(j.word_count) + '</td>' +
-          '<td class="num">' + egp(j.payout_total) + '<br><span style="color:var(--muted);font-size:.75rem">' + egp(j.payout_per_word * 100) + ' لكل 100 كلمة</span></td>' +
+          '<td class="num">' + egp(j.payout_total) + '<br><span style="color:var(--muted);font-size:.75rem">' + rateLine(j.service, j.payout_per_word) + '</span></td>' +
           '<td class="num">' + num(j.due_days) + ' يوم</td>' +
           '<td><button type="button" class="ghost small" data-act="accept-job" data-id="' + esc(j.job_id) + '">خد الشغل</button></td></tr>';
       }).join(''))}</tbody></table>` : '<p class="hint">مفيش شغل في الطابور دلوقتي.</p>';
