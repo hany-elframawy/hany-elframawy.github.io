@@ -208,6 +208,15 @@
   </section>
 
 
+
+  <section id="timeline">
+    <div class="wrap">
+      <h2>الجدول الزمني</h2>
+      <div id="comp-timeline" class="comp-stages"></div>
+      <p class="hint" id="comp-dates">المواعيد الدقيقة تُعلن هنا: <strong>بانتظار قرار الإدارة</strong>.</p>
+    </div>
+  </section>
+
   <section id="stages">
     <div class="wrap">
       <h2>مراحل المسابقة</h2>
@@ -223,6 +232,26 @@
       <p class="hint">قيم الجوائز معلنة ومؤكدة. تُدفع كاملة للفائز، دون خصم رسوم.</p>
       <p class="comp-weight" id="comp-weight"></p>
 
+    </div>
+  </section>
+
+
+  <section id="scoring">
+    <div class="wrap">
+      <h2>التقييم</h2>
+      <div class="comp-crit">
+        <div>
+          <h3>عناصر تقييم القراء</h3>
+          <p class="hint">كل عنصر من ١ إلى ١٠، ودرجة القارئ النهائية للعمل تجمعها.</p>
+          <ol id="comp-crit-reader"></ol>
+        </div>
+        <div>
+          <h3>معايير لجنة التحكيم</h3>
+          <p class="hint">كل معيار من ١ إلى ١٠.</p>
+          <ol id="comp-crit-judge"></ol>
+          <p class="hint" id="comp-report-rule">ولا تُحتسب درجة الحكم دون تقرير مكتوب عن العمل.</p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -248,6 +277,7 @@
       <form id="comp-form" class="comp-form" hidden>
         <label>اسم العمل<input type="text" id="comp-title" required></label>
         <label>اسمك كما تريد ظهوره<input type="text" id="comp-author" required></label>
+        <label>الفئة<select id="comp-category"></select></label>
         <label>نبذة عن العمل<textarea id="comp-synopsis" rows="4"></textarea></label>
         <button class="btn" type="submit" disabled>أرسل العمل</button>
       </form>
