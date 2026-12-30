@@ -80,7 +80,15 @@
   }
 
   var HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-  var W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  var W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"' +
+    ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+
+  /* The export stamp: a quiet footer line, applied only when a file is built.
+     It never touches the writer's text. The Latin name and the Arabic page
+     label sit in separate runs, each with its own direction, inside a
+     right-to-left table so the two ends cannot swap or break. */
+  var STAMP_NAME = 'Egyptos Publishing';
+  var STAMP_LABEL = 'صفحة ';
 
   /* Faces: every one of these is an OFL Google font, so it can be used
      and redistributed freely. A font we cannot license is not offered. */
@@ -197,6 +205,7 @@
     '<Default Extension="xml" ContentType="application/xml"/>' +
     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
     '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
     '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
     '</Types>';
 
@@ -209,7 +218,37 @@
   var DOC_RELS = HEAD +
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' +
     '</Relationships>';
+
+  /* Footer: the stamp, small and quiet, in the document's own colour.
+     The paragraph is right-to-left so the Arabic page label keeps its
+     direction; the Latin name sits at the far end of the same line, and the
+     page number is a real PAGE field so it follows the printed pages.
+     This exists only in the exported file: it is never part of the text. */
+  function stampXml() {
+    var sz = 16;
+    var face = xesc(CFG.cs);
+    var latin = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="' + face + '"/>' +
+      '<w:color w:val="auto"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr>';
+    var arabic = '<w:rPr><w:rtl/><w:rFonts w:ascii="' + face + '" w:hAnsi="' + face + '" w:cs="' + face + '"/>' +
+      '<w:color w:val="auto"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr>';
+    var field =
+      '<w:r>' + arabic + '<w:fldChar w:fldCharType="begin"/></w:r>' +
+      '<w:r>' + arabic + '<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
+      '<w:r>' + arabic + '<w:fldChar w:fldCharType="separate"/></w:r>' +
+      '<w:r>' + arabic + '<w:t>1</w:t></w:r>' +
+      '<w:r>' + arabic + '<w:fldChar w:fldCharType="end"/></w:r>';
+    return HEAD +
+      '<w:ftr ' + W + '>' +
+      '<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="9070"/></w:tabs><w:bidi/>' +
+      '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>' +
+      '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field +
+      '<w:r>' + latin + '<w:tab/></w:r>' +
+      '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(STAMP_NAME) + '</w:t></w:r>' +
+      '</w:p>' +
+      '</w:ftr>';
+  }
 
   function stylesXml() {
     return HEAD +
@@ -263,7 +302,7 @@
     });
 
     var doc = HEAD + '<w:document ' + W + '><w:body>' + parts +
-      '<w:sectPr><w:bidi/><w:pgSz w:w="11906" w:h="16838"/>' +
+      '<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:bidi/><w:pgSz w:w="11906" w:h="16838"/>' +
       '<w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>' +
       '</w:sectPr></w:body></w:document>';
 
@@ -273,6 +312,7 @@
       { name: 'docProps/core.xml', data: ENC.encode(coreXml(title, author)) },
       { name: 'word/_rels/document.xml.rels', data: ENC.encode(DOC_RELS) },
       { name: 'word/styles.xml', data: ENC.encode(stylesXml()) },
+      { name: 'word/footer1.xml', data: ENC.encode(stampXml()) },
       { name: 'word/document.xml', data: ENC.encode(doc) }
     ]);
   }
