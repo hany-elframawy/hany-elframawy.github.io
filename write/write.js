@@ -20,7 +20,9 @@
     works: [], work: null, chapters: [], ch: null, chBody: '',
     dirty: false, saving: false, conflict: null, recovery: null,
     offline: !navigator.onLine, pendingWork: false, lastSavedAt: null,
-    proof: null, proofreader: false, staffAdmin: false, staff: null
+    proof: null, proofreader: false, staffAdmin: false, staff: null,
+    sel: null, quote: null, job: null, jobText: [], jobCh: null, jobDirty: false,
+    pool: null, myJobs: null, myRating: null, reports: null, ratings: null
   };
   var saveTimer = null, mirrorTimer = null, retryTimer = null;
 
@@ -153,6 +155,7 @@
     if (parts[0] === 'w' && parts[1]) return renderEditor(parts[1]);
     if (parts[0] === 'profile') return renderNoProfile();
     if (parts[0] === 'staff') return renderStaff();
+    if (parts[0] === 'job' && parts[1]) return renderJob(parts[1]);
     if (parts[0] === 'stats') return renderStats();
     if (parts[0] === 'contact') return renderContact();
     return renderWorks();
@@ -737,29 +740,83 @@
     if (box) box.innerHTML = proofHtml();
   }
 
+  function selIds() {
+    if (!S.sel) S.sel = S.chapters.map(function (c) { return c.id; });
+    return S.sel;
+  }
+
+  function selectedWords() {
+    var sel = selIds();
+    return S.chapters.reduce(function (a, c) {
+      return a + (sel.indexOf(c.id) >= 0 ? (c.word_count || 0) : 0);
+    }, 0);
+  }
+
+  function quoteInner() {
+    var q = S.quote;
+    if (!q) return '<span class="price-note">بحسب السعر…</span>';
+    if (!q.word_count) return '<span class="price-note">اختار فصل واحد على الأقل.</span>';
+    return h`<b>المبلغ المستحق: ${egp(q.client_total)}</b>
+      <span>${num(q.word_count)} كلمة × ${egp(q.client_price_per_word * 100)} لكل 100 كلمة.</span>
+      <span class="price-note">ده المبلغ اللي هيتحسب عليك لما الشغل يخلص. مفيش دفع على الموقع — الدار بتتفق معاك على طريقة السداد.</span>`;
+  }
+
   function proofHtml() {
     var c = S.proof && S.proof.contact;
     var name = (c && c.full_name) || (S.profile && S.profile.display_name) || '';
     var reach = (c && (c.email || c.phone)) || '';
-    var last = S.proof && S.proof.last;
     var job = S.proof && S.proof.job;
-    var priceLine = job ? h`<div class="price-line">
-        <b>السعر: ${egp(job.client_total)}</b>
-        <span>${num(job.client_price_per_word)} قرش للكلمة × ${num(job.word_count)} كلمة.${job.status === 'done' ? ' الشغل خلص.' : ' الشغل لسه ماشي.'}</span>
-        <span class="price-note">ده اللي بتدفعه إنت. مفيش دفع على الموقع — الدار بتتفق معاك على طريقة السداد.</span>
-      </div>` : '';
-    return h`<section class="panel proof">
-      <div class="soon-line"><span class="soon-badge">قريبًا</span>
-        <span>التدقيق مش مفتوح للطلبات لسه. الطلب بيتسجل، والدار بترد بعرض سعر لما الخدمة تفتح.</span></div>
-      <h2>اطلب عرض سعر للتدقيق</h2>
-      ${priceLine}
-      <p class="hint">الطلب بياخد <b>عدد الكلمات</b> ووسيلة تواصل معاك، وبس. <b>مفيش حرف واحد من مخطوطتك بيخرج من المساحة</b> عشان عرض سعر — المخطوطة تفضل هنا، ولو الخدمة اتفقتوا عليها بعدين إنت اللي هتقرر إزاي تبعتها. وعدد الكلمات هو اللي بيتحدد على أساسه السعر، عشان كده هو اللي بيتبعت. السعر نفسه لسه ما اتحددش، ومفيش دفع على الموقع.</p>
-      <div class="proof-facts">
-        <div><b>${num(totalWords())}</b><span>كلمة في العمل</span></div>
-        <div><b>${num(S.chapters.length)}</b><span>فصل</span></div>
-        <div><b>${num(0)}</b><span>حرف من نصك بيتبعت</span></div>
+    var last = S.proof && S.proof.last;
+    var sel = selIds();
+
+    var pick = h`<div class="pick">
+      <div class="pick-head">
+        <b>اختار اللي يتدقق</b>
+        <button type="button" class="ghost small" data-act="proof-all">${sel.length === S.chapters.length ? 'شيل الكل' : 'الكل'}</button>
       </div>
-      ${raw(last ? '<p class="proof-state">آخر طلب على العمل ده: ' + num(last.word_count) + ' كلمة، ' + when(last.created_at) + ' — ' + (last.status === 'new' ? 'مستني رد الدار' : last.status === 'answered' ? 'اترد عليه' : 'مقفول') + '.</p>' : '')}
+      <ul class="pick-list">${raw(S.chapters.map(function (c, i) {
+        var on = sel.indexOf(c.id) >= 0;
+        return '<li><label><input type="checkbox" data-act="pick-proof-chapter" data-id="' + esc(c.id) + '"' +
+          (on ? ' checked' : '') + '> <span>' + esc(c.title || ('فصل ' + (i + 1))) + '</span>' +
+          '<em>' + num(c.word_count || 0) + ' كلمة</em></label></li>';
+      }).join(''))}</ul>
+      <div class="quote" id="quote-box">${raw(quoteInner())}</div>
+    </div>`;
+
+    if (job && job.status !== 'done') {
+      return h`<section class="panel proof">
+        <h2>التدقيق</h2>
+        <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_total)}</b>
+          <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة.</span>
+          <span class="price-note">${job.status === 'new' ? 'الطلب عند الدار، مستني مدقق ياخده.'
+            : job.status === 'assigned' ? 'الشغل اتسند لمدقق.' : 'مدقق شغال على النص دلوقتي.'}${raw(job.due_at ? ' المفروض يخلص قبل ' + when(job.due_at) + '.' : '')}</span>
+        </div>
+        <p class="hint">النص اللي اختارته وقت الطلب محفوظ عند الدار عند المدقق. مش بيتحرك من عندك لحد ما تسلّمه.</p>
+      </section>`;
+    }
+
+    if (job && job.status === 'done') {
+      var stars = job.stars || 0;
+      return h`<section class="panel proof">
+        <h2>التدقيق خلص</h2>
+        <div class="price-line"><b>المبلغ المستحق: ${egp(job.client_total)}</b>
+          <span>${num(job.word_count)} كلمة × ${egp(job.client_price_per_word * 100)} لكل 100 كلمة.</span>
+          <span class="price-note">خلص في ${when(job.completed_at || job.created_at)}.</span></div>
+        <div class="rate">
+          ${raw(stars ? '<p class="hint">تقييمك: ' + '★'.repeat(stars) + '☆'.repeat(5 - stars) + '</p>' : h`<p class="hint">قيّم الشغل — التقييم بيروح لسجل المدقق.</p>
+          <div class="stars">${raw([1,2,3,4,5].map(function (n) {
+            return '<button type="button" class="star" data-act="rate-job" data-id="' + esc(job.id) + '" data-stars="' + n + '" title="' + n + ' من 5">' + n + ' ★</button>';
+          }).join(''))}</div>
+          <div class="field"><label for="rate-note">ملاحظاتك على الشغل (اختياري)</label>
+            <textarea id="rate-note" rows="2" style="width:100%;padding:10px 13px;font-size:.96rem"></textarea></div>`)}
+        </div>
+      </section>`;
+    }
+
+    return h`<section class="panel proof">
+      <h2>اطلب تدقيق</h2>
+      <p class="hint">اختار فصل واحد أو كام فصل أو العمل كله. عدد الكلمات بيتحسب من نصك نفسه على السيرفر، والسعر بيتحدد على أساسه قبل ما تبعت — من غير أي رقم مخفي في الآخر.</p>
+      ${pick}
       <form data-form="proof">
         <div class="grid">
           <div class="field"><label for="p-name">اسمك</label>
@@ -769,9 +826,18 @@
         </div>
         <div class="field" style="margin-top:14px"><label for="p-note">حاجة تحب تقولها (اختياري)</label>
           <textarea id="p-note" name="note" rows="2" style="width:100%;padding:10px 13px;font-size:.96rem"></textarea></div>
-        <div class="actions"><button type="submit">اطلب عرض سعر للتدقيق</button></div>
+        <div class="actions"><button type="submit">ابعت الطلب</button></div>
       </form>
+      ${raw(last ? '<p class="proof-state">آخر طلب على العمل ده: ' + num(last.word_count) + ' كلمة، ' + when(last.created_at) + ' — ' + (last.status === 'new' ? 'مستني رد الدار' : last.status === 'answered' ? 'اترد عليه' : 'مقفول') + '.</p>' : '')}
     </section>`;
+  }
+
+  async function quoteFor() {
+    var box = $('#quote-box');
+    if (!box || !S.work) return;
+    var r = await sb.rpc('quote_proof', { p_work: S.work.id, p_chapters: selIds() });
+    S.quote = (r.data && r.data[0]) || null;
+    box.innerHTML = quoteInner();
   }
 
   async function askProof(form) {
@@ -780,18 +846,15 @@
     function v(k) { var x = (fd.get(k) || '').toString().trim(); return x || null; }
     var reach = v('contact');
     if (!reach) { toast('سيب إيميل أو تليفون عشان نقدر نرد.', true); return; }
-    var r = await sb.from('proof_requests').insert({
-      owner_id: S.session.user.id,
-      work_id: S.work.id,
-      kind: S.work.kind || 'novel',
-      word_count: totalWords(),
-      chapter_count: S.chapters.length,
-      contact_name: v('contact_name'),
-      contact: reach,
-      note: v('note')
+    if (!selIds().length) { toast('اختار فصل واحد على الأقل.', true); return; }
+    var r = await sb.rpc('request_proof', {
+      p_work: S.work.id, p_chapters: selIds(),
+      p_contact_name: v('contact_name'), p_contact: reach, p_note: v('note')
     });
     if (r.error) { toast(msgFor(r.error), true); return; }
-    toast('الطلب وصل. هنرد عليك بعرض سعر.');
+    var row = (r.data && r.data[0]) || null;
+    toast('الطلب وصل. المبلغ المستحق ' + (row ? egp(row.client_total) : '') + '.');
+    S.quote = null;
     await loadProof();
   }
 
@@ -819,6 +882,19 @@
     }).then(function () {}, function () {});
   }
 
+  /* The house mark sits in the exported footer. It is the site's own file,
+     fetched once and handed to the builder; if it cannot be fetched the
+     footer simply carries the sentence without it. */
+  var markCache;
+  async function stampMark() {
+    if (markCache !== undefined) return markCache;
+    try {
+      var r = await fetch('../egyptos-mark.png', { cache: 'force-cache' });
+      markCache = r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+    } catch (e) { markCache = null; }
+    return markCache;
+  }
+
   async function exportWork() {
     await flushSave(true);
     var r = await sb.from('chapters').select('title,body,position')
@@ -827,7 +903,9 @@
     var chs = (r.data || []).map(function (c) { return { title: c.title, body: c.body || '' }; });
     if (!chs.length) { toast('مفيش فصل يتصدّر.', true); return; }
     var words = chs.reduce(function (a, c) { return a + counts(c.body).words; }, 0);
+    var mark = await stampMark();
     var bytes = window.EGW_DOCX.build({
+      mark: mark || undefined,
       title: S.work.title, subtitle: S.work.subtitle,
       author: (S.profile && S.profile.display_name) || '',
       kind: S.work.kind || 'novel', face: S.work.typeface,
@@ -843,7 +921,9 @@
     await flushSave(true);
     var ed = $('#editor');
     if (!S.ch || !ed) return;
+    var mark = await stampMark();
     var bytes = window.EGW_DOCX.build({
+      mark: mark || undefined,
       title: S.ch.title,
       author: (S.profile && S.profile.display_name) || '',
       titlePage: false,
@@ -999,9 +1079,37 @@
     }
     var er = await sb.rpc('my_staff_earnings');
     var jr = await sb.rpc('my_staff_jobs');
-    if (jr.error) { toast(msgFor(jr.error), true); }
-    var jobs = jr.data || [];
+    var pr = await sb.rpc('staff_pool');
+    var rt = await sb.rpc('staff_rating');
+    var jobs = jr.data || [], pool = pr.data || [];
+    var rate = (rt.data && rt.data[0]) || null;
+    S.myJobs = jobs; S.pool = pool; S.myRating = rate;
     var e = (er.data && er.data[0]) || { jobs_done: 0, words_done: 0, earned: 0, pending: 0, jobs_open: 0 };
+
+    var poolHtml = pool.length ? h`<table class="stats-table">
+      <thead><tr><th>العمل</th><th>فصول</th><th>كلمات</th><th>مستحقك</th><th>المدة</th><th></th></tr></thead>
+      <tbody>${raw(pool.map(function (j) {
+        return '<tr><td>' + esc(j.work_title || 'عمل') + '</td>' +
+          '<td class="num">' + num(j.chapter_count) + '</td>' +
+          '<td class="num">' + num(j.word_count) + '</td>' +
+          '<td class="num">' + egp(j.payout_total) + '<br><span style="color:var(--muted);font-size:.75rem">' + egp(j.payout_per_word * 100) + ' لكل 100 كلمة</span></td>' +
+          '<td class="num">' + num(j.due_days) + ' يوم</td>' +
+          '<td><button type="button" class="ghost small" data-act="accept-job" data-id="' + esc(j.job_id) + '">خد الشغل</button></td></tr>';
+      }).join(''))}</tbody></table>` : '<p class="hint">مفيش شغل في الطابور دلوقتي.</p>';
+
+    var jobsHtml = jobs.length ? h`<table class="stats-table">
+      <thead><tr><th>العمل</th><th>كلمات</th><th>مستحقك</th><th>الحالة</th><th>آخر ميعاد</th><th></th></tr></thead>
+      <tbody>${raw(jobs.map(function (j) {
+        var open = j.status === 'assigned' || j.status === 'in_progress';
+        var late = j.due_at && open && (new Date(j.due_at) < new Date());
+        return '<tr><td>' + esc(j.work_title || 'عمل') + '</td>' +
+          '<td class="num">' + num(j.word_count) + '</td>' +
+          '<td class="num">' + egp(j.payout_total) + '</td>' +
+          '<td>' + statusLabel(j.status) + '</td>' +
+          '<td class="num"' + (late ? ' style="color:#a33"' : '') + '>' + (j.due_at ? when(j.due_at) : '—') + '</td>' +
+          '<td>' + (open ? '<button type="button" class="ghost small" data-act="open-job" data-id="' + esc(j.id) + '">افتح</button>' : '') + '</td></tr>';
+      }).join(''))}</tbody></table>` : '<p class="hint">مفيش شغل مسند ليك لسه.</p>';
+
     app.innerHTML = h`<div class="wrap">
       <div class="ws-head"><div><h1>شغلي</h1>
         <p>${S.profile ? S.profile.display_name : ''} · الشغل المسند ليك وعدّادك.</p></div></div>
@@ -1011,27 +1119,184 @@
           <div><b>${num(e.words_done)}</b><span>كلمة اتدققت</span></div>
           <div><b>${egp(e.earned)}</b><span>مستحق ليك</span></div>
           <div><b>${egp(e.pending)}</b><span>شغل مفتوح (${num(e.jobs_open)})</span></div>
+          <div><b>${raw(rate && rate.avg_stars ? String(rate.avg_stars) : '—')}</b><span>تقييمك (${num(rate ? rate.jobs_rated : 0)} تقييم)</span></div>
         </div>
         <p class="ledger-note"><b>ده سجل مش محفظة.</b> المبلغ المستحق بيتحسب من الشغل اللي خلص، والدار بتسدد معاك بنفسها. الموقع مش بيدفع ومش بيستقبل فلوس.</p>
-        <div style="overflow-x:auto">
-          ${raw(jobs.length ? h`<table class="stats-table">
-            <thead><tr><th>التاريخ</th><th>كلمات</th><th>سعر الكلمة</th><th>المستحق</th><th>الحالة</th><th></th></tr></thead>
-            <tbody>${raw(jobs.map(function (j) {
-              var open = j.status === 'assigned' || j.status === 'in_progress';
-              return h`<tr>
-                <td class="num">${when(j.created_at)}</td>
-                <td class="num">${num(j.word_count)}</td>
-                <td class="num">${num(j.payout_per_word)} قرش</td>
-                <td class="num">${egp(j.payout_total)}</td>
-                <td>${statusLabel(j.status)}</td>
-                <td>${raw(open ? '<button type="button" class="ghost small" data-act="staff-status" data-id="' + esc(j.id) + '" data-status="' + (j.status === 'assigned' ? 'in_progress' : 'done') + '">' + (j.status === 'assigned' ? 'ابدأ' : 'خلّص') + '</button>' : '')}</td>
-              </tr>`;
-            }).join(''))}</tbody>
-          </table>` : '<p class="hint">مفيش شغل مسند ليك لسه.</p>')}
-        </div>
+      </div>
+      <div class="panel" style="overflow-x:auto">
+        <h2>الطابور</h2>
+        <p class="hint">الشغل اللي مستني مدقق. لما تاخد شغل، الساعة بتبدأ من لحظتها، والمدة اللي مكتوبة هي آخر ميعاد.</p>
+        ${raw(poolHtml)}
+      </div>
+      <div class="panel" style="overflow-x:auto">
+        <h2>شغلي</h2>
+        ${raw(jobsHtml)}
       </div>
     </div>`;
     chrome();
+  }
+
+  /* ---------------- the proofreader's editor ---------------- */
+  var jobTimer = null;
+
+  async function renderJob(id) {
+    app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
+    var jr = await sb.rpc('my_staff_jobs');
+    var mine = (jr.data || []).filter(function (j) { return j.id === id; })[0];
+    if (!mine) { toast('الشغل ده مش ليك.', true); location.hash = '#/staff'; return; }
+    var tr = await sb.rpc('staff_job_text', { p_job: id });
+    if (tr.error) { toast(msgFor(tr.error), true); location.hash = '#/staff'; return; }
+    S.job = mine;
+    S.jobText = tr.data || [];
+    S.jobCh = S.jobText.length ? S.jobText[0].chapter_id : null;
+    renderJobView();
+    chrome();
+  }
+
+  function jobChapterRow(id) {
+    return S.jobText.filter(function (c) { return c.chapter_id === id; })[0] || null;
+  }
+
+  function renderJobView() {
+    var j = S.job;
+    var done = S.jobText.filter(function (c) { return (c.delivered_text || '').trim(); }).length;
+    app.innerHTML = h`<div class="wrap">
+      <div class="ws" id="jws">
+        <aside class="ws-side">
+          <div class="side-top">
+            <a class="back" href="#/staff">→ كل الشغل</a>
+            <div class="work-title" style="border:0;background:transparent">${j.work_title || 'شغل'}</div>
+            <div class="side-meta">${num(j.word_count)} كلمة · ${num(S.jobText.length)} فصل${raw(j.due_at ? ' · آخر ميعاد ' + when(j.due_at) : '')}</div>
+            <div class="side-meta">${num(done)} من ${num(S.jobText.length)} اتسلّم</div>
+          </div>
+          <ul class="chap-list" id="jchap-list">${raw(S.jobText.map(function (c, i) {
+            var has = (c.delivered_text || '').trim();
+            return '<li><button type="button" class="chap-btn" data-act="job-chapter" data-id="' + esc(c.chapter_id) + '" aria-current="' +
+              (c.chapter_id === S.jobCh ? 'true' : 'false') + '"><span class="ct">' + esc(c.title || ('فصل ' + (i + 1))) + '</span>' +
+              '<span class="cw">' + (has ? 'اتسلّم' : 'لسه') + '</span></button></li>';
+          }).join(''))}</ul>
+          <div class="side-foot"><button type="button" class="ghost small" data-act="job-submit">سلّم الشغل</button></div>
+        </aside>
+        <section class="ws-main">
+          <div class="toolbar" id="jtoolbar">
+            <div class="grp">
+              <button type="button" class="ghost icon" data-act="jbold" title="غامق"><b>غ</b></button>
+              <button type="button" class="ghost icon" data-act="jitalic" title="مائل"><i>م</i></button>
+              <button type="button" class="ghost icon" data-act="jsep" title="فاصل مشهد">* * *</button>
+            </div>
+            <div class="sep"></div>
+            <label class="ghost small" style="display:inline-flex;gap:6px;align-items:center">حجم
+              <input type="range" id="j-size" min="16" max="30" step="1" style="width:90px"></label>
+            <label class="ghost small" style="display:inline-flex;gap:6px;align-items:center">تباعد
+              <input type="range" id="j-line" min="1.6" max="2.6" step="0.1" style="width:90px"></label>
+            <div class="spacer"></div>
+            <span class="counts" id="jcounts"></span>
+            <span class="save-state" id="jsave"></span>
+          </div>
+          <p class="save-note">بيتحفظ تلقائيًا. الشغل محفوظ عند الدار، مش على جهازك.</p>
+          <div class="chap-head"><input class="chap-title-input" id="jchap-title" type="text" readonly></div>
+          <textarea class="editor" id="jeditor" spellcheck="true" lang="ar" dir="rtl" placeholder="اكتب هنا…"></textarea>
+        </section>
+      </div>
+    </div>`;
+    openJobChapter(S.jobCh, true);
+  }
+
+  async function openJobChapter(id, first) {
+    if (!first && S.jobDirty) await saveJobText(true);
+    var row = jobChapterRow(id);
+    if (!row) return;
+    S.jobCh = id;
+    var t = $('#jchap-title'), ed = $('#jeditor');
+    if (t) t.value = row.title || '';
+    if (ed) ed.value = (row.delivered_text != null && row.delivered_text !== '') ? row.delivered_text : (row.original_text || '');
+    S.jobDirty = false;
+    var list = $('#jchap-list');
+    if (list) {
+      Array.prototype.forEach.call(list.querySelectorAll('[data-act=job-chapter]'), function (b) {
+        b.setAttribute('aria-current', b.getAttribute('data-id') === id ? 'true' : 'false');
+      });
+    }
+    updateJobCounts();
+    var st = $('#jsave'); if (st) st.textContent = '';
+    applyJobTypo();
+  }
+
+  function updateJobCounts() {
+    var ed = $('#jeditor'), c = $('#jcounts');
+    if (ed && c) { var k = counts(ed.value); c.textContent = num(k.words) + ' كلمة · ' + num(k.chars) + ' حرف'; }
+  }
+
+  function applyJobTypo() {
+    var ed = $('#jeditor');
+    if (!ed) return;
+    var size = $('#j-size'), line = $('#j-line');
+    if (size && !size.value) size.value = 20;
+    if (line && !line.value) line.value = 2.0;
+    ed.style.fontSize = (size ? size.value : 20) + 'px';
+    ed.style.lineHeight = (line ? line.value : 2.0);
+  }
+
+  async function saveJobText(force) {
+    if (!S.job || !S.jobCh) return;
+    var ed = $('#jeditor');
+    if (!ed) return;
+    var txt = ed.value;
+    var row = jobChapterRow(S.jobCh);
+    if (row && row.delivered_text === txt) { S.jobDirty = false; return; }
+    var st = $('#jsave'); if (st) st.textContent = 'بيتحفظ…';
+    var r = await sb.rpc('staff_save_text', { p_job: S.job.id, p_chapter: S.jobCh, p_text: txt });
+    if (r.error) { if (st) st.textContent = ''; toast(msgFor(r.error), true); return; }
+    if (row) row.delivered_text = txt;
+    S.jobDirty = false;
+    if (st) st.textContent = 'اتحفظ';
+  }
+
+  function jwrap(mark) {
+    var ed = $('#jeditor');
+    if (!ed) return;
+    var a = ed.selectionStart, b = ed.selectionEnd, v = ed.value, sel = v.slice(a, b);
+    var ins;
+    if (mark === 'sep') ins = (a > 0 && v[a - 1] !== '\n' ? '\n\n' : '') + '* * *' + '\n\n';
+    else { var m = mark === 'bold' ? '**' : '*'; ins = m + (sel || '') + m; }
+    ed.value = v.slice(0, a) + ins + v.slice(b);
+    ed.selectionStart = a + (mark === 'sep' ? ins.length : (mark === 'bold' ? 2 : 1));
+    ed.selectionEnd = ed.selectionStart + (mark === 'sep' ? 0 : (sel || '').length);
+    ed.focus();
+    S.jobDirty = true;
+    updateJobCounts();
+    clearTimeout(jobTimer);
+    jobTimer = setTimeout(function () { saveJobText(false); }, 1200);
+  }
+
+  async function submitJob() {
+    await saveJobText(true);
+    var missing = S.jobText.filter(function (c) { return !(c.delivered_text || '').trim(); });
+    if (missing.length) { toast('فاضل ' + num(missing.length) + ' فصل ما اتسلّمش.', true); return; }
+    if (!confirm('تسلّم الشغل؟ بعد التسليم ما ينفعش تعدّل فيه.')) return;
+    var r = await sb.rpc('staff_set_job_status', { p_job: S.job.id, p_status: 'done' });
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    toast('الشغل اتسلّم.');
+    location.hash = '#/staff';
+  }
+
+  async function acceptJob(id) {
+    var r = await sb.rpc('staff_accept_job', { p_job: id });
+    if (r.error) {
+      toast(/job_taken/.test(String(r.error.message)) ? 'حد تاني خد الشغل ده قبلك.' : msgFor(r.error), true);
+      renderStaff();
+      return;
+    }
+    toast('الشغل بقى عندك. الساعة بتبدأ من دلوقتي.');
+    location.hash = '#/job/' + id;
+  }
+
+  async function rateJob(id, stars) {
+    var note = ($('#rate-note') || {}).value || null;
+    var r = await sb.rpc('rate_job', { p_job: id, p_stars: stars, p_note: note });
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    toast('شكرًا، التقييم اتسجل.');
+    await loadProof();
   }
 
   async function setJobStatus(id, status) {
@@ -1170,6 +1435,45 @@
     renderStats();
   }
 
+  function adminExtras(reports, ratings) {
+    var repHtml = reports.length ? h`<table class="stats-table">
+      <thead><tr><th>التاريخ</th><th>المدقق</th><th>المتوسط</th><th>التقييم</th><th>ملاحظات الكاتب</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>${raw(reports.map(function (r) {
+        return '<tr><td class="num">' + when(r.created_at) + '</td>' +
+          '<td>' + esc(r.proofreader || '') + '</td>' +
+          '<td class="num">' + (r.avg_stars == null ? '—' : String(r.avg_stars)) + '</td>' +
+          '<td class="num">' + (r.stars == null ? '—' : num(r.stars) + ' ★') + '</td>' +
+          '<td>' + esc(r.note || '—') + '</td>' +
+          '<td>' + (r.status === 'open' ? 'مفتوح' : 'اتقفل') + '</td>' +
+          '<td>' + (r.status === 'open' ? '<button type="button" class="ghost small" data-act="close-report" data-id="' + esc(r.id) + '">اقفله</button>' : '') + '</td></tr>';
+      }).join(''))}</tbody></table>` : '<p class="hint">مفيش تقارير.</p>';
+
+    var ratHtml = ratings.length ? h`<table class="stats-table">
+      <thead><tr><th>المدقق</th><th>عدد التقييمات</th><th>المتوسط</th><th>تقارير مفتوحة</th></tr></thead>
+      <tbody>${raw(ratings.map(function (r) {
+        return '<tr><td>' + esc(r.display_name || '') + '</td><td class="num">' + num(r.jobs_rated) + '</td>' +
+          '<td class="num">' + (r.avg_stars == null ? '—' : String(r.avg_stars)) + '</td>' +
+          '<td class="num">' + num(r.open_reports) + '</td></tr>';
+      }).join(''))}</tbody></table>` : '<p class="hint">مفيش مدققين متسجلين.</p>';
+
+    return h`<div class="panel" style="overflow-x:auto">
+        <h2>تقارير التقييم</h2>
+        <p class="hint">أي مدقق متوسط تقييمه بينزل تحت 3.5 نجمة، بيتعمل تقرير هنا لوحده، ومعاه ملاحظات الكاتب على الشغل. المدقق ما بيتبلغش.</p>
+        ${raw(repHtml)}
+      </div>
+      <div class="panel" style="overflow-x:auto">
+        <h2>تقييمات المدققين</h2>
+        ${raw(ratHtml)}
+      </div>`;
+  }
+
+  async function closeReport(id) {
+    var r = await sb.rpc('admin_close_report', { p_id: id });
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    toast('التقرير اتقفل.');
+    renderStats();
+  }
+
   /* ---------------- owner analytics ---------------- */
   async function renderStats() {
     app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
@@ -1178,9 +1482,13 @@
     if (r.error) toast('أرقام الكتاب مش متاحة للحساب ده، بس الشغل والأسعار شغالين.', true);
     var rows = r.data || [];
     var pq = await sb.from('proof_requests')
-      .select('id,word_count,chapter_count,kind,contact_name,contact,note,status,created_at')
+      .select('id,word_count,chapter_count,kind,contact_name,contact,note,status,created_at,client_total,client_price_per_word')
       .order('created_at', { ascending: false }).limit(50);
     var proofs = pq.data || [];
+    var repR = await sb.rpc('admin_reports');
+    var ratR = await sb.rpc('admin_staff_ratings');
+    var reports = repR.data || [];
+    var ratings = ratR.data || [];
     var jr = await sb.rpc('admin_jobs');
     var sr = await sb.rpc('admin_staff_summary');
     var lr = await sb.rpc('admin_staff_list');
@@ -1237,6 +1545,7 @@
         </table>` : '<p class="hint">مفيش طلبات لسه.</p>')}
       </div>
       ${raw(adminBlock(jobs, staffRows, staffList, rates, proofs, jobReq))}
+      ${raw(adminExtras(reports, ratings))}
     </div>`;
     chrome();
   }
@@ -1302,6 +1611,47 @@
     if (act === 'staff-status') { await setJobStatus(id, btn.getAttribute('data-status')); return; }
 
     if (act === 'rate-save') { await saveRate(id); return; }
+    if (act === 'proof-all') {
+      S.sel = (selIds().length === S.chapters.length) ? [] : S.chapters.map(function (c) { return c.id; });
+      var box = $('#proofbox');
+      if (box) box.innerHTML = proofHtml();
+      quoteFor();
+      return;
+    }
+    if (act === 'accept-job') { await acceptJob(id); return; }
+    if (act === 'open-job') { location.hash = '#/job/' + id; return; }
+    if (act === 'job-chapter') { await openJobChapter(id); return; }
+    if (act === 'job-submit') { await submitJob(); return; }
+    if (act === 'jbold') return jwrap('bold');
+    if (act === 'jitalic') return jwrap('italic');
+    if (act === 'jsep') return jwrap('sep');
+    if (act === 'rate-job') { await rateJob(id, parseInt(btn.getAttribute('data-stars'), 10)); return; }
+    if (act === 'close-report') { await closeReport(id); return; }
+  });
+
+  document.addEventListener('change', function (e) {
+    var cb = e.target.closest ? e.target.closest('[data-act=pick-proof-chapter]') : null;
+    if (!cb) return;
+    var id = cb.getAttribute('data-id');
+    var sel = selIds().slice();
+    var i = sel.indexOf(id);
+    if (cb.checked && i < 0) sel.push(id);
+    if (!cb.checked && i >= 0) sel.splice(i, 1);
+    S.sel = sel;
+    quoteFor();
+  });
+
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === 'jeditor') {
+      S.jobDirty = true;
+      updateJobCounts();
+      clearTimeout(jobTimer);
+      jobTimer = setTimeout(function () { saveJobText(false); }, 1200);
+      return;
+    }
+    if (t.id === 'j-size' || t.id === 'j-line') applyJobTypo();
   });
 
   document.addEventListener('submit', async function (e) {
