@@ -122,10 +122,11 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
       b.setAttribute('aria-selected', 'true');
-      ['reviews', 'announce', 'notes', 'novels', 'staff'].forEach(function (t) {
+      ['reviews', 'announce', 'notes', 'novels', 'staff', 'comp'].forEach(function (t) {
         el('tab-' + t).hidden = t !== b.getAttribute('data-tab');
       });
       if (b.getAttribute('data-tab') === 'staff') loadStaff();
+      if (b.getAttribute('data-tab') === 'comp') loadComp();
     });
   });
 
@@ -403,6 +404,60 @@
       await rpc('admin_remove_staff', { p_user_id: id });
       msg('ok', 'سُحبت الصلاحيات.');
       loadStaff();
+    } catch (err) { msg('err', err.message); }
+  });
+
+
+  /* ---------- المسابقة ---------- */
+  async function loadComp() {
+    var statsBox = el('comp-stats');
+    var listBox = el('comp-entries');
+    if (!statsBox || !listBox) return;
+    statsBox.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    listBox.innerHTML = '';
+    try {
+      var s = await rpc('admin_competition_stats');
+      var total = (s.filter(function (r) { return r.kind === 'total'; })[0] || {}).n || 0;
+      var groups = [['category', 'بالفئة'], ['country', 'بالدولة'], ['stage', 'بالمرحلة']];
+      var out = '<p class="hint">إجمالي الأعمال المقدَّمة: <strong>' + S.esc(String(total)) + '</strong></p>';
+      groups.forEach(function (g) {
+        var rows = s.filter(function (r) { return r.kind === g[0]; });
+        if (!rows.length) return;
+        out += '<div class="adm-row"><div class="body"><h3>' + g[1] + '</h3>' +
+          rows.map(function (r) { return '<p class="meta">' + S.esc(r.label) + ' — ' + S.esc(String(r.n)) + '</p>'; }).join('') +
+          '</div></div>';
+      });
+      statsBox.innerHTML = out;
+
+      var rows2 = await rpc('admin_competition_entries');
+      if (!rows2.length) { listBox.innerHTML = '<p class="hint">لا أعمال مقدَّمة حتى الآن.</p>'; return; }
+      listBox.innerHTML = rows2.map(function (r) {
+        return '<article class="adm-row" data-id="' + S.esc(r.id) + '">' +
+          '<div class="body">' +
+            '<h3>' + S.esc(r.work_title) + ' — ' + S.esc(r.author_name) + '</h3>' +
+            '<p class="meta">' + S.esc(r.category || '') + ' · ' + S.esc(r.email || '') + ' · ' + S.esc(r.phone || '') + ' · ' + S.esc(r.status) + '</p>' +
+            '<p class="meta">الرقم القومي: <span class="nid">' + S.esc(r.national_id_masked || '') + '</span></p>' +
+          '</div>' +
+          '<div class="acts"><button class="btn ghost" data-cact="reveal">اعرض الرقم</button></div>' +
+        '</article>';
+      }).join('');
+    } catch (e) {
+      statsBox.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
+    }
+  }
+
+  var compList = el('comp-entries');
+  if (compList) compList.addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-cact]');
+    if (!btn) return;
+    var row = btn.closest('.adm-row');
+    var id = row.getAttribute('data-id');
+    try {
+      var one = await rpc('admin_competition_entry', { p_id: id });
+      var rec = one && one[0];
+      if (!rec) return msg('err', 'لم يُعثر على الطلب.');
+      row.querySelector('.nid').textContent = rec.national_id || '';
+      btn.remove();
     } catch (err) { msg('err', err.message); }
   });
 
