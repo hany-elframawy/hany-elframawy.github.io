@@ -355,13 +355,30 @@ end $widen$;
 create table if not exists public.staff (
   user_id      uuid primary key references auth.users(id) on delete cascade,
   roles        text[] not null default '{}'
-                 check (roles <@ array['admin','editor','proofreader']),
+                 check (roles <@ array['admin','editor','proofreader','reader','designer']),
   display_name text check (display_name is null or char_length(display_name) <= 120),
   active       boolean not null default true,
   created_at   timestamptz not null default now()
 );
 alter table public.staff enable row level security;
 revoke all on public.staff from anon, authenticated;
+
+-- the roles a service can name: proofreading is a proofreader's, an editorial
+-- report is a reader's, a cover is a designer's. An older copy of this file
+-- allowed only the first three, which made two of the services unreachable.
+do $roles$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+    where conrelid = 'public.staff'::regclass and contype = 'c'
+      and pg_get_constraintdef(oid) ilike '%proofreader%'
+  loop
+    execute format('alter table public.staff drop constraint %I', c.conname);
+  end loop;
+  alter table public.staff add constraint staff_roles_check
+    check (roles <@ array['admin','editor','proofreader','reader','designer']);
+end $roles$;
 
 create or replace function public.has_role(p_role text)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -1392,8 +1409,9 @@ create policy services_admin on public.services for all to authenticated
 
 insert into public.services (code, name_ar, blurb_ar, kind, unit, role, rounds_included, includes, why_ar, sort, active) values
   ('proofreading', 'تدقيق لغوي', 'مدقق يقرأ النص ويصحح اللغة والإملاء والترقيم، ويرجعلك النص مصححًا مع تقرير بالتعديلات.', 'human', 'word', 'proofreader', 0, '{}', null, 1, true),
-  ('analysis',     'تقرير قياس النص', 'أرقام عن نصك: عدد كلمات كل فصل، الفروق بينها، منحنى الإيقاع، نسبة الحوار للسرد، الجمل المكررة. قياس مش حكم.', 'measured', 'work', null, 0, '{}', null, 2, true),
-  ('editorial',    'تقرير تحريري', 'قارئ محترف يقرأ مخطوطتك ويكتبلك رأيه: فين الإيقاع بيقع، إيه اللي شايل كل فصل، وأنهي فصل بيخسر القارئ وليه.', 'human', '1000_words', 'reader', 0, '{}', null, 3, true),
+  ('article_proofreading', 'تدقيق مقالات', 'مدقق يقرأ المقال ويصحح اللغة والإملاء والترقيم، ويرجعلك المقال مصححًا مع تقرير بالتعديلات. للمقال والبحث القصير والفصل المنشور — مش للمخطوط كله.', 'human', 'word', 'proofreader', 0, '{}', null, 2, true),
+  ('analysis',     'تقرير قياس النص', 'أرقام عن نصك: عدد كلمات كل فصل، الفروق بينها، منحنى الإيقاع، نسبة الحوار للسرد، الجمل المكررة. قياس مش حكم.', 'measured', 'work', null, 0, '{}', null, 3, true),
+  ('editorial',    'تقرير تحريري', 'قارئ محترف يقرأ مخطوطتك ويكتبلك رأيه: فين الإيقاع بيقع، إيه اللي شايل كل فصل، وأنهي فصل بيخسر القارئ وليه.', 'human', '1000_words', 'reader', 0, '{}', null, 4, true),
   ('cover_design', 'تصميم غلاف', 'مصمم يعمل غلاف لروايتك على أساس موجز بتكتبه إنت، ومعاه شات تطلب فيه تعديلاتك.', 'human', 'work', 'designer', 2,
     array['الغلاف الأمامي والخلفي والكعب',
           'عرض الكعب محسوب من عدد الصفحات النهائي ونوع الورق، مش تخمين',
@@ -1403,8 +1421,8 @@ insert into public.services (code, name_ar, blurb_ar, kind, unit, role, rounds_i
           'ملفات المصدر بتتسلم لك',
           'جولتان تعديل',
           'مصمم باسمه'],
-    'إيه اللي بتاخده هنا ومش بتاخده من غلاف بـ 50 جنيه: كعب محسوب على عدد صفحاتك الحقيقي، ملف مطبعة مش هيرجع لك، ملفات المصدر، مصمم باسمه، وغلاف متصمم عشان يقعد مع التنسيق الداخلي اللي بتشتريه مننا. مش السعر اللي بيفرق — الستة دول.', 4, true),
-  ('cover_revision', 'جولة تعديل إضافية للغلاف', 'جولة تعديل زيادة بعد الجولتين المشمولتين في تصميم الغلاف.', 'human', 'work', 'designer', 0, '{}', null, 5, true)
+    'إيه اللي بتاخده هنا ومش بتاخده من غلاف بـ 50 جنيه: كعب محسوب على عدد صفحاتك الحقيقي، ملف مطبعة مش هيرجع لك، ملفات المصدر، مصمم باسمه، وغلاف متصمم عشان يقعد مع التنسيق الداخلي اللي بتشتريه مننا. مش السعر اللي بيفرق — الستة دول.', 5, true),
+  ('cover_revision', 'جولة تعديل إضافية للغلاف', 'جولة تعديل زيادة بعد الجولتين المشمولتين في تصميم الغلاف.', 'human', 'work', 'designer', 0, '{}', null, 6, true)
 on conflict (code) do update set
   name_ar = excluded.name_ar, blurb_ar = excluded.blurb_ar, kind = excluded.kind,
   unit = excluded.unit, role = excluded.role, rounds_included = excluded.rounds_included,
@@ -1420,8 +1438,19 @@ alter table public.service_rates add column if not exists vat_bp int not null de
   check (vat_bp between 0 and 10000);
 alter table public.service_rates add column if not exists min_net int not null default 0;
 
-update public.service_rates set client_price_per_word = 15, payout_per_word = 10
+-- 10 piastres a word to the writer, 6 to the proofreader, and a 100 EGP
+-- minimum on the writer's price before VAT. The floor is the writer's price,
+-- not extra work, so the proofreader's share stays on the real word count.
+update public.service_rates set client_price_per_word = 10, payout_per_word = 6, min_net = 10000
  where service = 'proofreading' and role = 'proofreader' and active;
+
+-- article proofreading: same shape, its own service, the same price and floor.
+insert into public.service_rates (service, role, client_price_per_word, payout_per_word, currency, unit, min_net, active)
+select 'article_proofreading', 'proofreader', 10, 6, 'EGP', 'word', 10000, true
+where not exists (select 1 from public.service_rates where service = 'article_proofreading');
+update public.service_rates set client_price_per_word = 10, payout_per_word = 6,
+       unit = 'word', min_net = 10000, active = true
+ where service = 'article_proofreading';
 
 insert into public.service_rates (service, role, client_price_per_word, payout_per_word, currency, unit, min_net)
 select 'editorial', 'reader', 17544, 12000, 'EGP', '1000_words', 175439
@@ -1450,7 +1479,7 @@ alter table public.staff add constraint staff_roles_check
 
 -- 12.2 requests and jobs carry their service
 alter table public.proof_requests add column if not exists service text not null default 'proofreading';
-alter table public.proof_jobs add column if not exists service text not null default 'proofreading';
+alter table public.proof_jobs add column if not exists service text not null;
 
 -- 12.3 the brief: what a designer quotes against, so price is not per word
 create table if not exists public.job_briefs (
@@ -1667,9 +1696,13 @@ create trigger proof_jobs_brief_copy_t after insert on public.proof_jobs
   for each row execute function public.proof_jobs_brief_copy();
 
 -- 13.2 one quote for every service, by its own unit and minimum
+-- the quote carries the rate it was priced at, so the page can say when the
+-- floor decided the price instead of the words.
+drop function if exists public.quote_service(text, uuid, uuid[]);
 create or replace function public.quote_service(p_service text, p_work uuid, p_chapters uuid[] default '{}')
 returns table (service text, units int, unit text, word_count int, chapter_count int,
-               client_net int, client_vat int, client_gross int, vat_bp int, currency text)
+               client_net int, client_vat int, client_gross int, vat_bp int, currency text,
+               client_price_per_word int)
 language plpgsql stable security definer set search_path = '' as $$
 declare v_words int; v_chapters int; v_units int; svc record; r record; v_net int; v_vat int;
 begin
@@ -1684,7 +1717,7 @@ begin
    where c.work_id = p_work and c.owner_id = auth.uid()
      and (coalesce(array_length(p_chapters, 1), 0) = 0 or c.id = any (p_chapters));
   if svc.kind = 'measured' then
-    return query select svc.code, 1, svc.unit, v_words, v_chapters, 0, 0, 0, 0, 'EGP'::text;
+    return query select svc.code, 1, svc.unit, v_words, v_chapters, 0, 0, 0, 0, 'EGP'::text, 0;
     return;
   end if;
   v_units := case svc.unit when 'word' then v_words
@@ -1695,7 +1728,8 @@ begin
   if not found then raise exception 'no_active_rate'; end if;
   v_net := greatest(r.client_price_per_word * v_units, coalesce(r.min_net, 0));
   v_vat := round(v_net::numeric * r.vat_bp / 10000)::int;
-  return query select svc.code, v_units, svc.unit, v_words, v_chapters, v_net, v_vat, v_net + v_vat, r.vat_bp, r.currency;
+  return query select svc.code, v_units, svc.unit, v_words, v_chapters, v_net, v_vat, v_net + v_vat,
+                      r.vat_bp, r.currency, r.client_price_per_word;
 end; $$;
 
 create or replace function public.request_service(p_service text, p_work uuid, p_chapters uuid[] default '{}',
