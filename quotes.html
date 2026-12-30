@@ -205,7 +205,6 @@
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script src="shelf.js"></script>
 <script>
 (function () {
@@ -280,12 +279,32 @@
   var SB_URL = 'https://yjvwpdsirrdfumobttne.supabase.co';
   var SB_KEY = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
   var sb = null;
-  try {
-    sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
-  } catch (e) { sb = null; }
+  var SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
+
+  /* مكتبة Supabase (٢٢٣ كيلو) ما تتحمّلش إلا لو فيه حساب داخل فعلًا —
+     الزائر العادي بياخد الاقتباسات من الـREST مباشرة. */
+  function hasStoredSession() {
+    try { return !!JSON.parse(localStorage.getItem('sb-yjvwpdsirrdfumobttne-auth-token') || 'null'); } catch (e) { return false; }
+  }
+  function loadLib() {
+    if (window.supabase) return Promise.resolve();
+    return new Promise(function (res) {
+      var s = document.createElement('script');
+      s.src = SB_SRC; s.crossOrigin = 'anonymous';
+      s.onload = res; s.onerror = res;
+      document.head.appendChild(s);
+    });
+  }
+  async function ensureSB() {
+    if (sb) return sb;
+    if (!hasStoredSession()) return null;
+    await loadLib();
+    try { sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null; } catch (e) { sb = null; }
+    return sb;
+  }
 
   async function currentUser() {
-    if (!sb) return null;
+    if (!await ensureSB()) return null;
     try {
       var r = await sb.auth.getSession();
       var session = r && r.data && r.data.session;
@@ -295,7 +314,9 @@
 
   /* صوت المستخدم الحالي بس؛ سياسة القراءة في قاعدة البيانات بتمنع غيره */
   async function loadMine() {
-    if (!sb || !USER) return {};
+    if (!hasStoredSession() || !USER) return {};
+    await ensureSB();
+    if (!sb) return {};
     try {
       var r = await sb.from('quote_votes').select('quote_id,vote');
       if (r.error) return {};
@@ -345,6 +366,7 @@
         b.addEventListener('click', function () {
           if (b.disabled) return;
           if (!USER) { needSignIn(card); return; }
+          if (!await ensureSB()) { needSignIn(card); return; }
           var want = +b.getAttribute('data-vote');
           var next = (MINE[id] || 0) === want ? 0 : want;
           b.disabled = true;
