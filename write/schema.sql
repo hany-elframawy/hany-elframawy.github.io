@@ -192,6 +192,7 @@ create table if not exists public.proof_requests (
   owner_id     uuid not null references auth.users(id) on delete cascade,
   work_id      uuid references public.works(id) on delete set null,
   kind         text not null default 'novel',
+  service      text not null default 'proofreading',
   word_count   int  not null default 0 check (word_count >= 0),
   chapter_count int not null default 0 check (chapter_count >= 0),
   contact_name text check (contact_name is null or char_length(contact_name) <= 120),
@@ -391,6 +392,7 @@ create table if not exists public.proof_jobs (
   id                    uuid primary key default gen_random_uuid(),
   request_id            uuid references public.proof_requests(id) on delete set null,
   work_id               uuid references public.works(id) on delete set null,
+  service               text not null default 'proofreading',
   author_id             uuid not null references auth.users(id) on delete cascade,
   assignee_id           uuid references auth.users(id) on delete set null,
   word_count            int  not null check (word_count >= 0),
@@ -995,13 +997,13 @@ end; $$;
 -- 9.6 The two ledger reads gain the deadline and the work title.
 drop function if exists public.my_author_jobs();
 create or replace function public.my_author_jobs()
-returns table (id uuid, request_id uuid, work_id uuid, work_title text, word_count int, status text, currency text,
+returns table (id uuid, request_id uuid, work_id uuid, service text, work_title text, word_count int, status text, currency text,
                client_price_per_word int, client_total int, client_vat int, client_gross int,
                due_at timestamptz, stars int,
                rating_source text, proofreader_name text,
                created_at timestamptz, completed_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select j.id, j.request_id, j.work_id, coalesce(w.title, ''),
+  select j.id, j.request_id, j.work_id, j.service, coalesce(w.title, ''),
          j.word_count, j.status, j.currency, j.client_price_per_word,
          j.client_total, j.client_vat, j.client_gross,
          j.due_at, r.stars, r.source,
@@ -1017,11 +1019,11 @@ $$;
 
 drop function if exists public.my_staff_jobs();
 create or replace function public.my_staff_jobs()
-returns table (id uuid, work_title text, word_count int, status text, currency text,
+returns table (id uuid, service text, work_title text, word_count int, status text, currency text,
                payout_per_word int, payout_total int, due_days int, due_at timestamptz, accepted_at timestamptz,
                created_at timestamptz, completed_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select j.id, coalesce(w.title, ''), j.word_count, j.status, j.currency,
+  select j.id, j.service, coalesce(w.title, ''), j.word_count, j.status, j.currency,
          j.payout_per_word, j.payout_total, j.due_days, j.due_at, j.accepted_at,
          j.created_at, j.completed_at
     from public.proof_jobs j
