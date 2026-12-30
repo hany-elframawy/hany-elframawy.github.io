@@ -241,21 +241,25 @@
     loadNovelQuotes(slug);
 
     var book = bookNode(n);
-    if (list.length) {
-      var sum = list.reduce(function (a, r) { return a + r.rating; }, 0);
+    /* بيانات المراجعة المهيكلة: المراجعات اللي ليها تقييم حقيقي بس.
+       مفيش تقييم من غير مراجعة، ومفيش مراجعة بتظهر لجوجل من غير النجوم اللي صاحبها حطها. */
+    var rated = list.filter(function (r) { return r.rating != null && Number(r.rating) > 0; });
+    if (rated.length) {
+      var sum = rated.reduce(function (a, r) { return a + Number(r.rating); }, 0);
       book.aggregateRating = {
         '@type': 'AggregateRating',
-        ratingValue: Math.round((sum / list.length) * 100) / 100,
-        reviewCount: list.length,
+        ratingValue: Math.round((sum / rated.length) * 100) / 100,
+        reviewCount: rated.length,
         bestRating: 5,
         worstRating: 1
       };
-      book.review = list.map(function (r) {
+      book.review = rated.map(function (r) {
         return {
           '@type': 'Review',
+          itemReviewed: { '@type': 'Book', '@id': book['@id'], name: n.title },
           author: { '@type': 'Person', name: r.reader_name },
-          reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
-          reviewBody: r.body,
+          reviewRating: { '@type': 'Rating', ratingValue: Number(r.rating), bestRating: 5, worstRating: 1 },
+          reviewBody: r.body || undefined,
           datePublished: String(r.created_at).slice(0, 10)
         };
       });
