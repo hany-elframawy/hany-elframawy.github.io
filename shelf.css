@@ -39,6 +39,7 @@
 .shelf-cover.is-placeholder::before{
   content:"";position:absolute;inset:8px;border:1px solid var(--line);pointer-events:none;
 }
+.shelf-cover .fb-logo{width:34px;height:34px;object-fit:contain;opacity:.5;margin:0 auto 2px;display:block}
 .shelf-cover .fb-t{font-size:1.12rem;display:block;font-weight:700}
 .shelf-grid-lead .shelf-cover .fb-t{font-size:1.2rem}
 .shelf-cover .fb-a{font-size:.8rem;color:var(--muted);display:block;font-family:"Amiri",serif}

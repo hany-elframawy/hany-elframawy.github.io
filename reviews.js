@@ -472,11 +472,13 @@
   /* ---------- بدء ---------- */
   (async function init() {
     try {
+      /* صفحة رواية: اجلب سجلها واكتب بياناتها المنظّمة أولًا، قبل أي عمل آخر،
+         حتى يراها الزاحف في أول لحظة ممكنة */
+      if (currentSlug) await showNovel(currentSlug);
       await loadIndex();
       renderIndex();
       await Promise.all([loadAuthorRow(), loadCuratedRow()]);
       renderCatalogue();
-      if (currentSlug) await showNovel(currentSlug);
     } catch (err) {
       el('index-empty').hidden = false;
       el('index-empty').textContent = 'تعذّر تحميل الرفّ الآن: ' + err.message;

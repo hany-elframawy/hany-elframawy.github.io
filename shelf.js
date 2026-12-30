@@ -76,8 +76,11 @@
   }
 
   function fallbackHtml(title, author) {
-    return '<span class="fallback"><span class="fb-t">' + esc(title || '') + '</span>' +
-      (author ? '<span class="fb-a">' + esc(author) + '</span>' : '') + '</span>';
+    return '<span class="fallback">' +
+      '<img class="fb-logo" src="egyptos-mark.png" alt="" width="34" height="34" loading="lazy">' +
+      '<span class="fb-t">' + esc(title || '') + '</span>' +
+      (author ? '<span class="fb-a">' + esc(author) + '</span>' : '') +
+      '</span>';
   }
 
   function cover(url, title, author, cls) {
