@@ -105,6 +105,11 @@
     if (e.key === 'Enter') el('adm-enter').click();
   });
 
+  /* لو فيه جلسة محفوظة، الصفحة بتفتح لوحدها بعد ما تتأكد إن التوكن سليم — بدل ما تطلب الدخول كل ريفريش. */
+  if (auth) {
+    ensureToken().then(open).catch(function () { saveAuth(null); });
+  }
+
   el('adm-forget').addEventListener('click', function () {
     session = '';
     sessionStorage.removeItem('shelf_jwt');
