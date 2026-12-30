@@ -363,7 +363,7 @@
       var id = card.getAttribute('data-id');
       if (!id) return;
       [].forEach.call(card.querySelectorAll('.qvote button'), function (b) {
-        b.addEventListener('click', function () {
+        b.addEventListener('click', async function () {
           if (b.disabled) return;
           if (!USER) { needSignIn(card); return; }
           if (!await ensureSB()) { needSignIn(card); return; }
