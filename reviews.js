@@ -1,0 +1,271 @@
+/* رفّ القراء — الصفحة والكتالوج ونموذج المراجعة */
+(function () {
+  var S = window.Shelf;
+  var novels = [];
+  var selected = null;
+  var rating = 0;
+  var params = new URLSearchParams(location.search);
+  var currentSlug = params.get('novel');
+
+  var el = function (id) { return document.getElementById(id); };
+
+  var FIELDS = 'novel_id,slug,title,title_en,author,cover_url,source_url,isbn,publisher,pub_date,format,buy_url,blurb,is_author,origin,sort_order,review_count,avg_rating';
+
+  async function loadNovels() {
+    novels = await S.get('novel_ratings?select=' + FIELDS + '&order=sort_order.asc,title.asc');
+  }
+
+  function scoreLine(n) {
+    if (!n.review_count) {
+      return '<span class="none">لا مراجعات بعد — كن أول من يكتب مراجعة لهذه الرواية</span>';
+    }
+    return S.stars(Number(n.avg_rating), true) +
+      '<span class="rate-avg">' + S.arDec(Number(n.avg_rating)) + '</span>' +
+      '<span class="rate-count">من ٥ · ' + S.ar(n.review_count) + (n.review_count === 1 ? ' مراجعة' : ' مراجعة') + '</span>';
+  }
+
+  function card(n) {
+    var href = 'reviews.html?novel=' + encodeURIComponent(n.slug);
+    var rating = n.review_count
+      ? S.stars(Number(n.avg_rating)) + '<span>' + S.arDec(Number(n.avg_rating)) + '</span><span class="rate-count">· ' + S.ar(n.review_count) + ' مراجعة</span>'
+      : '<span class="none">لا مراجعات بعد</span>';
+    return '<li class="shelf-card">' +
+      '<a href="' + href + '">' + S.cover(n.cover_url, n.title) + '</a>' +
+      '<a href="' + href + '" style="border:0"><p class="t">' + S.esc(n.title) + '</p></a>' +
+      '<p class="a">' + S.esc(n.author) + '</p>' +
+      '<div class="r">' + rating + '</div>' +
+      '</li>';
+  }
+
+  function renderIndex() {
+    var withReviews = novels.filter(function (n) { return n.review_count > 0; })
+      .sort(function (a, b) { return b.review_count - a.review_count || Number(b.avg_rating) - Number(a.avg_rating); });
+    el('index-grid').innerHTML = withReviews.map(card).join('');
+    el('index-empty').hidden = withReviews.length > 0;
+    el('index-count').textContent = withReviews.length
+      ? S.ar(withReviews.length) + ' رواية · ' + S.ar(novels.reduce(function (s, n) { return s + n.review_count; }, 0)) + ' مراجعة'
+      : '';
+    S.coverFallbacks(el('index-grid'));
+  }
+
+  function renderCatalogue() {
+    el('cat-grid').innerHTML = novels.map(card).join('');
+    el('cat-count').textContent = S.ar(novels.length) + ' رواية';
+    S.coverFallbacks(el('cat-grid'));
+  }
+
+  function renderReviews(list) {
+    var box = el('novel-reviews');
+    if (!list.length) {
+      box.innerHTML = '<p class="empty-note">لا مراجعات بعد. كن أول من يكتب مراجعة لهذه الرواية.</p>';
+      el('novel-reviews-count').textContent = '';
+      return;
+    }
+    el('novel-reviews-count').textContent = S.ar(list.length) + ' مراجعة';
+    box.innerHTML = '<ul class="review-list">' + list.map(function (r) {
+      return '<li class="review">' +
+        '<div class="review-head">' +
+          '<span class="review-name">' + S.esc(r.reader_name) + '</span>' +
+          S.stars(r.rating) +
+          '<span class="review-date">' + S.fmtDate(r.created_at) + '</span>' +
+        '</div>' +
+        '<p>' + S.esc(r.body).replace(/\n/g, '<br>') + '</p>' +
+        '</li>';
+    }).join('') + '</ul>';
+  }
+
+  async function showNovel(slug) {
+    var n = novels.filter(function (x) { return x.slug === slug; })[0];
+    el('index').hidden = true;
+    el('catalogue').hidden = true;
+    var sec = el('novel');
+    sec.hidden = false;
+    if (!n) {
+      el('novel-title').textContent = 'الرواية غير موجودة في الكتالوج';
+      el('novel-cover').innerHTML = '';
+      el('novel-author').textContent = '';
+      el('novel-score').innerHTML = '<a href="reviews.html">عد إلى كل الروايات</a>';
+      return;
+    }
+    document.title = n.title + ' — ' + n.author + ' | رفّ القراء';
+    el('novel-cover').innerHTML = S.cover(n.cover_url, n.title);
+    el('novel-title').textContent = n.title;
+    el('novel-author').textContent = 'رواية ' + n.author + (n.publisher ? ' · ' + n.publisher : '');
+    el('novel-score').innerHTML = scoreLine(n);
+    if (n.blurb) { el('novel-blurb').hidden = false; el('novel-blurb').textContent = n.blurb; }
+    if (n.source_url) { el('novel-source').hidden = false; el('novel-source').href = n.source_url; }
+    S.coverFallbacks(sec);
+    selectNovel(n, true);
+    var list = await S.get('reviews_public?select=reader_name,rating,body,created_at&novel_slug=eq.' +
+      encodeURIComponent(slug) + '&order=created_at.desc&limit=100');
+    renderReviews(list);
+  }
+
+  /* ---------- اختيار الرواية ---------- */
+  function selectNovel(n, silent) {
+    selected = n;
+    el('f-novel').value = n.title;
+    el('picked').hidden = false;
+    el('picked-thumb').innerHTML = n.cover_url
+      ? '<img src="' + S.esc(n.cover_url) + '" alt="">'
+      : '';
+    el('picked-title').textContent = n.title;
+    el('picked-author').textContent = n.author;
+    closeList();
+    if (!silent) el('f-body').focus();
+  }
+
+  function clearSelection() {
+    selected = null;
+    el('picked').hidden = true;
+    el('f-novel').value = '';
+    el('f-novel').focus();
+  }
+
+  /* ---------- الإكمال التلقائي ---------- */
+  var list = el('ac-list');
+  var active = -1;
+  var matches = [];
+
+  function closeList() { list.hidden = true; el('f-novel').setAttribute('aria-expanded', 'false'); active = -1; }
+
+  function search(q) {
+    var nq = S.norm(q);
+    if (!nq) return [];
+    var tokens = nq.split(' ');
+    return novels.map(function (n) {
+      var hay = S.norm(n.title + ' ' + (n.title_en || '') + ' ' + n.author);
+      var hit = tokens.every(function (t) { return hay.indexOf(t) > -1; });
+      if (!hit) return null;
+      var titleN = S.norm(n.title);
+      var score = 0;
+      if (titleN.indexOf(nq) === 0) score += 6;
+      else if (titleN.indexOf(nq) > -1) score += 4;
+      else if (hay.indexOf(nq) > -1) score += 2;
+      if (n.review_count > 0) score += 1;
+      return { n: n, score: score };
+    }).filter(Boolean)
+      .sort(function (a, b) { return b.score - a.score || a.n.title.localeCompare(b.n.title, 'ar'); })
+      .slice(0, 7)
+      .map(function (x) { return x.n; });
+  }
+
+  function renderList() {
+    if (!matches.length) {
+      list.innerHTML = '<li class="ac-empty">لا رواية بهذا الاسم في الكتالوج بعد.</li>';
+      list.hidden = false;
+      el('f-novel').setAttribute('aria-expanded', 'true');
+      return;
+    }
+    list.innerHTML = matches.map(function (n, i) {
+      return '<li class="ac-item" role="option" id="ac-' + i + '" aria-selected="' + (i === active) + '" data-i="' + i + '">' +
+        '<span class="thumb">' + (n.cover_url ? '<img src="' + S.esc(n.cover_url) + '" alt="">' : '') + '</span>' +
+        '<span class="meta"><span class="tt">' + S.esc(n.title) + '</span><br><span class="aa">' + S.esc(n.author) + '</span></span>' +
+        '</li>';
+    }).join('');
+    list.hidden = false;
+    el('f-novel').setAttribute('aria-expanded', 'true');
+    S.coverFallbacks(list);
+  }
+
+  el('f-novel').addEventListener('input', function () {
+    var q = this.value;
+    if (selected && S.norm(q) !== S.norm(selected.title)) { selected = null; el('picked').hidden = true; }
+    matches = search(q);
+    active = matches.length ? 0 : -1;
+    if (!q.trim()) { closeList(); return; }
+    renderList();
+  });
+
+  el('f-novel').addEventListener('keydown', function (e) {
+    if (list.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, matches.length - 1); renderList(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); renderList(); }
+    else if (e.key === 'Enter') {
+      if (active > -1 && matches[active]) { e.preventDefault(); selectNovel(matches[active]); }
+    } else if (e.key === 'Escape') { closeList(); }
+  });
+
+  list.addEventListener('click', function (e) {
+    var li = e.target.closest('.ac-item');
+    if (!li) return;
+    var n = matches[+li.getAttribute('data-i')];
+    if (n) selectNovel(n);
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.ac')) closeList();
+  });
+
+  el('picked-clear').addEventListener('click', clearSelection);
+
+  /* ---------- النجوم ---------- */
+  var rateLabels = { 1: 'نجمة واحدة', 2: 'نجمتان', 3: 'ثلاث نجوم', 4: 'أربع نجوم', 5: 'خمس نجوم' };
+  document.querySelectorAll('input[name=rating]').forEach(function (input) {
+    input.addEventListener('change', function () {
+      rating = +this.value;
+      el('rate-value').textContent = rateLabels[rating] || '';
+    });
+  });
+
+  /* ---------- الإرسال ---------- */
+  function showMsg(kind, text, html) {
+    var ok = el('msg-ok'), err = el('msg-err');
+    ok.hidden = err.hidden = true;
+    var box = kind === 'ok' ? ok : err;
+    if (html) box.innerHTML = text; else box.textContent = text;
+    box.hidden = false;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  el('review-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var body = el('f-body').value.trim();
+    var name = el('f-name').value.trim();
+    var email = el('f-email').value.trim();
+    var hp = el('f-website').value;
+
+    if (!selected) return showMsg('err', 'اختر الرواية أولًا من قائمة العناوين.');
+    if (!rating) return showMsg('err', 'اختر تقييمك من خمس نجوم.');
+    if (body.length < 3) return showMsg('err', 'اكتب مراجعتك أولًا (٣ أحرف على الأقل).');
+    if (name.length < 2) return showMsg('err', 'اكتب اسمك.');
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return showMsg('err', 'اكتب بريدًا إلكترونيًا صحيحًا.');
+
+    var btn = el('submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ النشر…';
+    try {
+      await S.rpc('submit_review', {
+        p_novel_id: selected.novel_id, p_rating: rating, p_body: body,
+        p_name: name, p_email: email, p_honeypot: hp
+      });
+      var link = 'reviews.html?novel=' + encodeURIComponent(selected.slug);
+      showMsg('ok', 'نُشرت مراجعتك. شكرًا لك. <a href="' + link + '">اقرأها على صفحة الرواية</a>', true);
+      el('review-form').reset();
+      el('picked').hidden = true;
+      el('rate-value').textContent = '';
+      selected = null; rating = 0;
+      await loadNovels();
+      renderIndex(); renderCatalogue();
+      if (currentSlug) showNovel(currentSlug);
+    } catch (err) {
+      showMsg('err', err.message || 'تعذّر نشر المراجعة. حاول مرة أخرى.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'انشر مراجعتي';
+    }
+  });
+
+  /* ---------- بدء ---------- */
+  (async function init() {
+    try {
+      await loadNovels();
+      renderIndex();
+      renderCatalogue();
+      if (currentSlug) await showNovel(currentSlug);
+    } catch (err) {
+      el('index-empty').hidden = false;
+      el('index-empty').textContent = 'تعذّر تحميل الرفّ الآن: ' + err.message;
+    }
+  })();
+})();
