@@ -324,6 +324,23 @@
       if (opt.chapters.length) parts += pageBreak();
     }
 
+    /* The credits page: part of the delivered file, naming the proofreader
+       and the house. Only a delivery carries it, never a plain export. */
+    if (opt.credits && (opt.credits.proofreader || opt.credits.site)) {
+      parts += pageBreak();
+      parts += para(run('تدقيق', true, false, CFG.sz + 8), { align: 'center', after: 360 });
+      if (opt.credits.proofreader) {
+        parts += para(run('دقّق هذا العمل: ' + opt.credits.proofreader, false, false, CFG.sz), { align: 'center', after: 160 });
+      }
+      if (opt.credits.site) {
+        parts += para(run(opt.credits.site, false, false, CFG.sz), { align: 'center', after: 160 });
+      }
+      if (opt.credits.note) {
+        parts += para(run(opt.credits.note, false, true, CFG.sz - 2), { align: 'center', after: 160 });
+      }
+      parts += pageBreak();
+    }
+
     opt.chapters.forEach(function (ch, i) {
       if (i > 0) parts += pageBreak();
       if (ch.title) parts += headingParagraph(ch.title, 6);
