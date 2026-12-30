@@ -101,3 +101,81 @@
     .then(function (rows) { if (rows && rows.length) render(rows[0]); })
     .catch(function () {});
 })();
+
+/* ---------- تقديم العمل ---------- */
+(function () {
+  var form = document.getElementById('comp-form');
+  if (!form) return;
+  var msg = document.getElementById('comp-msg');
+  var PDF = 'application/pdf';
+
+  function say(text, bad) {
+    if (!msg) return;
+    msg.hidden = false;
+    msg.textContent = text;
+    msg.style.color = bad ? '#a33' : '';
+  }
+
+  function isPdf(file) {
+    return file && (file.type === PDF || /\.pdf$/i.test(file.name || ''));
+  }
+
+  function countPages(file) {
+    return file.arrayBuffer().then(function (buf) {
+      var s = new TextDecoder('latin1').decode(new Uint8Array(buf));
+      var m = s.match(/\/Type\s*\/Page[^s]/g);
+      return m ? m.length : 0;
+    });
+  }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var summary = document.getElementById('comp-summary').files[0];
+    var work = document.getElementById('comp-work').files[0];
+    if (!isPdf(summary)) return say('الملخص لازم يكون ملف PDF.', true);
+    if (!isPdf(work)) return say('العمل نفسه لازم يكون ملف PDF.', true);
+    var pages = 0;
+    try { pages = await countPages(summary); } catch (err) { pages = 0; }
+    if (!pages) return say('تعذّر قراءة عدد صفحات الملخص. أعد تصديره كملف PDF عادي وحاول تاني.', true);
+    if (pages < 2 || pages > 10) return say('الملخص لازم يكون من صفحتين إلى عشر صفحات. ملفك ' + pages + ' صفحة.', true);
+    say('جارٍ الإرسال…');
+    try {
+      var auth = null;
+      try { auth = JSON.parse(localStorage.getItem('sb-yjvwpdsirrdfumobttne-auth-token') || 'null'); } catch (x) {}
+      if (!auth || !auth.access_token) return say('سجّل الدخول الأول، وبعدها ارجع قدّم عملك.', true);
+      var uid = auth.user && auth.user.id;
+      var stamp = Date.now();
+      var put = function (path, file) {
+        return fetch(URL + '/storage/v1/object/competition/' + path, {
+          method: 'POST',
+          headers: { apikey: KEY, Authorization: 'Bearer ' + auth.access_token, 'x-upsert': 'false', 'Content-Type': PDF },
+          body: file
+        }).then(function (r) { if (!r.ok) throw new Error('upload'); return path; });
+      };
+      var sp = await put(uid + '/summary-' + stamp + '.pdf', summary);
+      var wp = await put(uid + '/work-' + stamp + '.pdf', work);
+      var row = {
+        user_id: uid,
+        author_name: document.getElementById('comp-author').value.trim(),
+        work_title: document.getElementById('comp-title').value.trim(),
+        word_count: parseInt(document.getElementById('comp-words').value, 10) || null,
+        category: document.getElementById('comp-category').value,
+        summary_path: sp,
+        work_path: wp,
+        national_id: document.getElementById('comp-national').value.trim(),
+        email: document.getElementById('comp-email').value.trim(),
+        phone: document.getElementById('comp-phone').value.trim()
+      };
+      var r = await fetch(URL + '/rest/v1/competition_entries', {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + auth.access_token, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(row)
+      });
+      if (!r.ok) throw new Error('insert');
+      form.reset();
+      say('وصل عملك. مش هيظهر لأحد قبل اعتماد الإدارة، وهيوصلك رد على الإيميل اللي كتبته.');
+    } catch (err) {
+      say('ما قدرناش نرسل العمل. جرّب تاني بعد شوية.', true);
+    }
+  });
+})();
