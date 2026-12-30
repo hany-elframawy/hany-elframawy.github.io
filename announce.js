@@ -200,7 +200,11 @@
           ' سيبقى في انتظار مراجعة هاني الفرماوي، وسيظهر هنا إذا اعتُمد.');
       }
     } catch (err) {
-      showMsg('err', 'تعذّر إرسال الإعلان: ' + S.esc(err.message || '') );
+      var msg = err.message || '';
+      if (/timeout|57014|statement/i.test(msg)) {
+        msg = 'تأخر التحقق من الرقم أكثر من المسموح. أعد المحاولة بعد لحظات، ولم يُنشر شيء.';
+      }
+      showMsg('err', 'تعذّر إرسال الإعلان: ' + S.esc(msg));
     } finally {
       btn.disabled = false;
       btn.textContent = 'أرسل الإعلان للتحقق';

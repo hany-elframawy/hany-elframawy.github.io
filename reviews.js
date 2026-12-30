@@ -60,13 +60,20 @@
     };
   }
 
+  function revCount(n) {
+    if (n === 1) return 'مراجعة واحدة';
+    if (n === 2) return 'مراجعتان';
+    if (n >= 3 && n <= 10) return S.ar(n) + ' مراجعات';
+    return S.ar(n) + ' مراجعة';
+  }
+
   function scoreLine(n) {
     if (!n.review_count) {
       return '<span class="none">لا مراجعات بعد — كن أول من يكتب مراجعة لهذه الرواية</span>';
     }
     return S.stars(Number(n.avg_rating), true) +
       '<span class="rate-avg">' + S.arDec(Number(n.avg_rating)) + '</span>' +
-      '<span class="rate-count">من ٥ · ' + S.ar(n.review_count) + (n.review_count === 1 ? ' مراجعة' : ' مراجعة') + '</span>';
+      '<span class="rate-count">من ٥ · ' + revCount(n.review_count) + '</span>';
   }
 
   function card(n) {
@@ -88,7 +95,7 @@
     el('index-grid').innerHTML = withReviews.map(card).join('');
     el('index-empty').hidden = withReviews.length > 0;
     el('index-count').textContent = withReviews.length
-      ? S.ar(withReviews.length) + ' رواية · ' + S.ar(novels.reduce(function (s, n) { return s + n.review_count; }, 0)) + ' مراجعة'
+      ? S.ar(withReviews.length) + ' رواية · ' + revCount(novels.reduce(function (s, n) { return s + n.review_count; }, 0))
       : '';
     S.coverFallbacks(el('index-grid'));
 
@@ -129,7 +136,7 @@
       el('novel-reviews-count').textContent = '';
       return;
     }
-    el('novel-reviews-count').textContent = S.ar(list.length) + ' مراجعة';
+    el('novel-reviews-count').textContent = revCount(list.length);
     box.innerHTML = '<ul class="review-list">' + list.map(function (r) {
       return '<li class="review">' +
         '<div class="review-head">' +
