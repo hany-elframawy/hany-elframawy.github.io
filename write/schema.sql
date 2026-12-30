@@ -26,10 +26,10 @@ create table if not exists public.works (
                  check (char_length(title) between 1 and 160),
   subtitle     text check (subtitle is null or char_length(subtitle) <= 160),
   kind         text not null default 'novel'
-                 check (kind in ('novel','screenplay','short_story')),
+                 check (kind in ('novel','series','short_story','screenplay','tv_series','nonfiction')),
   author_name  text check (author_name is null or char_length(author_name) <= 120),
   typeface     text not null default 'naskh'
-                 check (typeface in ('naskh','amiri','system')),
+                 check (typeface in ('naskh','amiri','plex','system')),
   font_size    int  not null default 20 check (font_size between 14 and 34),
   line_height  numeric(3,2) not null default 2.00
                  check (line_height between 1.40 and 3.00),
@@ -320,7 +320,28 @@ grant execute on function public.admin_workspace_stats() to authenticated;
 -- 6b. If an older copy of this file already created works, add kind.
 -- ------------------------------------------------------------
 alter table public.works add column if not exists kind text not null default 'novel'
-  check (kind in ('novel','screenplay','short_story'));
+  check (kind in ('novel','series','short_story','screenplay','tv_series','nonfiction'));
+
+-- ------------------------------------------------------------
+-- 6c. The writer picks one of six types when the work is created, and the
+--     screenplay face needs 'plex' to be a legal typeface. Both lists are
+--     widened here for a database created by an older copy of this file.
+-- ------------------------------------------------------------
+do $widen$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+    where conrelid = 'public.works'::regclass and contype = 'c'
+      and (pg_get_constraintdef(oid) ilike '%screenplay%' or pg_get_constraintdef(oid) ilike '%naskh%')
+  loop
+    execute format('alter table public.works drop constraint %I', c.conname);
+  end loop;
+  alter table public.works add constraint works_kind_check
+    check (kind in ('novel','series','short_story','screenplay','tv_series','nonfiction'));
+  alter table public.works add constraint works_typeface_check
+    check (typeface in ('naskh','amiri','plex','system'));
+end $widen$;
 
 
 -- ============================================================
@@ -392,7 +413,7 @@ create table if not exists public.proof_jobs (
   id                    uuid primary key default gen_random_uuid(),
   request_id            uuid references public.proof_requests(id) on delete set null,
   work_id               uuid references public.works(id) on delete set null,
-  service               text not null default 'proofreading',
+  service               text not null,
   author_id             uuid not null references auth.users(id) on delete cascade,
   assignee_id           uuid references auth.users(id) on delete set null,
   word_count            int  not null check (word_count >= 0),
@@ -422,13 +443,13 @@ create policy jobs_admin_read on public.proof_jobs
 
 create or replace function public.proof_jobs_before()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare r record; q record;
+declare r record; q record; v_unit text; v_units int; v_frozen boolean := false;
 begin
   if tg_op = 'INSERT' then
     if new.client_price_per_word is null or new.payout_per_word is null then
-      select * into r from public.service_rates
-        where service = 'proofreading' and role = 'proofreader' and active
-        order by created_at desc limit 1;
+      select sr.* into r from public.service_rates sr
+        where sr.service = new.service and sr.active
+        order by sr.created_at desc limit 1;
       if not found then raise exception 'no_active_rate'; end if;
       new.client_price_per_word := coalesce(new.client_price_per_word, r.client_price_per_word);
       new.payout_per_word       := coalesce(new.payout_per_word, r.payout_per_word);
@@ -437,12 +458,31 @@ begin
     -- the VAT rate is the one frozen on the request, not today's
     if new.request_id is not null then
       select * into q from public.proof_requests where id = new.request_id;
-      new.vat_bp := coalesce(q.vat_bp, new.vat_bp);
+      if found then
+        v_frozen := true;
+        new.vat_bp := coalesce(q.vat_bp, new.vat_bp);
+      end if;
     end if;
-    new.client_total := new.client_price_per_word * new.word_count;
-    new.client_vat   := round(new.client_total::numeric * new.vat_bp / 10000)::int;
-    new.client_gross := new.client_total + new.client_vat;
-    new.payout_total := new.payout_per_word * new.word_count;
+    -- a service is priced by its own unit: a word, a thousand words, or the
+    -- work itself. Counting words for a cover would multiply its price by the
+    -- manuscript's length.
+    select sv.unit into v_unit from public.services sv where sv.code = new.service;
+    v_units := case coalesce(v_unit, 'word')
+                 when 'word' then new.word_count
+                 when '1000_words' then greatest(1, ceil(new.word_count / 1000.0)::int)
+                 else 1 end;
+    if v_frozen then
+      -- what the writer was quoted is what the job carries, to the piastre
+      new.client_total := coalesce(q.client_total, new.client_price_per_word * v_units);
+      new.client_vat   := coalesce(q.client_vat,
+                             round(new.client_total::numeric * new.vat_bp / 10000)::int);
+      new.client_gross := coalesce(q.client_gross, new.client_total + new.client_vat);
+    else
+      new.client_total := new.client_price_per_word * v_units;
+      new.client_vat   := round(new.client_total::numeric * new.vat_bp / 10000)::int;
+      new.client_gross := new.client_total + new.client_vat;
+    end if;
+    new.payout_total := new.payout_per_word * v_units;
     /* الهامش صافي، من غير الضريبة: الضريبة مش دخل، دي أمانة للضرائب */
     new.margin       := new.client_total - new.payout_total;
     new.updated_at   := now();
@@ -492,10 +532,10 @@ begin
     raise exception 'job_exists';
   end if;
   insert into public.proof_jobs
-    (request_id, work_id, author_id, assignee_id, word_count, status,
+    (request_id, work_id, author_id, assignee_id, word_count, status, service,
      client_price_per_word, payout_per_word, currency)
   select p_request_id, r.work_id, r.owner_id, p_assignee, r.word_count,
-         case when p_assignee is null then 'new' else 'assigned' end,
+         case when p_assignee is null then 'new' else 'assigned' end, r.service,
          q.client_price_per_word, q.payout_per_word, q.currency
     from (select 1) one
     left join public.proof_quotes q on q.request_id = p_request_id
@@ -651,6 +691,11 @@ grant execute on function public.admin_remove_staff(uuid) to authenticated;
 -- select has_table_privilege('anon', 'public.chapters', 'select') as anon_can_read_chapters,
 --        has_table_privilege('anon', 'public.works',    'select') as anon_can_read_works;
 
+-- The job's service comes from its request. It used to default to
+-- 'proofreading', which silently turned a cover or an editorial job into a
+-- proofreading job: the wrong pool, the wrong role, the wrong figures.
+alter table public.proof_jobs alter column service drop default;
+
 -- ============================================================
 -- 9. Proofreading workflow: selection and quote, the pool and
 --    the deadline, per-chapter delivery, ratings, the 3.5 floor.
@@ -779,9 +824,16 @@ end; $$;
 -- accepting claims the job and starts the clock, in one statement
 create or replace function public.staff_accept_job(p_job uuid)
 returns timestamptz language plpgsql security definer set search_path = '' as $$
-declare v_due timestamptz;
+declare v_due timestamptz; v_role text;
 begin
-  if not public.has_role('proofreader') then raise exception 'not_a_proofreader' using errcode = '42501'; end if;
+  -- the job's own service names the role that may take it: a proofreading job
+  -- is a proofreader's, an editorial report is a reader's, a cover is a
+  -- designer's. staff_pool already shows the job by the same rule.
+  select coalesce(s.role, 'proofreader') into v_role
+    from public.proof_jobs j left join public.services s on s.code = j.service
+   where j.id = p_job;
+  if v_role is null then raise exception 'no_such_job' using errcode = '42501'; end if;
+  if not public.has_role(v_role) then raise exception 'not_your_role' using errcode = '42501'; end if;
   update public.proof_jobs
      set assignee_id = auth.uid(), status = 'in_progress', accepted_at = now()
    where id = p_job and assignee_id is null and status = 'new'
@@ -1638,8 +1690,8 @@ begin
   v_units := case svc.unit when 'word' then v_words
                            when '1000_words' then greatest(1, ceil(v_words / 1000.0)::int)
                            else 1 end;
-  select * into r from public.service_rates
-    where service = p_service and active order by created_at desc limit 1;
+  select sr.* into r from public.service_rates sr
+    where sr.service = p_service and sr.active order by sr.created_at desc limit 1;
   if not found then raise exception 'no_active_rate'; end if;
   v_net := greatest(r.client_price_per_word * v_units, coalesce(r.min_net, 0));
   v_vat := round(v_net::numeric * r.vat_bp / 10000)::int;
@@ -1665,7 +1717,8 @@ begin
     return query select v_id, p_service, 0, 0, 0, q.currency;
     return;
   end if;
-  select * into r from public.service_rates where service = p_service and active order by created_at desc limit 1;
+  select sr.* into r from public.service_rates sr
+    where sr.service = p_service and sr.active order by sr.created_at desc limit 1;
   insert into public.proof_requests (owner_id, work_id, kind, service, word_count, chapter_count, chapter_ids,
                                      contact_name, contact, note, brief,
                                      client_price_per_word, client_total, vat_bp, client_vat, client_gross, currency)
