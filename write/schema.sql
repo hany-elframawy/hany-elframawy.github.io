@@ -236,7 +236,17 @@ create trigger works_touch_t before update on public.works
 
 create or replace function public.chapters_touch()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_words int;
 begin
+  -- the counts are the database's, not the page's: whatever the client sent is
+  -- overwritten from the body, so a quote can never rest on a number the writer chose.
+  new.char_count := coalesce(char_length(new.body), 0);
+  if btrim(coalesce(new.body, '')) = '' then
+    v_words := 0;
+  else
+    v_words := array_length(regexp_split_to_array(btrim(new.body), '\s+'), 1);
+  end if;
+  new.word_count := coalesce(v_words, 0);
   if tg_op = 'UPDATE' then
     new.updated_at := now();
     if new.owner_id <> old.owner_id then raise exception 'immutable_owner'; end if;
@@ -796,15 +806,17 @@ drop trigger if exists proof_jobs_snapshot_t on public.proof_jobs;
 create trigger proof_jobs_snapshot_t after insert on public.proof_jobs
   for each row execute function public.proof_jobs_snapshot();
 
+drop function if exists public.staff_job_text(uuid);
 create or replace function public.staff_job_text(p_job uuid)
-returns table (chapter_id uuid, title text, ord int, original_text text, delivered_text text)
+returns table (chapter_id uuid, title text, ord int, original_text text, delivered_text text, kind text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not exists (select 1 from public.proof_jobs j
                   where j.id = p_job and j.assignee_id = auth.uid()) then
     raise exception 'not_your_job' using errcode = '42501';
   end if;
-  return query select pc.chapter_id, pc.title, pc.position as ord, pc.original_text, pc.delivered_text
+  return query select pc.chapter_id, pc.title, pc.position as ord, pc.original_text, pc.delivered_text,
+                      (select w.kind from public.proof_jobs j2 join public.works w on w.id = j2.work_id where j2.id = p_job)
     from public.proof_chapters pc where pc.job_id = p_job order by pc.position;
 end; $$;
 
@@ -824,15 +836,17 @@ begin
 end; $$;
 
 -- the writer's copy: only after the job is done
+drop function if exists public.author_job_text(uuid);
 create or replace function public.author_job_text(p_job uuid)
-returns table (chapter_id uuid, title text, ord int, original_text text, delivered_text text)
+returns table (chapter_id uuid, title text, ord int, original_text text, delivered_text text, kind text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not exists (select 1 from public.proof_jobs j
                   where j.id = p_job and j.author_id = auth.uid() and j.status = 'done') then
     raise exception 'not_ready' using errcode = '42501';
   end if;
-  return query select pc.chapter_id, pc.title, pc.position as ord, pc.original_text, pc.delivered_text
+  return query select pc.chapter_id, pc.title, pc.position as ord, pc.original_text, pc.delivered_text,
+                      (select w.kind from public.proof_jobs j2 join public.works w on w.id = j2.work_id where j2.id = p_job)
     from public.proof_chapters pc where pc.job_id = p_job order by pc.position;
 end; $$;
 
@@ -1239,6 +1253,31 @@ grant execute on function public.admin_ledger() to authenticated;
 grant execute on function public.admin_record_payout(uuid, int, text) to authenticated;
 grant execute on function public.admin_void_charge(bigint, text) to authenticated;
 grant execute on function public.admin_settle_debt(bigint) to authenticated;
+
+
+-- ============================================================
+-- 11. The house settles by hand, so it needs the rows.
+-- ============================================================
+create or replace function public.admin_ledger_entries(p_limit int default 200)
+returns table (id bigint, created_at timestamptz, user_id uuid, display_name text, kind text, state text,
+               amount int, currency text, job_id uuid, work_title text, note text, release_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  return query
+    select l.id, l.created_at, l.user_id, coalesce(p.display_name, s.display_name, ''),
+           l.kind, l.state, l.amount, l.currency, l.job_id, coalesce(w.title, ''), l.note, l.release_at
+      from public.ledger_entries l
+      left join public.profiles p on p.id = l.user_id
+      left join public.staff s on s.user_id = l.user_id
+      left join public.proof_jobs j on j.id = l.job_id
+      left join public.works w on w.id = j.work_id
+     order by l.created_at desc
+     limit greatest(1, least(coalesce(p_limit, 200), 500));
+end; $$;
+
+revoke all on function public.admin_ledger_entries(int) from public, anon;
+grant execute on function public.admin_ledger_entries(int) to authenticated;
 
 
 commit;
