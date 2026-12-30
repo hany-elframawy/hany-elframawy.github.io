@@ -275,11 +275,18 @@
       <h2>تقديم العمل</h2>
       <p id="comp-state" class="comp-closed">التقديم مقفول حاليًا حتى تُعلن المواعيد.</p>
       <form id="comp-form" class="comp-form" hidden>
+        <label>اسم الكاتب<input type="text" id="comp-author" required></label>
         <label>اسم العمل<input type="text" id="comp-title" required></label>
-        <label>اسمك كما تريد ظهوره<input type="text" id="comp-author" required></label>
-        <label>الفئة<select id="comp-category"></select></label>
-        <label>نبذة عن العمل<textarea id="comp-synopsis" rows="4"></textarea></label>
-        <button class="btn" type="submit" disabled>أرسل العمل</button>
+        <label>عدد الكلمات<input type="number" id="comp-words" min="1" required></label>
+        <label>الفئة المراد الاشتراك بها<select id="comp-category" required></select></label>
+        <label>ملخص العمل (PDF، من صفحتين إلى عشر)<input type="file" id="comp-summary" accept="application/pdf,.pdf" required></label>
+        <label>العمل نفسه (PDF)<input type="file" id="comp-work" accept="application/pdf,.pdf" required></label>
+        <label>الرقم القومي أو رقم جواز السفر<input type="text" id="comp-national" required autocomplete="off"></label>
+        <p class="hint">يُستخدم لصرف الجائزة لو فزت، ولا يراه إلا الإدارة، ولا يظهر في أي صفحة عامة ولا يُرسل في بريد.</p>
+        <label>الإيميل للتواصل<input type="email" id="comp-email" required autocomplete="email"></label>
+        <label>رقم التليفون للتواصل<input type="tel" id="comp-phone" required autocomplete="tel"></label>
+        <button class="btn" type="submit" id="comp-send">أرسل العمل</button>
+        <p class="hint" id="comp-msg" hidden></p>
       </form>
       <p class="hint">النموذج موجود ومكتمل، ويُفتح تلقائيًا لحظة فتح الإدارة للتقديم.</p>
     </div>
