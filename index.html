@@ -33,38 +33,13 @@
  "@context": "https://schema.org",
  "@graph": [
   {
-   "@type": "Person",
-   "@id": "https://hany-elframawy.github.io/#person",
-   "name": "هاني الفرماوي",
-   "alternateName": "Hany Elframawy",
-   "jobTitle": "كاتب فانتازيا وتاريخ وغموض",
-   "url": "https://hany-elframawy.github.io/",
-   "alumniOf": {
-    "@type": "CollegeOrUniversity",
-    "name": "Menoufia University"
-   },
-   "sameAs": [
-    "https://www.goodreads.com/author/show/63926053.Hany_Elframawy",
-    "https://www.abjjad.com/author/3711467521/%D9%87%D8%A7%D9%86%D9%8A-%D8%A7%D9%84%D9%81%D8%B1%D9%85%D8%A7%D9%88%D9%8A",
-    "https://payhip.com/EgyptosPublishing",
-    "https://www.smashwords.com/profile/view/HanyElframawy",
-    "https://www.librarything.com/a/33406865/Hany-Elframawy"
-   ],
-   "founderOf": {
-    "@id": "https://hany-elframawy.github.io/#org"
-   }
-  },
-  {
    "@type": "Organization",
    "@id": "https://hany-elframawy.github.io/#org",
    "name": "Egyptos Publishing and Writing Services",
    "url": "https://hany-elframawy.github.io/",
    "sameAs": [
     "https://payhip.com/EgyptosPublishing"
-   ],
-   "founder": {
-    "@id": "https://hany-elframawy.github.io/#person"
-   }
+   ]
   },
   {
    "@type": "WebSite",
@@ -122,19 +97,12 @@
 .out-rows a:hover{border-bottom-color:var(--accent,#a2542f)}
 .out-by{font-size:.74rem;color:var(--muted,#8a7f6d);margin-left:-4px}
 
-/* لوحة المؤسس قبل وصول صورته: مقصودة لا ناقصة */
-.founder-plate{flex-direction:column;gap:10px;border:1px solid var(--line,#e3dccd);background:linear-gradient(180deg,#fdfaf3,#f6efe2)}
-.founder-plate img{opacity:.9}
-.founder-plate .plate-name{font-family:"Amiri",serif;font-size:1.05rem;color:var(--ink,#2a2119);line-height:1.4}
-.founder-plate .plate-line{font-size:.76rem;color:var(--muted,#8a7f6d);letter-spacing:.04em}
 
 /* الصفحة الرئيسية: الرفّ أساسي، والمقالات عمود على الشمال */
 .home-h1{font-family:"Amiri",serif;font-size:2.15rem;line-height:1.3;margin:30px 0 8px;color:var(--ink,#2a2119)}
 .home-note{margin:0 0 24px;font-size:.95rem;line-height:1.95;color:var(--muted,#8a7f6d);max-width:64ch}
 .home-more{margin:30px 0 0}
 .shelf-empty{list-style:none;color:var(--muted,#8a7f6d);font-size:.95rem;padding:22px 0}
-.founder-contact{margin-top:14px}
-.founder .profiles{margin-top:8px}
 @media (max-width:760px){
   .home-h1{font-size:1.7rem;margin-top:22px}
   .home-note{font-size:.9rem}
@@ -232,7 +200,7 @@
       <a href="reviews.html">رفّ القراء</a>
       <a href="announce.html">روايتي</a>
       <a href="readers.html">للقراء</a>
-      <a href="#founder">تواصل</a>
+      <a href="founder.html#contact">تواصل</a>
       <a href="market/index.html">سوق السيناريوهات</a>
       <a href="services.html">خدمات النشر</a>
     </nav>
@@ -266,28 +234,7 @@
 </div>
 </main>
 
-  <section id="founder" class="founder">
-    <div class="wrap">
-      <h2>المؤسس</h2>
-      <div class="founder-grid">
-        <div class="founder-photo founder-plate">
-          <img src="egyptos-mark.png" alt="" width="72" height="72" loading="lazy">
-          <span class="plate-name">هاني الفرماوي</span>
-          <span class="plate-line">مؤسس الموقع</span>
-        </div>
-        <div class="founder-body">
-          <h3>هاني الفرماوي</h3>
-          <p>كاتب فانتازيا وتاريخ وغموض، ومؤسس Egyptos Publishing and Writing Services. كتب «يويافرينيا: محظية يوشيوارا» الصادرة عن دار تنوين للنشر، و«مخطوطة العشاء الأخير» التي تدور في الإسكندرية سنة ٢٥٠ ميلادية وصدرت بالعربية والإنجليزية والفرنسية والألمانية والإسبانية والإيطالية، و«الماركيز» (٢٠٢٦). أسّس Egyptos Publishing and Writing Services لنشر رواياته وبيعها للقارئ مباشرة.</p>
-          <p class="founder-contact">للمراسلة بخصوص الحقوق والترجمة والدعوات: <a href="mailto:Hany.elframawy@hotmail.com">Hany.elframawy@hotmail.com</a></p>
-          <ul class="profiles">
-            <li><a href="https://www.goodreads.com/author/show/63926053.Hany_Elframawy">Goodreads</a></li>
-            <li><a href="https://payhip.com/EgyptosPublishing">Payhip</a></li>
-            <li><a href="https://www.abjjad.com/author/3711467521/%D9%87%D8%A7%D9%86%D9%8A-%D8%A7%D9%84%D9%81%D8%B1%D9%85%D8%A7%D9%88%D9%8A">أبجد</a></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
+
 
 <footer>
   <div class="wrap">
