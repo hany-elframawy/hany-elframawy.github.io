@@ -103,7 +103,10 @@
       /* Arabic-Indic digits, but ASCII separators: the Arabic decimal and
          group marks are almost invisible, and a reader takes ١٬٠٠٥٫٦٤ for a
          six-figure sum. One rule for every money figure on every screen. */
-      return new Intl.NumberFormat('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      /* Arabic-Indic digits with an ASCII comma and point. A whole amount
+         drops its ".00": a point between digits at this size is invisible, and
+         "٣٤٢.٠٠" then reads as 34200. */
+      return new Intl.NumberFormat('ar-EG', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
         .format(n).replace(/\u066C/g, ',').replace(/\u066B/g, '.') + ' ج.م';
     } catch (e) { return n.toFixed(2) + ' ج.م'; }
   }
