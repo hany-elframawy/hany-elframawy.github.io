@@ -203,6 +203,7 @@
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
     '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Default Extension="png" ContentType="image/png"/>' +
     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
     '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
     '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
@@ -213,6 +214,11 @@
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
     '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+    '</Relationships>';
+
+  var FOOTER_RELS = HEAD +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/egyptos-mark.png"/>' +
     '</Relationships>';
 
   var DOC_RELS = HEAD +
@@ -226,13 +232,29 @@
      direction; the Latin name sits at the far end of the same line, and the
      page number is a real PAGE field so it follows the printed pages.
      This exists only in the exported file: it is never part of the text. */
-  function stampXml() {
+  function stampXml(hasMark) {
     var sz = 16;
     var face = xesc(CFG.cs);
     var latin = '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="' + face + '"/>' +
       '<w:color w:val="auto"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr>';
     var arabic = '<w:rPr><w:rtl/><w:rFonts w:ascii="' + face + '" w:hAnsi="' + face + '" w:cs="' + face + '"/>' +
       '<w:color w:val="auto"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr>';
+    var emu = 114300; /* 9pt tall, the mark is square */
+    var mark = hasMark
+      ? '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
+        '<wp:extent cx="' + emu + '" cy="' + emu + '"/>' +
+        '<wp:effectExtent l="0" t="0" r="0" b="0"/>' +
+        '<wp:docPr id="1" name="Egyptos"/>' +
+        '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+        '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:nvPicPr><pic:cNvPr id="1" name="egyptos-mark.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
+        '<pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + emu + '" cy="' + emu + '"/></a:xfrm>' +
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>' +
+        '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>' +
+        '<w:r>' + latin + '<w:t xml:space="preserve">  </w:t></w:r>'
+      : '';
     var field =
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="begin"/></w:r>' +
       '<w:r>' + arabic + '<w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>' +
@@ -240,12 +262,17 @@
       '<w:r>' + arabic + '<w:t>1</w:t></w:r>' +
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="end"/></w:r>';
     return HEAD +
-      '<w:ftr ' + W + '>' +
-      '<w:p><w:pPr><w:tabs><w:tab w:val="right" w:pos="9070"/></w:tabs><w:bidi/>' +
+      '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"' +
+      ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"' +
+      ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">' +
+      '<w:p><w:pPr><w:tabs><w:tab w:val="center" w:pos="4535"/><w:tab w:val="right" w:pos="9070"/></w:tabs>' +
+      '<w:bidi w:val="0"/>' +
       '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>' +
-      '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field +
-      '<w:r>' + latin + '<w:tab/></w:r>' +
+      '<w:r><w:tab/></w:r>' +
+      mark +
       '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(STAMP_NAME) + '</w:t></w:r>' +
+      '<w:r><w:tab/></w:r>' +
+      '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field +
       '</w:p>' +
       '</w:ftr>';
   }
@@ -281,6 +308,8 @@
   /* build({title, subtitle, author, kind, face, size, line, chapters, titlePage}) -> Uint8Array */
   function build(opt) {
     setCfg(opt);
+    var mark = opt.mark && opt.mark.length ? opt.mark : null;
+    var hasMark = !!mark;
     var title = opt.title || 'عمل بلا عنوان';
     var author = opt.author || '';
     var parts = '';
@@ -306,15 +335,20 @@
       '<w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/>' +
       '</w:sectPr></w:body></w:document>';
 
-    return zipStore([
+    var parts = [
       { name: '[Content_Types].xml', data: ENC.encode(CONTENT_TYPES) },
       { name: '_rels/.rels', data: ENC.encode(RELS) },
       { name: 'docProps/core.xml', data: ENC.encode(coreXml(title, author)) },
       { name: 'word/_rels/document.xml.rels', data: ENC.encode(DOC_RELS) },
       { name: 'word/styles.xml', data: ENC.encode(stylesXml()) },
-      { name: 'word/footer1.xml', data: ENC.encode(stampXml()) },
+      { name: 'word/footer1.xml', data: ENC.encode(stampXml(hasMark)) },
       { name: 'word/document.xml', data: ENC.encode(doc) }
-    ]);
+    ];
+    if (hasMark) {
+      parts.push({ name: 'word/media/egyptos-mark.png', data: mark });
+      parts.push({ name: 'word/_rels/footer1.xml.rels', data: ENC.encode(FOOTER_RELS) });
+    }
+    return zipStore(parts);
   }
 
   var api = { build: build, zipStore: zipStore, crc32: crc32, FACES: FACES, KINDS: KINDS };
