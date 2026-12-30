@@ -29,10 +29,25 @@
   /* Work types. Each one carries its own face, size and line spacing,
      because a screenplay set in a novel's face is unusable. Every face
      below is an OFL Google font: free to use and to ship. */
+  /* Six types, one card each when a work is created. The type is chosen by
+     the writer and stored on the work; it is never read off the title, and it
+     can be changed later without touching a letter of what was written. */
   var KINDS = {
-    novel:       { label: 'رواية', face: 'naskh', size: 20, line: 2.0 },
-    short_story: { label: 'مجموعة قصص', face: 'amiri', size: 19, line: 1.95 },
-    screenplay:  { label: 'سيناريو', face: 'plex', size: 17, line: 1.7 }
+    novel:       { label: 'رواية', unit: 'الفصل الأول', face: 'naskh', size: 20, line: 2.0,
+                   blurb: 'حكاية واحدة طويلة، فصول ورا بعض.', hint: '' },
+    series:      { label: 'سلسلة روايات', unit: 'الكتاب الأول — الفصل الأول', face: 'naskh', size: 20, line: 2.0,
+                   blurb: 'أكتر من كتاب في عالم واحد. العمل هنا السلسلة كلها.',
+                   hint: ' السلسلة بتتكتب كعمل واحد: «الكتاب الأول — الفصل الأول»، وبعدين فصول الكتاب الأول، وبعدها «الكتاب الثاني — الفصل الأول».' },
+    short_story: { label: 'قصة قصيرة', unit: 'القصة الأولى', face: 'amiri', size: 19, line: 1.95,
+                   blurb: 'قصة واحدة، أو مجموعة قصص في ملف واحد.', hint: '' },
+    screenplay:  { label: 'سيناريو فيلم', unit: 'المشهد الأول', face: 'plex', size: 17, line: 1.7,
+                   blurb: 'فيلم واحد. كل فصل هنا مشهد.',
+                   hint: ' السيناريو بيطلع بخط السيناريو وحجمه وتباعده، لكن من غير تنسيق عناصر السيناريو (سلاگلاين، أسماء المتكلمين، إندنتات الحوار) — ده لسه مش مبني.' },
+    tv_series:   { label: 'مسلسل', unit: 'الحلقة الأولى', face: 'plex', size: 17, line: 1.7,
+                   blurb: 'مسلسل. كل فصل هنا حلقة.',
+                   hint: ' المسلسل بيتكتب كعمل واحد وكل حلقة فصل. ونفس ملاحظة السيناريو: تنسيق عناصر السيناريو لسه مش مبني.' },
+    nonfiction:  { label: 'كتاب غير روائي', unit: 'المقدمة', face: 'naskh', size: 20, line: 2.0,
+                   blurb: 'كتاب فكري أو علمي أو مقال طويل، فصول ومواضيع.', hint: '' }
   };
   var FACES = [
     ['naskh', 'نسخ — Noto Naskh Arabic'],
@@ -92,6 +107,8 @@
   function msgFor(err) {
     var m = (err && (err.message || err.error_description || err.msg)) || '';
     if (/not_admin/.test(m)) return 'الأمر ده للمالك بس.';
+    if (/not_your_role/.test(m)) return 'الوظيفة دي مش لحسابك — الدور اللي عندك مش هو اللي الخدمة دي بتطلبه.';
+    if (/not_a_proofreader/.test(m)) return 'الوظيفة دي مش لحسابك — الدور اللي عندك مش هو اللي الخدمة دي بتطلبه.';
     if (/rate_limited/.test(m)) return 'محاولات كتير. استنى دقيقة وحاول تاني.';
     if (/Invalid login credentials|invalid_grant/i.test(m)) return 'الإيميل أو كلمة السر غلط.';
     if (/already registered|user_already_exists/i.test(m)) return 'الإيميل ده متسجل قبل كده.';
@@ -200,10 +217,10 @@
   async function loadWorks() {
     S.worksError = null;
     var r = await sb.from('works')
-      .select('id,title,subtitle,created_at,updated_at,last_wrote_at')
+      .select('id,title,subtitle,kind,created_at,updated_at,last_wrote_at')
       .order('updated_at', { ascending: false });
     if (r.error) { S.worksError = r.error; S.works = []; return; }
-    S.works = (r.data || []).filter(function (w) { return w.kind !== 'screenplay'; });
+    S.works = r.data || [];
     var meta = await sb.from('chapters').select('id,work_id,word_count,title');
     var agg = {};
     (meta.data || []).forEach(function (c) {
@@ -226,7 +243,7 @@
       return h`<li class="work-card">
         <div class="meta">
           <h2>${w.title}</h2>
-          <div class="sub">${w._n ? num(w._n) + ' فصل · ' + num(w._words) + ' كلمة' : 'فاضي'} · آخر كتابة ${when(w.last_wrote_at || w.updated_at)}</div>
+          <div class="sub">${kindName(w.kind)} · ${w._n ? num(w._n) + ' فصل · ' + num(w._words) + ' كلمة' : 'فاضي'} · آخر كتابة ${when(w.last_wrote_at || w.updated_at)}</div>
         </div>
         <div class="acts">
           <button type="button" data-act="open" data-id="${w.id}">افتح</button>
@@ -353,6 +370,48 @@
     }
   }
 
+  function kindName(k) { return (KINDS[k] || {}).label || k || '—'; }
+
+  /* The six cards. Nothing is created until one is chosen. */
+  function openKindPicker() {
+    var old = $('#kindpick');
+    if (old) { old.scrollIntoView({ block: 'center' }); return; }
+    var cards = Object.keys(KINDS).map(function (k) {
+      var v = KINDS[k];
+      return '<button type="button" class="kind-card" data-act="pick-kind" data-kind="' + k + '">'
+        + '<span class="kc-name">' + esc(v.label) + '</span>'
+        + '<span class="kc-blurb">' + esc(v.blurb) + '</span>'
+        + '<span class="kc-unit">يبدأ بـ: ' + esc(v.unit) + '</span>'
+        + '</button>';
+    }).join('');
+    var box = document.createElement('div');
+    box.className = 'kindpick';
+    box.id = 'kindpick';
+    box.innerHTML = '<div class="kindpick-in">'
+      + '<h2>نوع العمل إيه؟</h2>'
+      + '<p class="hint">الاختيار بيظبط شكل المساحة وأول وحدة في العمل. وتقدر تغيّره بعدين من جوه العمل، من غير ما يتغيّر حرف كتبته.</p>'
+      + '<div class="kind-grid">' + cards + '</div>'
+      + '<div class="kindpick-foot"><button type="button" class="ghost" data-act="close-kind">إلغاء</button></div>'
+      + '</div>';
+    document.body.appendChild(box);
+  }
+
+  async function createWork(kind) {
+    var k = KINDS[kind] || KINDS.novel;
+    if (S.creating) return;
+    S.creating = true;
+    var r = await sb.from('works').insert({
+      owner_id: S.session.user.id, title: 'عمل جديد', kind: kind,
+      typeface: k.face, font_size: k.size, line_height: k.line
+    }).select('id').maybeSingle();
+    S.creating = false;
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    S.pendingUnit = k.unit;
+    var kp = $('#kindpick');
+    if (kp) kp.remove();
+    location.hash = '#/w/' + r.data.id;
+  }
+
   function FACES_KINDS() {
     return Object.keys(KINDS).map(function (k) {
       return '<option value="' + k + '">' + esc(KINDS[k].label) + '</option>';
@@ -377,10 +436,7 @@
     var note = $('#typo-note');
     if (note) {
       var base = 'الخط والحجم والتباعد بيتنقلوا لملف الوورد زي ما هما هنا. ولو الخط مش متسطب على جهاز اللي هيفتح الملف، وورد بيستبدله بخط تاني — الحجم والتباعد بيفضلوا زي ما هما.';
-      var scr = (S.work.kind === 'screenplay')
-        ? ' السيناريو بيطلع بخط السيناريو وحجمه وتباعده، لكن من غير تنسيق عناصر السيناريو (سلاگلاين، أسماء المتكلمين، إندنتات الحوار) — ده لسه مش مبني.'
-        : '';
-      note.textContent = base + scr;
+      note.textContent = base + ((KINDS[S.work.kind] || {}).hint || '');
     }
   }
 
@@ -388,9 +444,11 @@
   async function addChapter(silent) {
     await flushSave(true);
     var maxPos = S.chapters.length ? Math.max.apply(null, S.chapters.map(function (c) { return c.position; })) : -1;
+    var first = S.pendingUnit || 'فصل جديد';
+    S.pendingUnit = null;
     var r = await sb.from('chapters').insert({
       work_id: S.work.id, owner_id: S.session.user.id,
-      title: 'فصل جديد', body: '', position: maxPos + 1
+      title: first, body: '', position: maxPos + 1
     }).select('id,title,position,word_count,char_count,rev,updated_at').maybeSingle();
     if (r.error) { toast(msgFor(r.error), true); return null; }
     S.chapters.push(r.data);
@@ -1055,7 +1113,6 @@
     app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
     var svcs = await loadCatalogue();
     var works = (await sb.from('works').select('id,title,kind').order('updated_at', { ascending: false })).data || [];
-    works = works.filter(function (w) { return w.kind !== 'screenplay'; });
     var wid = new URLSearchParams(location.search).get('work') || (works[0] && works[0].id);
     var quotes = {};
     if (wid) {
@@ -2136,13 +2193,9 @@
     e.preventDefault();
 
     if (act === 'logout') return signOut();
-    if (act === 'new-work') {
-      var r = await sb.from('works').insert({ owner_id: S.session.user.id, title: 'عمل جديد' })
-        .select('id').maybeSingle();
-      if (r.error) { toast(msgFor(r.error), true); return; }
-      location.hash = '#/w/' + r.data.id;
-      return;
-    }
+    if (act === 'new-work') { openKindPicker(); return; }
+    if (act === 'close-kind') { var kp0 = $('#kindpick'); if (kp0) kp0.remove(); return; }
+    if (act === 'pick-kind') { await createWork(btn.getAttribute('data-kind')); return; }
     if (act === 'open') { location.hash = '#/w/' + id; return; }
     if (act === 'del-work') {
       if (!confirm('تحذف «' + btn.getAttribute('data-title') + '» وكل فصوله؟ مفيش رجعة.')) return;
