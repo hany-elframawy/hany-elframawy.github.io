@@ -38,6 +38,27 @@
       w.textContent = 'الدرجة النهائية: ' + nf.format(wr) + '٪ لتقييم القراء و' + nf.format(wj) +
         '٪ للجنة التحكيم. الموقع للقراء أولًا، ودرجة القراء هي الأثقل.';
     }
+
+    var tl = document.getElementById('comp-timeline');
+    if (tl) {
+      var sm = (typeof s.submission_months === 'number' ? s.submission_months : 2);
+      var em = (typeof s.evaluation_months === 'number' ? s.evaluation_months : 10);
+      var lm = (typeof s.longlist_month === 'number' ? s.longlist_month : 6);
+      var shm = (typeof s.shortlist_month === 'number' ? s.shortlist_month : 8);
+      var fm = (typeof s.final_month === 'number' ? s.final_month : 10);
+      tl.innerHTML =
+        '<div><span class="comp-label">التقديم</span><strong>' + nf.format(sm) + ' شهرًا</strong></div>' +
+        '<div><span class="comp-label">القائمة الطويلة</span><strong>الشهر ' + nf.format(lm) + '</strong></div>' +
+        '<div><span class="comp-label">القائمة القصيرة</span><strong>الشهر ' + nf.format(shm) + '</strong></div>' +
+        '<div><span class="comp-label">النتيجة النهائية</span><strong>الشهر ' + nf.format(fm) + '</strong></div>' +
+        '<div><span class="comp-label">التقييم كله</span><strong>' + nf.format(em) + ' أشهر</strong></div>';
+    }
+    var rr = document.getElementById('comp-report-rule');
+    if (rr) {
+      var mn = (typeof s.judge_report_min_words === 'number' ? s.judge_report_min_words : 300);
+      var mx = (typeof s.judge_report_max_words === 'number' ? s.judge_report_max_words : 500);
+      rr.textContent = 'ولا تُحتسب درجة الحكم دون تقرير مكتوب عن العمل من ' + nf.format(mn) + ' إلى ' + nf.format(mx) + ' كلمة.';
+    }
     var d = document.getElementById('comp-deadline');
     var j = document.getElementById('comp-judges');
     if (d) d.textContent = (s.deadline_text || '').trim() || PENDING;
@@ -49,6 +70,30 @@
       if (form) { form.hidden = false; }
     }
   }
+
+
+  function fillList(id, items) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = items.map(function (c) {
+      return '<li>' + c.name + ' <span class="hint">(' + nf.format(c.min_score) + '–' + nf.format(c.max_score) + ')</span></li>';
+    }).join('');
+  }
+
+  fetch(URL + '/rest/v1/competition_criteria?select=kind,name,min_score,max_score,position&order=kind,position', {
+    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }
+  }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+    fillList('comp-crit-reader', rows.filter(function (c) { return c.kind === 'reader'; }));
+    fillList('comp-crit-judge', rows.filter(function (c) { return c.kind === 'judge'; }));
+  }).catch(function () {});
+
+  fetch(URL + '/rest/v1/competition_categories?select=name,position&order=position', {
+    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }
+  }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+    var sel = document.getElementById('comp-category');
+    if (!sel) return;
+    sel.innerHTML = rows.map(function (c) { return '<option>' + c.name + '</option>'; }).join('');
+  }).catch(function () {});
 
   fetch(URL + '/rest/v1/competition_settings?select=*&id=eq.1', {
     headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }
