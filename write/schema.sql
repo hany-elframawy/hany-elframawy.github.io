@@ -438,6 +438,11 @@ begin
     end if;
     new.updated_at := now();
     if new.assignee_id is distinct from old.assignee_id then new.assigned_at := now(); end if;
+    -- the clock starts on acceptance, never on publication
+    if new.accepted_at is not null
+       and (old.accepted_at is null or new.accepted_at <> old.accepted_at or new.due_days <> old.due_days) then
+      new.due_at := new.accepted_at + make_interval(days => new.due_days);
+    end if;
     if new.status = 'done' and old.status <> 'done' then new.completed_at := now(); end if;
     if new.status <> 'done' then new.completed_at := null; end if;
   end if;
@@ -464,10 +469,13 @@ begin
     raise exception 'job_exists';
   end if;
   insert into public.proof_jobs
-    (request_id, work_id, author_id, assignee_id, word_count, status)
-  values
-    (p_request_id, r.work_id, r.owner_id, p_assignee, r.word_count,
-     case when p_assignee is null then 'new' else 'assigned' end)
+    (request_id, work_id, author_id, assignee_id, word_count, status,
+     client_price_per_word, payout_per_word, currency)
+  select p_request_id, r.work_id, r.owner_id, p_assignee, r.word_count,
+         case when p_assignee is null then 'new' else 'assigned' end,
+         q.client_price_per_word, q.payout_per_word, q.currency
+    from (select 1) one
+    left join public.proof_quotes q on q.request_id = p_request_id
   returning id into v_id;
   update public.proof_requests set status = 'answered' where id = p_request_id;
   return v_id;
@@ -643,5 +651,398 @@ grant execute on function public.admin_remove_staff(uuid) to authenticated;
 -- ------------------------------------------------------------
 -- select has_table_privilege('anon', 'public.chapters', 'select') as anon_can_read_chapters,
 --        has_table_privilege('anon', 'public.works',    'select') as anon_can_read_works;
+
+-- ============================================================
+-- 9. Proofreading workflow: selection and quote, the pool and
+--    the deadline, per-chapter delivery, ratings, the 3.5 floor.
+--    Section 8 owns the rate, the job figures and the ledger.
+--    Nothing here moves money; every amount is integer piastres.
+-- ============================================================
+
+-- 9.1 The writer's selection and the quoted price, frozen on the request.
+--     word_count is computed here from the chapters table, never sent by
+--     the page, so the number on screen and the number stored cannot differ.
+alter table public.proof_requests add column if not exists chapter_ids uuid[] not null default '{}';
+alter table public.proof_requests add column if not exists client_price_per_word int;
+alter table public.proof_requests add column if not exists client_total int;
+alter table public.proof_requests add column if not exists currency text not null default 'EGP';
+
+-- The quoted pair is frozen here, not on the request: the writer may read his
+-- own request row, and the proofreader's share must never be in it.
+create table if not exists public.proof_quotes (
+  request_id            uuid primary key references public.proof_requests(id) on delete cascade,
+  client_price_per_word int not null check (client_price_per_word >= 0),
+  payout_per_word       int not null check (payout_per_word >= 0),
+  currency              text not null default 'EGP',
+  word_count            int not null default 0,
+  created_at            timestamptz not null default now()
+);
+alter table public.proof_quotes enable row level security;
+revoke all on public.proof_quotes from anon, authenticated;
+
+create or replace function public.quote_proof(p_work uuid, p_chapters uuid[] default '{}')
+returns table (word_count int, chapter_count int, client_price_per_word int, client_total int, currency text)
+language plpgsql stable security definer set search_path = '' as $$
+declare v_words int; v_chapters int; r record;
+begin
+  if auth.uid() is null then raise exception 'not_signed_in' using errcode = '42501'; end if;
+  if not exists (select 1 from public.works w where w.id = p_work and w.owner_id = auth.uid()) then
+    raise exception 'work_not_yours' using errcode = '42501';
+  end if;
+  if coalesce(array_length(p_chapters, 1), 0) > 0 then
+    if exists (select 1 from unnest(p_chapters) x
+                where not exists (select 1 from public.chapters c
+                                   where c.id = x and c.work_id = p_work and c.owner_id = auth.uid())) then
+      raise exception 'chapter_not_yours' using errcode = '42501';
+    end if;
+  end if;
+  select coalesce(sum(c.word_count), 0)::int, count(*)::int into v_words, v_chapters
+    from public.chapters c
+   where c.work_id = p_work and c.owner_id = auth.uid()
+     and (coalesce(array_length(p_chapters, 1), 0) = 0 or c.id = any (p_chapters));
+  select * into r from public.service_rates
+    where service = 'proofreading' and role = 'proofreader' and active
+    order by created_at desc limit 1;
+  if not found then raise exception 'no_active_rate'; end if;
+  return query select v_words, v_chapters, r.client_price_per_word,
+                      r.client_price_per_word * v_words, r.currency;
+end; $$;
+
+create or replace function public.request_proof(p_work uuid, p_chapters uuid[] default '{}',
+  p_contact_name text default null, p_contact text default null, p_note text default null)
+returns table (request_id uuid, word_count int, chapter_count int,
+               client_price_per_word int, client_total int, currency text)
+language plpgsql security definer set search_path = '' as $$
+declare q record; v_id uuid;
+begin
+  select * into q from public.quote_proof(p_work, p_chapters);
+  insert into public.proof_requests
+    (owner_id, work_id, kind, word_count, chapter_count, chapter_ids,
+     contact_name, contact, note, client_price_per_word, client_total, currency)
+  values
+    (auth.uid(), p_work,
+     coalesce((select kind from public.works where id = p_work), 'novel'),
+     q.word_count, q.chapter_count, coalesce(p_chapters, '{}'),
+     p_contact_name, p_contact, p_note,
+     q.client_price_per_word, q.client_total, q.currency)
+  returning id into v_id;
+  insert into public.proof_quotes (request_id, client_price_per_word, payout_per_word, currency, word_count)
+  select v_id, r.client_price_per_word, r.payout_per_word, r.currency, q.word_count
+    from public.service_rates r
+   where r.service = 'proofreading' and r.role = 'proofreader' and r.active
+   order by r.created_at desc limit 1;
+  return query select v_id, q.word_count, q.chapter_count,
+                      q.client_price_per_word, q.client_total, q.currency;
+end; $$;
+
+-- 9.2 The pool, the deadline, and acceptance starting the clock.
+alter table public.proof_jobs add column if not exists due_days int not null default 7
+  check (due_days between 1 and 365);
+alter table public.proof_jobs add column if not exists accepted_at timestamptz;
+alter table public.proof_jobs add column if not exists due_at timestamptz;
+
+create or replace function public.admin_set_job_due(p_job uuid, p_due_days int)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  if p_due_days is null or p_due_days < 1 or p_due_days > 365 then raise exception 'bad_due_days'; end if;
+  update public.proof_jobs
+     set due_days = p_due_days,
+         due_at = case when accepted_at is not null then accepted_at + make_interval(days => p_due_days) else null end
+   where id = p_job;
+  if not found then raise exception 'job_not_found'; end if;
+end; $$;
+
+-- the proofreader's queue: scope and their own share, never the client's price
+create or replace function public.staff_pool()
+returns table (job_id uuid, work_title text, chapter_count int, word_count int,
+               currency text, payout_per_word int, payout_total int, due_days int, created_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.has_role('proofreader') then raise exception 'not_a_proofreader' using errcode = '42501'; end if;
+  return query
+    select j.id, coalesce(w.title, 'عمل'), coalesce(array_length(r.chapter_ids, 1), 0),
+           j.word_count, j.currency, j.payout_per_word, j.payout_total, j.due_days, j.created_at
+      from public.proof_jobs j
+      left join public.works w on w.id = j.work_id
+      left join public.proof_requests r on r.id = j.request_id
+     where j.assignee_id is null and j.status = 'new'
+     order by j.created_at;
+end; $$;
+
+-- accepting claims the job and starts the clock, in one statement
+create or replace function public.staff_accept_job(p_job uuid)
+returns timestamptz language plpgsql security definer set search_path = '' as $$
+declare v_due timestamptz;
+begin
+  if not public.has_role('proofreader') then raise exception 'not_a_proofreader' using errcode = '42501'; end if;
+  update public.proof_jobs
+     set assignee_id = auth.uid(), status = 'in_progress', accepted_at = now()
+   where id = p_job and assignee_id is null and status = 'new'
+  returning due_at into v_due;
+  if not found then raise exception 'job_taken' using errcode = '42501'; end if;
+  return v_due;
+end; $$;
+
+-- 9.3 Per-chapter text: the snapshot at publication and what comes back.
+--     original_text and delivered_text sit side by side so a diff view can
+--     be built later without redoing the model. No table access for anyone;
+--     the three functions below are the only way in.
+create table if not exists public.proof_chapters (
+  id            uuid primary key default gen_random_uuid(),
+  job_id        uuid not null references public.proof_jobs(id) on delete cascade,
+  chapter_id    uuid references public.chapters(id) on delete set null,
+  position      int not null default 0,
+  title         text not null default 'فصل',
+  original_text text not null default '',
+  delivered_text text,
+  updated_at    timestamptz not null default now(),
+  unique (job_id, chapter_id)
+);
+create index if not exists proof_chapters_job_idx on public.proof_chapters (job_id, position);
+alter table public.proof_chapters enable row level security;
+revoke all on public.proof_chapters from anon, authenticated;
+
+create or replace function public.proof_jobs_snapshot()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_ids uuid[];
+begin
+  select coalesce(r.chapter_ids, '{}') into v_ids from public.proof_requests r where r.id = new.request_id;
+  insert into public.proof_chapters (job_id, chapter_id, position, title, original_text)
+  select new.id, c.id, c.position, c.title, c.body
+    from public.chapters c
+   where c.work_id = new.work_id
+     and (coalesce(array_length(v_ids, 1), 0) = 0 or c.id = any (v_ids))
+   order by c.position;
+  return new;
+end; $$;
+
+drop trigger if exists proof_jobs_snapshot_t on public.proof_jobs;
+create trigger proof_jobs_snapshot_t after insert on public.proof_jobs
+  for each row execute function public.proof_jobs_snapshot();
+
+create or replace function public.staff_job_text(p_job uuid)
+returns table (chapter_id uuid, title text, ord int, original_text text, delivered_text text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.proof_jobs j
+                  where j.id = p_job and j.assignee_id = auth.uid()) then
+    raise exception 'not_your_job' using errcode = '42501';
+  end if;
+  return query select pc.chapter_id, pc.title, pc.position as ord, pc.original_text, pc.delivered_text
+    from public.proof_chapters pc where pc.job_id = p_job order by pc.position;
+end; $$;
+
+create or replace function public.staff_save_text(p_job uuid, p_chapter uuid, p_text text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.proof_jobs j
+                  where j.id = p_job and j.assignee_id = auth.uid()
+                    and j.status in ('in_progress','done')) then
+    raise exception 'not_your_job' using errcode = '42501';
+  end if;
+  if p_text is null or char_length(p_text) > 2000000 then raise exception 'bad_text'; end if;
+  update public.proof_chapters
+     set delivered_text = p_text, updated_at = now()
+   where job_id = p_job and chapter_id = p_chapter;
+  if not found then raise exception 'chapter_not_in_job'; end if;
+end; $$;
+
+-- the writer's copy: only after the job is done
+create or replace function public.author_job_text(p_job uuid)
+returns table (chapter_id uuid, title text, ord int, original_text text, delivered_text text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.proof_jobs j
+                  where j.id = p_job and j.author_id = auth.uid() and j.status = 'done') then
+    raise exception 'not_ready' using errcode = '42501';
+  end if;
+  return query select pc.chapter_id, pc.title, pc.position as ord, pc.original_text, pc.delivered_text
+    from public.proof_chapters pc where pc.job_id = p_job order by pc.position;
+end; $$;
+
+-- 9.4 Ratings: one per finished job, written by that work's author.
+create table if not exists public.job_ratings (
+  id             uuid primary key default gen_random_uuid(),
+  job_id         uuid not null unique references public.proof_jobs(id) on delete cascade,
+  author_id      uuid not null references auth.users(id) on delete cascade,
+  proofreader_id uuid references auth.users(id) on delete set null,
+  stars          int not null check (stars between 1 and 5),
+  note           text check (note is null or char_length(note) <= 1000),
+  created_at     timestamptz not null default now()
+);
+alter table public.job_ratings enable row level security;
+
+drop policy if exists ratings_read on public.job_ratings;
+create policy ratings_read on public.job_ratings
+  for select to authenticated using (author_id = (select auth.uid()) or public.is_staff_admin());
+revoke all on public.job_ratings from anon, authenticated;
+grant select on public.job_ratings to authenticated;
+
+create or replace function public.rate_job(p_job uuid, p_stars int, p_note text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare j record;
+begin
+  if p_stars is null or p_stars < 1 or p_stars > 5 then raise exception 'bad_stars'; end if;
+  select * into j from public.proof_jobs where id = p_job;
+  if not found then raise exception 'job_not_found'; end if;
+  if j.author_id <> auth.uid() then raise exception 'not_your_job' using errcode = '42501'; end if;
+  if j.status <> 'done' then raise exception 'not_done' using errcode = '42501'; end if;
+  insert into public.job_ratings (job_id, author_id, proofreader_id, stars, note)
+  values (p_job, auth.uid(), j.assignee_id, p_stars, p_note);
+end; $$;
+
+-- 9.5 The floor: a new rating that leaves the average under 3.5 raises a
+--     report to the admin, carrying the writer's notes on that job. The
+--     proofreader is never told and cannot read the report.
+create table if not exists public.staff_reports (
+  id             uuid primary key default gen_random_uuid(),
+  proofreader_id uuid not null references auth.users(id) on delete cascade,
+  job_id         uuid unique references public.proof_jobs(id) on delete set null,
+  avg_stars      numeric(3,2) not null,
+  threshold      numeric(3,2) not null default 3.50,
+  stars          int,
+  note           text,
+  status         text not null default 'open' check (status in ('open','closed')),
+  created_at     timestamptz not null default now(),
+  closed_at      timestamptz
+);
+alter table public.staff_reports enable row level security;
+drop policy if exists reports_admin on public.staff_reports;
+create policy reports_admin on public.staff_reports
+  for all to authenticated using (public.is_staff_admin()) with check (public.is_staff_admin());
+revoke all on public.staff_reports from anon, authenticated;
+grant select, update on public.staff_reports to authenticated;
+
+create or replace function public.job_ratings_after()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_avg numeric; v_n int;
+begin
+  if new.proofreader_id is null then return new; end if;
+  select avg(r.stars)::numeric(3,2), count(*)::int into v_avg, v_n
+    from public.job_ratings r where r.proofreader_id = new.proofreader_id;
+  if v_avg is not null and v_avg < 3.50 then
+    insert into public.staff_reports (proofreader_id, job_id, avg_stars, stars, note)
+    values (new.proofreader_id, new.job_id, v_avg, new.stars, new.note)
+    on conflict (job_id) do nothing;
+  end if;
+  return new;
+end; $$;
+
+drop trigger if exists job_ratings_after_t on public.job_ratings;
+create trigger job_ratings_after_t after insert on public.job_ratings
+  for each row execute function public.job_ratings_after();
+
+create or replace function public.staff_rating(p_user uuid default null)
+returns table (user_id uuid, jobs_rated int, avg_stars numeric)
+language plpgsql stable security definer set search_path = '' as $$
+declare v uuid;
+begin
+  v := coalesce(p_user, auth.uid());
+  if v is null then raise exception 'not_signed_in' using errcode = '42501'; end if;
+  if v <> auth.uid() and not public.is_staff_admin() then raise exception 'not_allowed' using errcode = '42501'; end if;
+  return query select v, count(*)::int, round(avg(r.stars)::numeric, 2)
+    from public.job_ratings r where r.proofreader_id = v;
+end; $$;
+
+create or replace function public.admin_staff_ratings()
+returns table (user_id uuid, display_name text, jobs_rated int, avg_stars numeric, open_reports int)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  return query
+    select s.user_id, coalesce(s.display_name, p.display_name, ''),
+           coalesce((select count(*)::int from public.job_ratings r where r.proofreader_id = s.user_id), 0),
+           (select round(avg(r.stars)::numeric, 2) from public.job_ratings r where r.proofreader_id = s.user_id),
+           coalesce((select count(*)::int from public.staff_reports rep where rep.proofreader_id = s.user_id and rep.status = 'open'), 0)
+      from public.staff s
+      left join public.profiles p on p.id = s.user_id
+     where s.active and 'proofreader' = any (s.roles)
+     order by 4 nulls last;
+end; $$;
+
+create or replace function public.admin_reports()
+returns table (id uuid, proofreader text, job_id uuid, avg_stars numeric, stars int, note text, status text, created_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  return query
+    select rep.id, coalesce(p.display_name, s.display_name, rep.proofreader_id::text),
+           rep.job_id, rep.avg_stars, rep.stars, rep.note, rep.status, rep.created_at
+      from public.staff_reports rep
+      left join public.profiles p on p.id = rep.proofreader_id
+      left join public.staff s on s.user_id = rep.proofreader_id
+     order by (rep.status = 'open') desc, rep.created_at desc;
+end; $$;
+
+create or replace function public.admin_close_report(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_staff_admin() then raise exception 'not_admin' using errcode = '42501'; end if;
+  update public.staff_reports set status = 'closed', closed_at = now() where id = p_id;
+  if not found then raise exception 'report_not_found'; end if;
+end; $$;
+
+-- 9.6 The two ledger reads gain the deadline and the work title.
+drop function if exists public.my_author_jobs();
+create or replace function public.my_author_jobs()
+returns table (id uuid, request_id uuid, work_id uuid, work_title text, word_count int, status text, currency text,
+               client_price_per_word int, client_total int, due_at timestamptz, stars int,
+               created_at timestamptz, completed_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select j.id, j.request_id, j.work_id, coalesce(w.title, ''),
+         j.word_count, j.status, j.currency, j.client_price_per_word, j.client_total,
+         j.due_at, (select r.stars from public.job_ratings r where r.job_id = j.id),
+         j.created_at, j.completed_at
+    from public.proof_jobs j
+    left join public.works w on w.id = j.work_id
+   where j.author_id = auth.uid()
+   order by j.created_at desc;
+$$;
+
+drop function if exists public.my_staff_jobs();
+create or replace function public.my_staff_jobs()
+returns table (id uuid, work_title text, word_count int, status text, currency text,
+               payout_per_word int, payout_total int, due_days int, due_at timestamptz, accepted_at timestamptz,
+               created_at timestamptz, completed_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select j.id, coalesce(w.title, ''), j.word_count, j.status, j.currency,
+         j.payout_per_word, j.payout_total, j.due_days, j.due_at, j.accepted_at,
+         j.created_at, j.completed_at
+    from public.proof_jobs j
+    left join public.works w on w.id = j.work_id
+   where j.assignee_id = auth.uid()
+   order by j.created_at desc;
+$$;
+
+-- 9.7 Grants. Nothing new is reachable by anon.
+revoke all on function public.quote_proof(uuid, uuid[]) from public, anon;
+revoke all on function public.request_proof(uuid, uuid[], text, text, text) from public, anon;
+revoke all on function public.admin_set_job_due(uuid, int) from public, anon;
+revoke all on function public.staff_pool() from public, anon;
+revoke all on function public.staff_accept_job(uuid) from public, anon;
+revoke all on function public.staff_job_text(uuid) from public, anon;
+revoke all on function public.staff_save_text(uuid, uuid, text) from public, anon;
+revoke all on function public.author_job_text(uuid) from public, anon;
+revoke all on function public.rate_job(uuid, int, text) from public, anon;
+revoke all on function public.staff_rating(uuid) from public, anon;
+revoke all on function public.admin_staff_ratings() from public, anon;
+revoke all on function public.admin_reports() from public, anon;
+revoke all on function public.admin_close_report(uuid) from public, anon;
+
+grant execute on function public.quote_proof(uuid, uuid[]) to authenticated;
+grant execute on function public.request_proof(uuid, uuid[], text, text, text) to authenticated;
+grant execute on function public.admin_set_job_due(uuid, int) to authenticated;
+grant execute on function public.staff_pool() to authenticated;
+grant execute on function public.staff_accept_job(uuid) to authenticated;
+grant execute on function public.staff_job_text(uuid) to authenticated;
+grant execute on function public.staff_save_text(uuid, uuid, text) to authenticated;
+grant execute on function public.author_job_text(uuid) to authenticated;
+grant execute on function public.rate_job(uuid, int, text) to authenticated;
+grant execute on function public.staff_rating(uuid) to authenticated;
+grant execute on function public.admin_staff_ratings() to authenticated;
+grant execute on function public.admin_reports() to authenticated;
+grant execute on function public.admin_close_report(uuid) to authenticated;
+
 
 commit;
