@@ -371,6 +371,7 @@
         </section>
       </div>
       <div id="proofbox"></div>
+      <div id="report-view" class="panel" style="display:none"></div>
     </div>`;
     applyTypo();
     renderChapterList();
@@ -1110,6 +1111,30 @@
       total.added + ' كلمة اتضافت. منهم ' + total.punct + ' حرف ترقيم أو مسافة و' +
       total.wordChanges + ' كلمة اتغيرت.');
     return lines.join('\n');
+  }
+
+  /* A report the writer paid for has to open on the page, not only download.
+     The button names its own job: an older finished job's report stays
+     reachable while a newer request sits on the same work. */
+  async function showReport(jid) {
+    var box = $('#report-view');
+    if (!box) return;
+    var all = ((S.proof && S.proof.past) || []).slice();
+    if (S.proof && S.proof.job) all.push(S.proof.job);
+    var job = all.filter(function (j) { return j.id === jid; })[0] || { id: jid, service: 'proofreading' };
+    if (job.service === 'editorial' || job.service === 'cover_design' || job.service === 'cover_revision') {
+      var r = await sb.rpc('job_report', { p_job: jid });
+      if (r.error) { toast('مش قادر أفتح التقرير دلوقتي.', true); return; }
+      var t = (r.data || '').trim();
+      var head = job.service === 'editorial' ? 'التقرير التحريري' : 'تقرير الشغل';
+      box.innerHTML = '<h2>' + head + '</h2>' +
+        (t ? '<pre class="report-pre">' + esc(t) + '</pre>'
+           : '<p class="hint">لسه مفيش تقرير مكتوب على الشغل ده. لما القارئ يكتبه ويخلّص، هتلاقيه هنا.</p>');
+      box.style.display = 'block';
+      try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
+      return;
+    }
+    await downloadReport(job);
   }
 
   async function downloadReport(job) {
@@ -2305,7 +2330,7 @@
     if (act === 'get-delivery') { var jb = (S.proof && S.proof.job) || null; if (jb) await downloadDelivery(jb); return; }
     if (act === 'settle-debt') { await settleDebt(id); return; }
     if (act === 'pay-out') { await payOut(id, parseInt(btn.getAttribute('data-amount'), 10)); return; }
-    if (act === 'get-report') { var jb2 = (S.proof && S.proof.job) || null; if (jb2) await downloadReport(jb2); return; }
+    if (act === 'get-report') { await showReport(id); return; }
     if (act === 'close-report') { await closeReport(id); return; }
   });
 
