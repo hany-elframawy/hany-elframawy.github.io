@@ -336,7 +336,7 @@
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     var v = (input.value || '').trim();
-    if (!/^[^@s]+@[^@s]+.[A-Za-z]{2,}$/.test(v)) {
+    if (!/^[^@]+@[^@]+\.[A-Za-z]{2,}$/.test(v) || v.indexOf(' ') > -1) {
       say('اكتب بريدًا صحيحًا، مثل name@example.com', 'bad'); input.focus(); return;
     }
     btn.disabled = true; say('جارٍ التسجيل…', '');
