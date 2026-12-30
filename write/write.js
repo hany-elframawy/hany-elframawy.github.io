@@ -188,7 +188,7 @@
     if (/Invalid login credentials|invalid_grant/i.test(m)) return 'الإيميل أو كلمة السر غلط.';
     if (/already registered|user_already_exists/i.test(m)) return 'الإيميل ده متسجل قبل كده.';
     if (/weak_password|Password should be at least/i.test(m)) return 'كلمة السر قصيرة. خليها ٨ حروف على الأقل.';
-    if (/signups? not allowed|signup_disabled|Signups not allowed/i.test(m)) return 'التسجيل مقفول دلوقتي.';
+    if (/signups? not allowed|signup_disabled|Signups not allowed/i.test(m)) return 'التسجيل بالدعوة. لو عندك دعوة على إيميلك كمّل منها، ولو محتاج واحدة اكتب لنا على hany.r.elframawy@gmail.com.';
     if (/username_taken/.test(m)) return 'اسم المستخدم ده محجوز.';
     if (/invalid_username/.test(m)) return 'اسم المستخدم: حروف إنجليزي صغيرة وأرقام و_ من ٣ لـ٢٤.';
     if (/row-level security|permission denied|42501/i.test(m)) return 'مش مسموح بالعملية دي.';
