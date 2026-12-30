@@ -146,6 +146,8 @@
   }
 
   /* ---------- الإرسال ---------- */
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
   function showMsg(kind, html) {
     var ok = el('msg-ok'), err = el('msg-err');
     ok.hidden = err.hidden = true;
@@ -173,7 +175,7 @@
     btn.disabled = true;
     btn.textContent = 'جارٍ التحقق من الرقم…';
     try {
-      var res = await S.rpc('submit_announcement', {
+      var started = await S.rpc('announce_start', {
         p_title: title, p_author: author, p_email: email, p_isbn: isbn.s,
         p_publisher: el('a-publisher').value.trim() || null,
         p_pub_date: el('a-date').value || null,
@@ -183,18 +185,31 @@
         p_buy: el('a-buy').value.trim() || null,
         p_honeypot: el('a-website').value
       });
-      var row = Array.isArray(res) ? res[0] : res;
+      var row = Array.isArray(started) ? started[0] : started;
+      var id = row && row.ann_id;
+
+      /* التحقق يجري على الخادم؛ نسأل عنه كل ثانية ونصف حتى تصل النتيجة */
+      for (var i = 0; i < 8 && id && row && row.verdict === 'checking'; i++) {
+        await sleep(1500);
+        var chk = await S.rpc('announce_check', { p_id: id });
+        row = Array.isArray(chk) ? chk[0] : chk;
+      }
+
       var verdict = row && row.verdict;
 
       if (verdict === 'published') {
-        var novel = await S.get('novels?select=slug&isbn=eq.' + encodeURIComponent(isbn.s) + '&limit=1');
-        var href = novel.length ? 'reviews.html?novel=' + encodeURIComponent(novel[0].slug) : 'reviews.html';
+        var href = row.novel_slug
+          ? 'reviews.html?novel=' + encodeURIComponent(row.novel_slug)
+          : 'reviews.html';
         showMsg('ok', 'نُشر إعلانك، والرقم مطابق للعنوان والمؤلف. ' +
           (row.note ? S.esc(row.note) + ' ' : '') +
           '<a href="' + href + '">صفحة الرواية على رفّ القراء</a>');
         el('announce-form').reset();
         el('isbn-hint').textContent = '';
         await loadList();
+      } else if (verdict === 'checking') {
+        showMsg('err', 'وصل إعلانك، والتحقق من الرقم لم ينتهِ بعد. ' +
+          'لن يُنشر شيء قبل أن يكتمل التحقق؛ أعد تحميل الصفحة بعد قليل لتراه، أو سيراجعه هاني الفرماوي.');
       } else {
         showMsg('err', 'وصل إعلانك، ولم يُنشر بعد. ' + S.esc(row && row.note ? row.note : '') +
           ' سيبقى في انتظار مراجعة هاني الفرماوي، وسيظهر هنا إذا اعتُمد.');
