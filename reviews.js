@@ -15,6 +15,51 @@
     novels = await S.get('novel_ratings?select=' + FIELDS + '&order=sort_order.asc,title.asc');
   }
 
+
+  /* ---------- JSON-LD ---------- */
+  var BASE = 'https://hany-elframawy.github.io/';
+  var PAGE = BASE + 'reviews.html';
+
+  function setJsonLd(id, obj) {
+    var tag = document.getElementById(id);
+    if (!tag) {
+      tag = document.createElement('script');
+      tag.type = 'application/ld+json';
+      tag.id = id;
+      document.head.appendChild(tag);
+    }
+    tag.textContent = JSON.stringify(obj);
+  }
+
+  function authorNode(n) {
+    return n.is_author ? { '@id': BASE + '#person' } : { '@type': 'Person', name: n.author };
+  }
+
+  function bookNode(n) {
+    var b = {
+      '@type': 'Book',
+      '@id': PAGE + '?novel=' + encodeURIComponent(n.slug) + '#book',
+      name: n.title,
+      author: authorNode(n),
+      url: PAGE + '?novel=' + encodeURIComponent(n.slug),
+      inLanguage: 'ar'
+    };
+    if (n.cover_url) b.image = n.cover_url;
+    if (n.isbn) b.isbn = n.isbn;
+    if (n.publisher) b.publisher = { '@type': 'Organization', name: n.publisher };
+    return b;
+  }
+
+  function breadcrumbs(items) {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: items.map(function (it, i) {
+        return { '@type': 'ListItem', position: i + 1, name: it.name, item: it.url };
+      })
+    };
+  }
+
   function scoreLine(n) {
     if (!n.review_count) {
       return '<span class="none">لا مراجعات بعد — كن أول من يكتب مراجعة لهذه الرواية</span>';
@@ -46,6 +91,29 @@
       ? S.ar(withReviews.length) + ' رواية · ' + S.ar(novels.reduce(function (s, n) { return s + n.review_count; }, 0)) + ' مراجعة'
       : '';
     S.coverFallbacks(el('index-grid'));
+
+    if (!currentSlug) {
+      if (withReviews.length) {
+        setJsonLd('ld-list', {
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: 'روايات لها مراجعات على رفّ القراء',
+          numberOfItems: withReviews.length,
+          itemListOrder: 'https://schema.org/ItemListOrderDescending',
+          itemListElement: withReviews.map(function (n, i) {
+            return {
+              '@type': 'ListItem',
+              position: i + 1,
+              item: bookNode(n)
+            };
+          })
+        });
+      }
+      setJsonLd('ld-crumbs', breadcrumbs([
+        { name: 'الرئيسية', url: BASE },
+        { name: 'رفّ القراء', url: PAGE }
+      ]));
+    }
   }
 
   function renderCatalogue() {
@@ -99,6 +167,33 @@
     var list = await S.get('reviews_public?select=reader_name,rating,body,created_at&novel_slug=eq.' +
       encodeURIComponent(slug) + '&order=created_at.desc&limit=100');
     renderReviews(list);
+
+    var book = bookNode(n);
+    if (list.length) {
+      var sum = list.reduce(function (a, r) { return a + r.rating; }, 0);
+      book.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: Math.round((sum / list.length) * 100) / 100,
+        reviewCount: list.length,
+        bestRating: 5,
+        worstRating: 1
+      };
+      book.review = list.map(function (r) {
+        return {
+          '@type': 'Review',
+          author: { '@type': 'Person', name: r.reader_name },
+          reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+          reviewBody: r.body,
+          datePublished: String(r.created_at).slice(0, 10)
+        };
+      });
+    }
+    setJsonLd('ld-book', { '@context': 'https://schema.org', '@graph': [book] });
+    setJsonLd('ld-crumbs', breadcrumbs([
+      { name: 'الرئيسية', url: BASE },
+      { name: 'رفّ القراء', url: PAGE },
+      { name: n.title, url: PAGE + '?novel=' + encodeURIComponent(n.slug) }
+    ]));
   }
 
   /* ---------- اختيار الرواية ---------- */

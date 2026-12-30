@@ -49,6 +49,28 @@
     hint.style.color = (r.state === 'ok13' || r.state === 'ok10') ? '#2f4a2c' : (r.state.indexOf('bad') === 0 ? '#7a3220' : '');
   });
 
+
+  /* ---------- JSON-LD ---------- */
+  var BASE = 'https://hany-elframawy.github.io/';
+  var PAGE = BASE + 'announce.html';
+  var BOOKFORMAT = {
+    paperback: 'https://schema.org/Paperback',
+    hardcover: 'https://schema.org/Hardcover',
+    ebook: 'https://schema.org/EBook',
+    audiobook: 'https://schema.org/Audiobook'
+  };
+
+  function setJsonLd(id, obj) {
+    var tag = document.getElementById(id);
+    if (!tag) {
+      tag = document.createElement('script');
+      tag.type = 'application/ld+json';
+      tag.id = id;
+      document.head.appendChild(tag);
+    }
+    tag.textContent = JSON.stringify(obj);
+  }
+
   /* ---------- عرض الإعلانات ---------- */
   function annCard(a) {
     var novelHref = 'reviews.html?novel=' + encodeURIComponent(a.novel_slug);
@@ -96,6 +118,31 @@
     }
     el('ann-list').innerHTML = rows.map(annCard).join('');
     S.coverFallbacks(el('ann-list'));
+
+    setJsonLd('ld-list', {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'روايات أُعلنت على روايتي',
+      numberOfItems: rows.length,
+      itemListOrder: 'https://schema.org/ItemListOrderDescending',
+      itemListElement: rows.map(function (a, i) {
+        var url = BASE + 'reviews.html?novel=' + encodeURIComponent(a.novel_slug);
+        var book = {
+          '@type': 'Book',
+          '@id': url + '#book',
+          name: a.novel_title,
+          author: a.is_author ? { '@id': BASE + '#person' } : { '@type': 'Person', name: a.novel_author },
+          url: url,
+          inLanguage: 'ar',
+          isbn: a.isbn
+        };
+        if (a.cover_url) book.image = a.cover_url;
+        if (a.publisher) book.publisher = { '@type': 'Organization', name: a.publisher };
+        if (a.pub_date) book.datePublished = String(a.pub_date).slice(0, 10);
+        if (a.format && BOOKFORMAT[a.format]) book.bookFormat = BOOKFORMAT[a.format];
+        return { '@type': 'ListItem', position: i + 1, item: book };
+      })
+    });
   }
 
   /* ---------- الإرسال ---------- */
@@ -161,6 +208,14 @@
   });
 
   (async function init() {
+    setJsonLd('ld-crumbs', {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: BASE },
+        { '@type': 'ListItem', position: 2, name: 'روايتي', item: PAGE }
+      ]
+    });
     try { await loadList(); }
     catch (err) { el('ann-list').innerHTML = '<p class="empty-note">تعذّر تحميل الإعلانات الآن: ' + S.esc(err.message) + '</p>'; }
   })();
