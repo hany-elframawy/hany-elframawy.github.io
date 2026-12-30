@@ -67,23 +67,38 @@
     return /(^|\/\/|\.)cdn\.abjjad\.com\//i.test(String(url || ''));
   }
 
-  function cover(url, title, cls) {
+  /* الغلاف البديل: علامة الموقع بمقاس الغلاف، والعنوان تحتها.
+     داخل البطاقة يُخفى العنوان الداخلي بـCSS لأن العنوان مكتوب تحت البطاقة،
+     وفي صفحة الرواية يظهر العنوان داخل الغلاف. */
+  function placeholderMarkup(title, cls) {
     var t = esc(title || '');
-    if (!url || thirdPartyCover(url)) {
-      return '<div class="shelf-cover ' + (cls || '') + '"><span class="fallback">' + t + '</span></div>';
-    }
+    return '<div class="shelf-cover is-placeholder ' + (cls || '') + '" data-title="' + t + '">' +
+      '<span class="fallback">' +
+        '<img class="fb-logo" src="egyptos-mark.png" alt="" loading="lazy">' +
+        '<span class="fb-t">' + t + '</span>' +
+      '</span>' +
+      '</div>';
+  }
+
+  function cover(url, title, cls) {
+    if (!url || thirdPartyCover(url)) return placeholderMarkup(title, cls);
+    var t = esc(title || '');
     return '<div class="shelf-cover ' + (cls || '') + '" data-title="' + t + '">' +
       '<img src="' + esc(url) + '" alt="غلاف ' + t + '" loading="lazy">' +
       '</div>';
   }
 
-  /* أي غلاف لا يُحمّل يُستبدل بعنوان الكتاب بدل أيقونة مكسورة */
+  /* أي غلاف لا يُحمّل يُستبدل بالعلامة، لا بأيقونة مكسورة */
   function coverFallbacks(root) {
     (root || document).querySelectorAll('.shelf-cover img').forEach(function (img) {
       img.addEventListener('error', function () {
         var box = img.parentNode;
+        if (!box || box.classList.contains('is-placeholder')) return;
         var t = box.getAttribute('data-title') || '';
-        box.innerHTML = '<span class="fallback">' + t + '</span>';
+        box.classList.add('is-placeholder');
+        box.innerHTML = '<span class="fallback">' +
+          '<img class="fb-logo" src="egyptos-mark.png" alt="">' +
+          '<span class="fb-t">' + esc(t) + '</span></span>';
       }, { once: true });
     });
   }
