@@ -73,6 +73,7 @@
         <button role="tab" data-tab="announce" aria-selected="false">الإعلانات</button>
         <button role="tab" data-tab="notes" aria-selected="false">رسائل القراء</button>
         <button role="tab" data-tab="novels" aria-selected="false">الروايات والأغلفة</button>
+        <button role="tab" data-tab="staff" aria-selected="false">الصلاحيات</button>
       </div>
 
       <div id="tab-reviews">
@@ -113,6 +114,20 @@
     </section>
   </div>
 </main>
+
+      <div id="tab-staff" hidden>
+        <div class="adm-search">
+          <input type="email" id="staff-email" placeholder="بريد العضو كما سجّل به">
+          <select id="staff-role" aria-label="الصلاحية">
+            <option value="editor">محرّر</option>
+            <option value="proofreader">مدقّق</option>
+            <option value="admin">مدير</option>
+          </select>
+          <button class="btn" id="staff-add">أضف الصلاحية</button>
+        </div>
+        <p class="hint">الصلاحية تُمنح لحساب موجود بالفعل على الموقع. إضافة صلاحية جديدة للعضو نفسه تستبدل صلاحياته السابقة، و«أزل الصلاحيات» تسحبها كلها فورًا.</p>
+        <div id="staff-list"></div>
+      </div>
 
 <script src="shelf.js"></script>
 <script src="admin.js"></script>
