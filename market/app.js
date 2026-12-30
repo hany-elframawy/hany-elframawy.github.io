@@ -10,7 +10,15 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
 
-  var LANG = 'ar';  // Arabic only for the time being; the dictionary stays for later.
+  /* اللغة من الرابط (?lang=en) أو من آخر اختيار، مش عربية إجباري. */
+  var LANG = (function () {
+    var q = new URLSearchParams(location.search).get('lang');
+    var v = (q === 'en' || q === 'ar') ? q : (localStorage.getItem('mp_lang') || 'ar');
+    return v === 'en' ? 'en' : 'ar';
+  })();
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  if (document.body) document.body.classList.toggle('en', LANG === 'en');
   var S = { session: null, profile: null, admin: false, unread: 0, queue: 0, regOpen: true };
   var app = document.getElementById('app');
   var PAGE = 0;
