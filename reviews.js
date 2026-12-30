@@ -229,6 +229,13 @@
       return;
     }
     document.title = n.title + ' — ' + n.author + ' | رفّ القراء';
+    /* بيانات الكتاب المنظّمة تُكتب الآن، قبل أي طلب آخر، حتى يراها الزاحف */
+    setJsonLd('ld-book', { '@context': 'https://schema.org', '@graph': [bookNode(n)] });
+    setJsonLd('ld-crumbs', breadcrumbs([
+      { name: 'الرئيسية', url: BASE },
+      { name: 'رفّ القراء', url: PAGE },
+      { name: n.title, url: PAGE + '?novel=' + encodeURIComponent(n.slug) }
+    ]));
     el('novel-cover').innerHTML = S.cover(n.cover_url, n.title, n.author);
     el('novel-title').textContent = n.title;
     el('novel-author').textContent = 'رواية ' + n.author + (n.publisher ? ' · ' + n.publisher : '');
