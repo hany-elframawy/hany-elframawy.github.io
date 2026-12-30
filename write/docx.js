@@ -87,7 +87,7 @@
      It never touches the writer's text. The Latin name and the Arabic page
      label sit in separate runs, each with its own direction, inside a
      right-to-left table so the two ends cannot swap or break. */
-  var STAMP_NAME = 'Egyptos Publishing';
+  var STAMP_NAME = 'Written by Egyptos Publishing editor tool';
   var STAMP_LABEL = 'صفحة ';
 
   /* Faces: every one of these is an OFL Google font, so it can be used
