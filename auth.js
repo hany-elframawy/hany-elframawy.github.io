@@ -26,6 +26,42 @@
     return merged;
   }
 
+  /* مين مسموح له: صاحب الموقع، أو أي حساب مدير أعطاه دور من صفحة الإدارة. */
+  var ROLES = ['admin', 'editor', 'proofreader', 'designer', 'reader'];
+  var ACCESS_KEY = 'site_access_v1';
+
+  function cachedAccess(uid) {
+    try {
+      var c = JSON.parse(localStorage.getItem(ACCESS_KEY) || 'null');
+      if (c && c.uid === uid && c.until > Date.now()) return c.ok;
+    } catch (e) {}
+    return null;
+  }
+  function setAccess(uid, ok) {
+    localStorage.setItem(ACCESS_KEY, JSON.stringify({ uid: uid, ok: ok, until: Date.now() + 10 * 60 * 1000 }));
+  }
+
+  async function hasAccess(s) {
+    var uid = (s && s.user && s.user.id) || '';
+    var c = cachedAccess(uid);
+    if (c !== null) return c;
+    var H = { apikey: K, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' };
+    async function call(name, body) {
+      try {
+        var r = await fetch(U + '/rest/v1/rpc/' + name, { method: 'POST', headers: H, body: JSON.stringify(body || {}) });
+        if (!r.ok) return false;
+        return (await r.json()) === true;
+      } catch (e) { return false; }
+    }
+    var ok = await call('is_admin');
+    if (!ok) {
+      var res = await Promise.all(ROLES.map(function (r) { return call('has_role', { p_role: r }); }));
+      ok = res.some(Boolean);
+    }
+    setAccess(uid, ok);
+    return ok;
+  }
+
   function style() {
     var css = '.lock-body{background:#f6f1e7;margin:0}' +
       '.lock-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Noto Naskh Arabic",serif}' +
@@ -42,14 +78,15 @@
     document.head.appendChild(t);
   }
 
-  function lock() {
+  function lock(reason) {
     style();
     document.title = 'الموقع قيد الإنشاء — Egyptos Publishing and Writing Services';
     document.body.innerHTML =
       '<div class="lock-wrap"><div class="lock-card">' +
       '<img class="lock-mark" src="egyptos-mark.png" alt="" width="36" height="36">' +
       '<h1>الموقع قيد الإنشاء</h1>' +
-      '<p>الموقع مفتوح لصاحبه ولمن يعمل معه فقط في الوقت الحالي. لو عندك حساب، ادخل من هنا.</p>' +
+      '<p>الدخول مسموح لأعضاء إدارة الموقع فقط حاليًا.</p>' +
+      (reason ? '<p class="lock-err">' + reason + '</p>' : '') +
       '<form id="lock-form">' +
       '<label>البريد الإلكتروني<input id="lock-email" type="email" autocomplete="username" required></label>' +
       '<label>كلمة السر<input id="lock-pass" type="password" autocomplete="current-password" required></label>' +
@@ -87,9 +124,10 @@
     if (s) {
       var now = Math.floor(Date.now() / 1000);
       if (s.expires_at && s.expires_at - 90 < now) s = await refresh(s);
-      if (s && s.access_token) return;
+      if (s && s.access_token && await hasAccess(s)) return;
+      if (s && s.access_token) { lock('الحساب اللي داخل بيه مش من أعضاء إدارة الموقع.'); return; }
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lock);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { lock(); });
     else lock();
   })();
 })();
