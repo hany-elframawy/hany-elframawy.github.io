@@ -6,6 +6,9 @@
   var rating = 0;
   var params = new URLSearchParams(location.search);
   var currentSlug = params.get('novel');
+  /* الكتالوج على صفحات: ١٠ في الصفحة، والصفحة في الرابط فتفضل بعد الريفريش. */
+  var PER_PAGE = 10;
+  var catPage = (function () { var p = parseInt(params.get('page') || '1', 10); return isNaN(p) || p < 1 ? 1 : p; })();
 
   var el = function (id) { return document.getElementById(id); };
 
@@ -161,11 +164,36 @@
     }
   }
 
+  function catPages() { return Math.max(1, Math.ceil(novels.length / PER_PAGE)); }
+
   function renderCatalogue() {
-    el('cat-grid').innerHTML = novels.map(card).join('');
+    var pages = catPages();
+    if (catPage > pages) catPage = pages;
+    var start = (catPage - 1) * PER_PAGE;
+    el('cat-grid').innerHTML = novels.slice(start, start + PER_PAGE).map(card).join('');
     el('cat-count').textContent = S.ar(novels.length) + ' رواية';
+    var pager = el('cat-pager');
+    if (pager) {
+      pager.hidden = pages < 2;
+      el('cat-page-info').textContent = 'صفحة ' + S.ar(catPage) + ' من ' + S.ar(pages);
+      el('cat-prev').disabled = catPage <= 1;
+      el('cat-next').disabled = catPage >= pages;
+    }
     S.coverFallbacks(el('cat-grid'));
   }
+
+  function goCatPage(n) {
+    catPage = Math.min(Math.max(1, n), catPages());
+    var u = new URL(location.href);
+    if (catPage === 1) u.searchParams.delete('page'); else u.searchParams.set('page', catPage);
+    history.replaceState(null, '', u.toString());
+    renderCatalogue();
+    var sec = el('catalogue');
+    if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'start' });
+  }
+
+  if (el('cat-prev')) el('cat-prev').addEventListener('click', function () { goCatPage(catPage - 1); });
+  if (el('cat-next')) el('cat-next').addEventListener('click', function () { goCatPage(catPage + 1); });
 
   function renderReviews(list) {
     var box = el('novel-reviews');
