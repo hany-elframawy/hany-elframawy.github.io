@@ -9,7 +9,7 @@
 
   var el = function (id) { return document.getElementById(id); };
 
-  var FIELDS = 'novel_id,slug,title,title_en,author,cover_url,source_url,isbn,publisher,pub_date,format,buy_url,blurb,is_author,origin,sort_order,review_count,avg_rating,forthcoming,forthcoming_note';
+  var FIELDS = 'novel_id,slug,title,title_en,author,author_latin,translator,cover_url,source_url,isbn,publisher,pub_date,format,buy_url,blurb,is_author,origin,sort_order,review_count,avg_rating,forthcoming,forthcoming_note';
 
   /* صورة تُعرض فعلًا: أغلفة أبجد لا تُسحب من CDN شركة أخرى، فلا تُستخدم في الواجهة ولا في البيانات المهيكلة. */
   function shownCover(n) {
@@ -22,7 +22,7 @@
     var ORDER = '&order=has_cover.desc,sort_order.asc,title.asc,novel_id.asc';
     var PAGE = 1000, all = [], chunk;
     for (var off = 0; ; off += PAGE) {
-      chunk = await S.get('novel_ratings?select=' + FIELDS + ORDER + '&limit=' + PAGE + '&offset=' + off);
+      chunk = await S.get('novel_public?select=' + FIELDS + ORDER + '&limit=' + PAGE + '&offset=' + off);
       all = all.concat(chunk);
       if (chunk.length < PAGE) break;
     }
@@ -102,6 +102,15 @@
       '<span class="rate-count">من ٥ · ' + revCount(n.review_count) + '</span>';
   }
 
+  /* سطر المترجم والمؤلف الأصلي والناشر: الناشر لينك لصفحته. */
+  function cardMeta(n) {
+    var out = '';
+    if (n.translator) out += '<p class="tr">ترجمة: ' + S.esc(n.translator) + '</p>';
+    if (n.author_latin && S.norm(n.author_latin) !== S.norm(n.author)) out += '<p class="lat" dir="ltr">' + S.esc(n.author_latin) + '</p>';
+    if (n.publisher) out += '<p class="pub"><a href="publisher.html?p=' + encodeURIComponent(n.publisher) + '">' + S.esc(n.publisher) + '</a></p>';
+    return out;
+  }
+
   function card(n) {
     var href = 'reviews.html?novel=' + encodeURIComponent(n.slug);
     var rating = n.forthcoming
@@ -113,6 +122,7 @@
       '<a href="' + href + '">' + S.cover(n.cover_url, n.title) + '</a>' +
       '<a href="' + href + '" style="border:0"><p class="t">' + S.esc(n.title) + '</p></a>' +
       '<p class="a">' + S.esc(n.author) + '</p>' +
+      cardMeta(n) +
       '<div class="r">' + rating + '</div>' +
       '</li>';
   }
@@ -206,7 +216,11 @@
     document.title = n.title + ' — ' + n.author + ' | رفّ القراء';
     el('novel-cover').innerHTML = S.cover(n.cover_url, n.title);
     el('novel-title').textContent = n.title;
-    el('novel-author').textContent = 'رواية ' + n.author + (n.publisher ? ' · ' + n.publisher : '');
+    var by = 'رواية ' + S.esc(n.author);
+    if (n.author_latin && S.norm(n.author_latin) !== S.norm(n.author)) by += ' · <span class="lat" dir="ltr">' + S.esc(n.author_latin) + '</span>';
+    if (n.translator) by += ' · ترجمة ' + S.esc(n.translator);
+    if (n.publisher) by += ' · <a href="publisher.html?p=' + encodeURIComponent(n.publisher) + '">' + S.esc(n.publisher) + '</a>';
+    el('novel-author').innerHTML = by;
     el('novel-score').innerHTML = scoreLine(n);
     if (n.blurb) { el('novel-blurb').hidden = false; el('novel-blurb').textContent = n.blurb; }
     if (n.source_url) {
