@@ -430,8 +430,54 @@
       statsBox.innerHTML = out;
 
       var rows2 = await rpc('admin_competition_entries');
-      if (!rows2.length) { listBox.innerHTML = '<p class="hint">لا أعمال مقدَّمة حتى الآن.</p>'; return; }
-      listBox.innerHTML = rows2.map(function (r) {
+      allEntries = rows2 || [];
+      await renderDups();
+      renderEntries();
+      return;
+    } catch (e) {
+      statsBox.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
+    }
+  }
+
+  var allEntries = [];
+  var dupFilter = null;
+
+  function maskNid(v) {
+    var t = (v || '').trim();
+    if (!t) return '';
+    return '••••••••' + t.slice(-4);
+  }
+
+  async function renderDups() {
+    var box = el('comp-dups');
+    if (!box) return;
+    try {
+      var rows = await rpc('admin_competition_duplicates');
+      if (!rows || !rows.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div class="adm-row"><div class="body"><h3>مشاركات مكرّرة</h3>' +
+        '<p class="meta">نفس الرقم القومي في أكثر من مشاركة — ' + S.esc(String(rows.length)) + ' حالة.</p>' +
+        rows.map(function (r) {
+          return '<p class="meta"><strong>' + S.esc(maskNid(r.national_id)) + '</strong> · ' +
+            S.esc(String(r.entries)) + ' مشاركة · ' + S.esc(r.names || '') +
+            ' <button class="btn ghost" data-dup-ids="' + S.esc((r.ids || []).join(',')) + '" data-dup-label="' + S.esc(maskNid(r.national_id)) + '">اعرضها</button></p>';
+        }).join('') + '</div></div>';
+    } catch (e) { box.innerHTML = ''; }
+  }
+
+  function renderEntries() {
+    var listBox = el('comp-entries');
+    if (!listBox) return;
+    var rows = allEntries;
+    if (dupFilter) {
+      var ids = {};
+      (dupFilter.ids || []).forEach(function (i) { ids[i] = 1; });
+      rows = rows.filter(function (r) { return ids[r.id]; });
+    }
+    var head = dupFilter
+      ? '<p class="hint">مشاركات الرقم ' + S.esc(dupFilter.label || '') + ' — <button class="btn ghost" data-dup-clear="1">إظهار الكل</button></p>'
+      : '';
+    if (!rows.length) { listBox.innerHTML = head + '<p class="hint">لا أعمال مقدَّمة حتى الآن.</p>'; return; }
+    listBox.innerHTML = head + rows.map(function (r) {
         return '<article class="adm-row" data-id="' + S.esc(r.id) + '">' +
           '<div class="body">' +
             '<h3>' + S.esc(r.work_title) + ' — ' + S.esc(r.author_name) + '</h3>' +
@@ -448,10 +494,7 @@
             '<button class="btn ghost" data-cact="reveal">اعرض الرقم</button>' +
           '</div>' +
         '</article>';
-      }).join('');
-    } catch (e) {
-      statsBox.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
-    }
+    }).join('');
   }
 
   var COMP_STAGES = {
@@ -460,7 +503,19 @@
     'rejected': 'مستبعد', 'winner': 'فائز'
   };
 
+  var dupsBox = el('comp-dups');
+  if (dupsBox) dupsBox.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dup-ids]');
+    if (!b) return;
+    dupFilter = { label: b.getAttribute('data-dup-label'), ids: (b.getAttribute('data-dup-ids') || '').split(',').filter(Boolean) };
+    renderEntries();
+  });
+
   var compList = el('comp-entries');
+  if (compList) compList.addEventListener('click', function (e) {
+    if (e.target.closest('[data-dup-clear]')) { dupFilter = null; renderEntries(); }
+  });
+
   if (compList) compList.addEventListener('click', async function (e) {
     var btn = e.target.closest('[data-cact]');
     if (!btn) return;
