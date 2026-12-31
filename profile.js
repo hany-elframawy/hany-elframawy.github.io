@@ -77,7 +77,7 @@
     if (prof && prof.username) meta.push('@' + prof.username);
     meta.push(user.email || '');
     if (prof && prof.country) meta.push(prof.country);
-    el('pf-meta').textContent = meta.filter(Boolean).join(' · ');
+    el('pf-meta').innerHTML = meta.filter(Boolean).map(function (x) { return '<bdi>' + esc(x) + '</bdi>'; }).join(' · ');
     el('pf-bio').textContent = (prof && prof.bio) ? prof.bio : '';
     el('pf-bio').hidden = !(prof && prof.bio);
 
