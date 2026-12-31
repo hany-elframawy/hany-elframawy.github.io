@@ -7,8 +7,9 @@
   var params = new URLSearchParams(location.search);
   var currentSlug = params.get('novel');
   /* الكتالوج على صفحات: ١٠ في الصفحة، والصفحة في الرابط فتفضل بعد الريفريش. */
-  var PER_PAGE = 10;
+  var PER_PAGE = 24;
   var catPage = (function () { var p = parseInt(params.get('page') || '1', 10); return isNaN(p) || p < 1 ? 1 : p; })();
+  var shown = PER_PAGE * catPage;
 
   var el = function (id) { return document.getElementById(id); };
 
@@ -169,18 +170,30 @@
   function renderCatalogue() {
     var ca = el('cat-all');
     if (ca) ca.hidden = true;
-    var pages = catPages();
-    if (catPage > pages) catPage = pages;
-    var start = (catPage - 1) * PER_PAGE;
-    el('cat-grid').innerHTML = novels.slice(start, start + PER_PAGE).map(card).join('');
+    if (shown > novels.length) shown = novels.length;
+    if (shown < PER_PAGE) shown = Math.min(PER_PAGE, novels.length);
+    el('cat-grid').innerHTML = novels.slice(0, shown).map(card).join('');
     el('cat-count').textContent = S.ar(novels.length) + ' رواية';
     var pager = el('cat-pager');
-    if (pager) {
-      pager.hidden = pages < 2;
-      el('cat-page-info').textContent = 'صفحة ' + S.ar(catPage) + ' من ' + S.ar(pages);
-      el('cat-prev').disabled = catPage <= 1;
-      el('cat-next').disabled = catPage >= pages;
+    if (pager) pager.hidden = true;
+    var more = el('cat-more');
+    if (!more) {
+      more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'btn ghost';
+      more.id = 'cat-more';
+      more.style.margin = '22px auto 0';
+      more.style.display = 'block';
+      more.addEventListener('click', function () {
+        shown = Math.min(shown + PER_PAGE, novels.length);
+        renderCatalogue();
+      });
+      var grid = el('cat-grid');
+      grid.parentNode.insertBefore(more, grid.nextSibling);
     }
+    var left = novels.length - shown;
+    more.hidden = left <= 0;
+    more.textContent = left > 0 ? ('حمّل المزيد — ' + S.ar(Math.min(PER_PAGE, left)) + ' من ' + S.ar(left) + ' رواية متبقية') : '';
     S.coverFallbacks(el('cat-grid'));
   }
 
