@@ -97,15 +97,11 @@
   var PAGE_W = 11906, PAGE_H = 16838, PAGE_MARGIN = 1418;
   var TEXT_WIDTH = PAGE_W - 2 * PAGE_MARGIN;
   var FOOTER_DIST = 540;
-  var STAMP_EDITOR = 'Written by Egyptos Publishing editor tool';
-  var STAMP_SCREENPLAY = 'Written by Egyptos Publishing screenplay tool';
+  var STAMP = 'Written by Egyptos Publishing';
   var STAMP_LABEL = 'صفحة ';
-  var SCREENPLAY_KINDS = { screenplay: 1, tv_series: 1 };
 
-  /* The stamp names the tool the work was made with, so a screenplay never
-     leaves the house carrying the editor's line. */
   function stampName() {
-    return SCREENPLAY_KINDS[CFG.kind] ? STAMP_SCREENPLAY : STAMP_EDITOR;
+    return STAMP;
   }
 
   /* Arabic-Indic digits, the way the title page prints its date. Used for
@@ -334,6 +330,7 @@
       'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
       '<dc:title>' + xesc(title) + '</dc:title>' +
       '<dc:creator>' + xesc(author || '') + '</dc:creator>' +
+      '<dc:publisher>Egyptos Publishing</dc:publisher>' +
       '<cp:lastModifiedBy>' + xesc(author || '') + '</cp:lastModifiedBy>' +
       '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created>' +
       '<dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified>' +

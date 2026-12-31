@@ -153,7 +153,7 @@ create table if not exists public.writer_contacts (
   phone      text check (phone is null or char_length(phone) <= 40),
   country    text check (country is null or char_length(country) <= 60),
   city       text check (city is null or char_length(city) <= 80),
-  website    text check (website is null or website ~* '^https://[^ "<>]{4,300}$'),
+  website    text check (website is null or (website ~* '^https://[^ "<>]+$' and char_length(website) <= 300)),
   note       text check (note is null or char_length(note) <= 600),
   updated_at timestamptz not null default now()
 );
