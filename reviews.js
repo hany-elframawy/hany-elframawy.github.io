@@ -348,6 +348,7 @@
     el('picked-author').textContent = n.author;
     closeList();
     if (!silent) el('f-body').focus();
+    if (typeof loadMine === 'function') loadMine(n.novel_id);
   }
 
   function clearSelection() {
@@ -456,15 +457,12 @@
   el('review-form').addEventListener('submit', async function (e) {
     e.preventDefault();
     var body = el('f-body').value.trim();
-    var name = el('f-name').value.trim();
-    var email = el('f-email').value.trim();
     var hp = el('f-website').value;
 
+    if (!signedIn()) return showMsg('err', 'سجّل الدخول الأول لتكتب مراجعتك.');
     if (!selected) return showMsg('err', 'اختر الرواية أولًا من قائمة العناوين.');
     if (!rating) return showMsg('err', 'اختر تقييمك من خمس نجوم.');
     if (body.length < 3) return showMsg('err', 'اكتب مراجعتك أولًا (٣ أحرف على الأقل).');
-    if (name.length < 2) return showMsg('err', 'اكتب اسمك.');
-    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return showMsg('err', 'اكتب بريدًا إلكترونيًا صحيحًا.');
 
     var btn = el('submit-btn');
     btn.disabled = true;
@@ -472,10 +470,10 @@
     try {
       await S.rpc('submit_review', {
         p_novel_id: selected.novel_id, p_rating: rating, p_body: body,
-        p_name: name, p_email: email, p_honeypot: hp
+        p_name: null, p_email: null, p_honeypot: hp
       });
       var link = 'reviews.html?novel=' + encodeURIComponent(selected.slug);
-      showMsg('ok', 'نُشرت مراجعتك. شكرًا لك. <a href="' + link + '">اقرأها على صفحة الرواية</a>', true);
+      showMsg('ok', 'وصلت مراجعتك، وتظهر بعد مراجعة الإدارة. <a href="' + link + '">صفحة الرواية</a>', true);
       el('review-form').reset();
       el('picked').hidden = true;
       el('rate-value').textContent = '';
@@ -491,6 +489,52 @@
     }
   });
 
+  /* ---------- الدخول ومراجعة القارئ نفسها ---------- */
+  var mine = null;
+
+  function signedIn() {
+    try { return !!(window.SiteAuth && window.SiteAuth.signedIn && window.SiteAuth.signedIn()); } catch (e) { return false; }
+  }
+
+  function gate() {
+    var form = el('review-form');
+    var note = el('signin-note');
+    if (!signedIn()) {
+      if (form) form.hidden = true;
+      if (note) note.hidden = false;
+      return false;
+    }
+    if (form) form.hidden = false;
+    if (note) note.hidden = true;
+    return true;
+  }
+
+  function setRating(v) {
+    var r = document.querySelector('input[name=rating][value="' + v + '"]');
+    if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+
+  async function loadMine(novelId) {
+    mine = null;
+    var btn = el('submit-btn');
+    if (!signedIn() || !novelId) { if (btn) btn.textContent = 'أرسل مراجعتي'; return; }
+    try {
+      var st = JSON.parse(localStorage.getItem('sb-yjvwpdsirrdfumobttne-auth-token') || 'null');
+      var uid = st && st.user && st.user.id;
+      if (!uid) return;
+      var rows = await S.get('reviews?select=rating,body,status&novel_id=eq.' + novelId + '&user_id=eq.' + uid + '&limit=1');
+      if (rows && rows.length) {
+        mine = rows[0];
+        setRating(mine.rating);
+        el('f-body').value = mine.body;
+        if (btn) btn.textContent = 'حدّث مراجعتي';
+        showMsg('ok', mine.status === 'published' ? 'مراجعتك منشورة. تعديلها يعيدها للمراجعة.' : 'مراجعتك قيد المراجعة. تعديلها يعيد إرسالها.', true);
+      } else if (btn) {
+        btn.textContent = 'أرسل مراجعتي';
+      }
+    } catch (e) {}
+  }
+
   /* ---------- بدء ---------- */
   (async function init() {
     try {
@@ -498,6 +542,7 @@
       renderIndex();
       renderCatalogue();
       if (currentSlug) await showNovel(currentSlug);
+      gate();
     } catch (err) {
       el('index-empty').hidden = false;
       el('index-empty').textContent = 'تعذّر تحميل الرفّ الآن: ' + err.message;

@@ -104,6 +104,27 @@
     }).join('');
 
     try {
+      var myReviews = await get('reviews?select=rating,body,status,created_at,novels(title,slug)&order=created_at.desc&limit=50');
+      if (myReviews && myReviews.length) {
+        el('pf-reviews').innerHTML = myReviews.map(function (r) {
+          var n = r.novels || {};
+          var st = r.status === 'published' ? 'منشورة' : (r.status === 'hidden' ? 'محجوبة' : 'قيد المراجعة');
+          return '<li><a href="reviews.html?novel=' + esc(n.slug || '') + '">' + esc(n.title || 'رواية') + '</a>' +
+            '<span class="pf-meta">' + '★'.repeat(r.rating) + ' · ' + esc(st) + '</span>' +
+            '<span class="when">' + esc(fmt(r.created_at)) + '</span></li>';
+        }).join('');
+        el('pf-reviews-note').hidden = true;
+      } else {
+        el('pf-reviews').innerHTML = '';
+        el('pf-reviews-note').hidden = false;
+        el('pf-reviews-note').textContent = 'لا مراجعات بعد. اكتب مراجعتك من رفّ القراء.';
+      }
+    } catch (e) {
+      el('pf-reviews-note').hidden = false;
+      el('pf-reviews-note').textContent = 'تعذّر تحميل المراجعات الآن.';
+    }
+
+    try {
       var works = await get('works?select=id,title,subtitle,kind,updated_at&order=updated_at.desc&limit=50');
       if (works && works.length) {
         el('pf-works').innerHTML = works.map(function (w) {
