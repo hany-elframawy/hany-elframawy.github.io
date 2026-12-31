@@ -223,6 +223,7 @@
       'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
       '<dc:title>' + xesc(title) + '</dc:title>' +
       '<dc:creator>' + xesc(author || '') + '</dc:creator>' +
+      '<dc:publisher>Egyptos Publishing</dc:publisher>' +
       '<cp:lastModifiedBy>' + xesc(author || '') + '</cp:lastModifiedBy>' +
       '<dcterms:created xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:created>' +
       '<dcterms:modified xsi:type="dcterms:W3CDTF">' + iso + '</dcterms:modified>' +
