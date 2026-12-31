@@ -854,15 +854,18 @@
   }
 
   /* The house name goes on the first line of any text file we hand out.
-     Anything we read back in loses that line, so a restore never puts our
-     name inside the writer's manuscript. */
-  var STAMP = 'Written by Egyptos Publishing editor tool';
-  function stampText(body) {
-    var t = String(body == null ? '' : body).replace(/^\s*Written by Egyptos Publishing editor tool\s*\r?\n/i, '');
-    return STAMP + '\n' + t;
+     Anything we read back in loses this line and earlier tool-labelled
+     versions, so a restore never puts the stamp inside the manuscript. */
+  var STAMP = 'Written by Egyptos Publishing';
+  var STAMP_RE = /^\s*(?:Written by Egyptos Publishing(?: (?:editor|screenplay) tool)?|Egyptos Publishing)\s*\r?\n/i;
+  function stripStamp(text) {
+    return String(text == null ? '' : text).replace(STAMP_RE, '');
   }
-  function unstampText(t) {
-    return String(t == null ? '' : t).replace(/^\s*Written by Egyptos Publishing editor tool\s*\r?\n/i, '');
+  function stampText(body) {
+    return STAMP + '\n' + stripStamp(body);
+  }
+  function unstampText(text) {
+    return stripStamp(text);
   }
 
   function downloadText(text, filename) {
@@ -1153,7 +1156,7 @@
       chapters: chs,
       credits: {
         proofreader: job.proofreader_name || '',
-        site: 'Egyptos Publishing and Writing Services — hany-elframawy.github.io',
+        site: 'Egyptos Publishing',
         note: 'تدقيق لغوي'
       }
     });
@@ -1274,7 +1277,7 @@
       mark: mark || undefined,
       title: 'تقرير التعديلات',
       subtitle: (S.work && S.work.title) || job.work_title || '',
-      author: 'Egyptos Publishing and Writing Services',
+      author: (S.profile && S.profile.display_name) || '',
       kind: 'novel',
       chapters: [{ title: '', body: text }]
     });
@@ -1509,7 +1512,7 @@
     var bytes = window.EGW_DOCX.build({
       mark: mark || undefined, title: 'تقرير قياس النص',
       subtitle: (S.work && S.work.title) || '',
-      author: 'Egyptos Publishing and Writing Services', kind: 'novel',
+      author: (S.profile && S.profile.display_name) || '', kind: 'novel',
       chapters: [{ title: '', body: text }]
     });
     download(bytes, safeName('تقرير قياس النص - ' + ((S.work && S.work.title) || '')) + '.docx');
@@ -1634,6 +1637,9 @@
     app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
     var r = await sb.from('writer_contacts').select('*').eq('owner_id', S.session.user.id).maybeSingle();
     var c = r.data || {};
+    var customWebsite = typeof c.website === 'string' && c.website.length <= 300 && /^https:\/\/[^ "<>]+$/i.test(c.website) ? c.website : '';
+    var websiteLink = customWebsite || 'https://www.smashwords.com/profile/view/HanyElframawy';
+    var websiteLinkLabel = customWebsite ? 'الرابط المحفوظ' : 'صفحة الكتب على Smashwords';
     await sb.rpc('apply_due_auto_ratings');
     var bal = ((await sb.rpc('my_balance')).data) || [];
     var led = ((await sb.rpc('my_ledger', { p_limit: 50 })).data) || [];
@@ -1658,8 +1664,9 @@
             <div class="field"><label for="c-city">المدينة</label>
               <input id="c-city" type="text" name="city" value="${c.city || ''}"></div>
             <div class="field"><label for="c-web">موقع أو صفحة (https://)</label>
-              <input id="c-web" type="url" name="website" value="${c.website || ''}" placeholder="https://"></div>
+              <input id="c-web" type="url" name="website" value="${customWebsite}" placeholder="https://"></div>
           </div>
+          <p class="fine"><a href="${websiteLink}" target="_blank" rel="noopener noreferrer">${websiteLinkLabel}</a></p>
           <div class="field" style="margin-top:14px"><label for="c-note">حاجة تحب إدارة الموقع تعرفها</label>
             <textarea id="c-note" name="note" rows="3" style="width:100%;padding:10px 13px;font-size:.98rem">${c.note || ''}</textarea></div>
           <div class="actions"><button type="submit">حفظ</button></div>
