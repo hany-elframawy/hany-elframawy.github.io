@@ -438,7 +438,15 @@
             '<p class="meta">' + S.esc(r.category || '') + ' · ' + S.esc(r.email || '') + ' · ' + S.esc(r.phone || '') + ' · ' + S.esc(r.status) + '</p>' +
             '<p class="meta">الرقم القومي: <span class="nid">' + S.esc(r.national_id_masked || '') + '</span></p>' +
           '</div>' +
-          '<div class="acts"><button class="btn ghost" data-cact="reveal">اعرض الرقم</button></div>' +
+          '<div class="acts">' +
+            '<select class="comp-status" aria-label="مرحلة العمل">' +
+              Object.keys(COMP_STAGES).map(function (k) {
+                return '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + COMP_STAGES[k] + '</option>';
+              }).join('') +
+            '</select>' +
+            '<button class="btn" data-cact="set-status">حفظ المرحلة</button>' +
+            '<button class="btn ghost" data-cact="reveal">اعرض الرقم</button>' +
+          '</div>' +
         '</article>';
       }).join('');
     } catch (e) {
@@ -446,12 +454,34 @@
     }
   }
 
+  var COMP_STAGES = {
+    'new': 'جديد', 'read': 'مقروء', 'longlisted': 'القائمة الطويلة',
+    'shortlisted': 'القائمة القصيرة', 'finalist': 'المتأهلون للنهائي',
+    'rejected': 'مستبعد', 'winner': 'فائز'
+  };
+
   var compList = el('comp-entries');
   if (compList) compList.addEventListener('click', async function (e) {
     var btn = e.target.closest('[data-cact]');
     if (!btn) return;
     var row = btn.closest('.adm-row');
     var id = row.getAttribute('data-id');
+    if (btn.getAttribute('data-cact') === 'set-status') {
+      var sel = row.querySelector('.comp-status');
+      var stage = sel ? sel.value : '';
+      if (!stage) return;
+      btn.disabled = true;
+      try {
+        var res = await rpc('admin_competition_set_status', { p_id: id, p_status: stage });
+        var now = res && res[0] ? res[0].status : stage;
+        var meta = row.querySelector('.meta');
+        if (meta) meta.textContent = meta.textContent.replace(/ · [^·]*$/, ' · ' + now);
+        msg('ok', 'نُقل العمل إلى: ' + (COMP_STAGES[now] || now));
+        await loadComp();
+      } catch (err) { msg('err', err.message); }
+      finally { btn.disabled = false; }
+      return;
+    }
     try {
       var one = await rpc('admin_competition_entry', { p_id: id });
       var rec = one && one[0];
