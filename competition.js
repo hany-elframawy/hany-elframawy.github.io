@@ -106,6 +106,8 @@
 (function () {
   var form = document.getElementById('comp-form');
   if (!form) return;
+  var URL = 'https://yjvwpdsirrdfumobttne.supabase.co';
+  var KEY = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
   var msg = document.getElementById('comp-msg');
   var PDF = 'application/pdf';
 
