@@ -150,15 +150,16 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="icon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Drop cap removed on this page: in Arabic the floated first letter split the first word
+   («في» rendered as «ف» + «ي»). The paragraph now starts with the whole word. */
+.chapter p:first-of-type::first-letter{
+  float:none;font-family:inherit;font-size:inherit;line-height:inherit;padding:0;color:inherit
+}
+</style>
 </head>
 <body>
 
-<div class="site-notice" id="siteNotice">
-  <div class="wrap">
-    <p><strong>قريبًا</strong> — الموقع وخدماته تحت الإنشاء. الكتب والمقتطفات متاحة كما هي.</p>
-    <button type="button" class="site-notice-x" aria-label="إغلاق التنبيه" onclick="document.getElementById('siteNotice').hidden=true">&times;</button>
-  </div>
-</div>
 
 <header class="site-head">
   <div class="wrap">
