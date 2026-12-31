@@ -22,7 +22,7 @@
 
   /* ختم الدار على ملفات السيناريو. الكلمة الواحدة اللي بتتغير بتتغير هنا
      وبس: كل التصديرات (PDF، وورد، Final Draft، فاونتن، HTML، نص) بتقراها من هنا. */
-  var STAMP = 'Written by Egyptos Publishing screenplay tool';
+  var STAMP = 'Written by Egyptos Publishing';
 
   function uid(p) {
     return (p || 'b') + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
