@@ -146,18 +146,27 @@
   })();
 })();
 
-/* رابط مساحة الكاتب — رابط صغير في التذييل */
+/* روابط التذييل: مساحة الكاتب دائمًا، وحسابي لمن سجّل الدخول */
 (function () {
   function add() {
     try {
       var f = document.querySelector('footer');
       if (!f || f.querySelector('[data-writer-link]')) return;
+      var box = document.createElement('span');
+      box.setAttribute('data-writer-link', '');
+      box.style.cssText = 'display:block;margin-top:12px;font-size:.85em;opacity:.7;';
       var a = document.createElement('a');
       a.href = 'write/index.html';
       a.textContent = 'مساحة الكاتب';
-      a.setAttribute('data-writer-link', '');
-      a.style.cssText = 'display:inline-block;margin-top:12px;font-size:.85em;opacity:.7;';
-      (f.lastElementChild || f).appendChild(a);
+      box.appendChild(a);
+      if (window.SiteAuth && window.SiteAuth.signedIn && window.SiteAuth.signedIn()) {
+        box.appendChild(document.createTextNode(' · '));
+        var b = document.createElement('a');
+        b.href = 'profile.html';
+        b.textContent = 'حسابي';
+        box.appendChild(b);
+      }
+      (f.lastElementChild || f).appendChild(box);
     } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();

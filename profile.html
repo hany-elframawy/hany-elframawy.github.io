@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>حسابي — Egyptos Publishing and Writing Services</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<script src="auth.js"></script>
+<style>
+  .pf{padding:40px 0 80px}
+  .pf h1{font-family:"Amiri",serif;font-size:clamp(1.5rem,3.5vw,2.1rem);margin:0 0 6px}
+  .pf .hint{color:var(--muted);margin:0 0 24px;font-size:.95rem}
+  .pf-card{border:1px solid var(--line);background:var(--paper-2);padding:20px 22px;margin:0 0 18px}
+  .pf-card h2{font-family:"Amiri",serif;font-size:1.15rem;margin:0 0 12px}
+  .pf-name{font-family:"Amiri",serif;font-size:1.35rem;margin:0 0 4px}
+  .pf-meta{color:var(--muted);font-size:.88rem;margin:0 0 10px}
+  .pf-bio{margin:0 0 10px;line-height:1.7}
+  .pf-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+  .pf-chip{font-size:.8rem;border:1px solid var(--accent);color:var(--accent);padding:3px 10px;border-radius:2px}
+  .pf-list{list-style:none;margin:0;padding:0}
+  .pf-list li{border-bottom:1px solid var(--line);padding:10px 0;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+  .pf-list li:last-child{border-bottom:0}
+  .pf-list a{font-weight:600}
+  .pf-list .when{color:var(--muted);font-size:.82rem;margin-inline-start:auto}
+  .pf-gate{max-width:420px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .pf-gate label{flex:1 1 240px;display:block;margin:0 0 12px}
+  .pf-gate span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+  .pf-gate input{font:inherit;padding:9px 12px;border:1px solid var(--line);background:#fff;width:100%}
+  .pf-msg{padding:10px 14px;border:1px solid var(--line);margin:0 0 16px;font-size:.92rem}
+  .pf-msg.err{border-color:#b3261e;color:#7d1a15;background:#fdf3f2}
+  .pf-msg.ok{border-color:#2e6b3a;color:#1e4a28;background:#f2f8f3}
+  .pf-note{color:var(--muted);font-size:.88rem;line-height:1.7;margin:0}
+</style>
+</head>
+<body>
+<main class="pf">
+  <div class="wrap">
+    <p class="hint"><a href="index.html">الرئيسية</a> · <a href="write/index.html">مساحة الكاتب</a></p>
+    <h1>حسابي</h1>
+    <p class="hint">ما يخصّك وحدك: حسابك، ودورك، وأعمالك. لا يظهر شيء من هذه الصفحة لأي زائر.</p>
+
+    <div class="pf-msg" id="pf-msg" hidden></div>
+
+    <section id="pf-gate" hidden>
+      <div class="pf-card">
+        <h2>الدخول</h2>
+        <form id="pf-form" class="pf-gate">
+          <label><span>البريد الإلكتروني</span><input type="email" id="pf-email" autocomplete="username" spellcheck="false"></label>
+          <label><span>كلمة السر</span><input type="password" id="pf-pass" autocomplete="current-password"></label>
+          <button class="btn" type="submit" id="pf-submit">دخول</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="pf-body" hidden>
+      <div class="pf-card">
+        <p class="pf-name" id="pf-name"></p>
+        <p class="pf-meta" id="pf-meta"></p>
+        <p class="pf-bio" id="pf-bio"></p>
+        <div class="pf-chips" id="pf-chips"></div>
+      </div>
+
+      <div class="pf-card">
+        <h2>أعمالي في مساحة الكاتب</h2>
+        <ul class="pf-list" id="pf-works"></ul>
+        <p class="pf-note" id="pf-works-note" hidden></p>
+      </div>
+
+      <div class="pf-card">
+        <h2>ما تستطيعه من هنا</h2>
+        <ul class="pf-list" id="pf-actions"></ul>
+      </div>
+
+      <div class="pf-card">
+        <h2>مراجعاتك على الرفّ</h2>
+        <p class="pf-note">المراجعات على رفّ القراء تُرسل بلا حساب، فلا ترتبط بحسابك ولا يمكن عرضها هنا. تحبّ أن تراها كلها في مكان واحد؟ قل لنا، وهذا يحتاج ربط المراجعة بالحساب عند الإرسال.</p>
+      </div>
+
+      <p><button class="btn ghost" id="pf-out">خروج</button></p>
+    </section>
+  </div>
+</main>
+<script src="profile.js"></script>
+</body>
+</html>
