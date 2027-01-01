@@ -535,6 +535,47 @@
     } catch (e) {}
   }
 
+  function renderStaticFallback() {
+    var grid = el('cat-grid');
+    var list = el('cat-all-list');
+    if (!grid || !list || !S || typeof S.cover !== 'function' || typeof S.esc !== 'function') return;
+
+    var records = Array.prototype.map.call(list.querySelectorAll('li'), function (item) {
+      var link = item.querySelector('a');
+      if (!link) return null;
+      var title = link.textContent.trim();
+      if (!title) return null;
+      var author = item.querySelector('span');
+      return {
+        item: item,
+        title: title,
+        author: author ? author.textContent.trim() : '',
+        href: link.getAttribute('href') || 'reviews.html'
+      };
+    }).filter(Boolean);
+    if (!records.length) return;
+
+    var firstPage = records.slice(0, PER_PAGE);
+    grid.innerHTML = firstPage.map(function (n) {
+      var href = S.esc(n.href);
+      return '<li class="shelf-card">' +
+        '<a href="' + href + '">' + S.cover('', n.title) + '</a>' +
+        '<a href="' + href + '" style="border:0"><p class="t">' + S.esc(n.title) + '</p></a>' +
+        (n.author ? '<p class="a">' + S.esc(n.author) + '</p>' : '') +
+        '<div class="r"><span class="none">البيانات الحية غير متاحة مؤقتًا</span></div>' +
+        '</li>';
+    }).join('');
+    firstPage.forEach(function (n) { n.item.hidden = true; });
+
+    var count = el('cat-count');
+    if (count && typeof S.ar === 'function') count.textContent = S.ar(records.length) + ' رواية';
+    var catalogue = el('catalogue');
+    if (catalogue) catalogue.hidden = false;
+    var all = el('cat-all');
+    if (all) all.hidden = false;
+    if (typeof S.coverFallbacks === 'function') S.coverFallbacks(grid);
+  }
+
   /* ---------- بدء ---------- */
   (async function init() {
     try {
@@ -544,8 +585,12 @@
       if (currentSlug) await showNovel(currentSlug);
       gate();
     } catch (err) {
-      el('index-empty').hidden = false;
-      el('index-empty').textContent = 'تعذّر تحميل الرفّ الآن: ' + err.message;
+      var empty = el('index-empty');
+      if (empty) {
+        empty.hidden = false;
+        empty.textContent = 'تعذّر تحميل بيانات الرفّ الآن. يعرض الكتالوج بطاقات من القائمة المحفوظة.';
+      }
+      renderStaticFallback();
     }
   })();
 })();
