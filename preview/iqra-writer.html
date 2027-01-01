@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>اقرأ وقيم — شاشة صاحب الكتاب (نموذج) | Egyptos Publishing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .wr-wrap{max-width:1000px}
+  .wr-sample{display:inline-block;font-size:.75rem;border:1px solid var(--line,#d8cfc0);border-radius:999px;padding:.1rem .6rem;opacity:.75;margin-bottom:.5rem}
+  .wr-book{border:1px solid var(--line,#d8cfc0);border-radius:14px;background:#fffdf9;padding:1rem 1.2rem;margin-bottom:.9rem}
+  .wr-head{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.5rem}
+  .wr-head h3{margin:0;font-size:1.1rem}
+  .wr-state{font-size:.78rem;border-radius:999px;padding:.15rem .7rem;border:1px solid}
+  .wr-state.run{color:#1e5f2a;border-color:#bcd9c2;background:#eef6ec}
+  .wr-state.done{color:#4a4a4a;border-color:#d8d8d8;background:#f2f2f2}
+  .wr-state.stop{color:#8a2b1e;border-color:#e8cdc6;background:#fbf0ee}
+  .wr-figs{display:flex;gap:1.6rem;flex-wrap:wrap;font-size:.95rem;line-height:1.9}
+  .wr-figs div{min-width:9.5rem}
+  .wr-figs .k{display:block;font-size:.78rem;opacity:.75}
+  .wr-figs .v{font-weight:700;font-variant-numeric:tabular-nums}
+  .wr-stop{margin-top:.7rem;padding-top:.7rem;border-top:1px dashed var(--line,#d8cfc0);font-size:.9rem;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+  .wr-stop .btn{border:1px solid #8a2b1e;color:#8a2b1e;background:#fff;border-radius:9px;padding:.45rem 1rem;font:inherit;cursor:pointer}
+  .wr-stop .btn[disabled]{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="mark" href="../index.html"><img class="mark-logo" src="../egyptos-mark.png" alt="" width="26" height="26"><span class="mark-imprint">Egyptos Publishing and Writing Services</span></a>
+    <nav>
+      <a href="../index.html">الرئيسية</a>
+      <a href="../reviews.html">رفّ القراء</a>
+      <a href="iqra-waqqim.html">اقرأ وقيم</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap wr-wrap">
+    <p style="margin:1.2rem 0 0"><span class="wr-sample">نموذج للعرض — شاشة صاحب الكتاب، أرقام توضيحية</span></p>
+    <h1 style="margin:.4rem 0 .2rem">كتبك في «اقرأ وقيم»</h1>
+    <p class="pr-note" style="max-width:60ch">لكل كتاب: عدد القرّاء عليه الآن، والصفحات اللي اتقرت فعلًا، والميزانية المتبقية، والمحجوز، والمصروف. الأرقام بتتحدّث لوحدها من قاعدة البيانات.</p>
+
+    <!-- كتاب جاري -->
+    <div class="wr-book">
+      <div class="wr-head">
+        <h3>الماركيز</h3>
+        <span class="wr-state run">جاري</span>
+        <span class="pr-note">١٦٨ صفحة · ١٦٣ محسوبة · ١٢ قارئًا</span>
+      </div>
+      <div class="wr-figs">
+        <div><span class="k">عدد القراء الحاليين</span><span class="v">١٢</span></div>
+        <div><span class="k">الصفحات المقروءة</span><span class="v">١٬٢٤٠</span></div>
+        <div><span class="k">الميزانية المتبقية</span><span class="v">814.00 ج.م</span></div>
+        <div><span class="k">المحجوز (المبلغ المتجمّد)</span><span class="v">1,000.00 ج.م</span></div>
+        <div><span class="k">المصروف فعلًا</span><span class="v">186.00 ج.م</span></div>
+      </div>
+      <div class="wr-stop">
+        <button class="btn" type="button" disabled>إيقاف البرنامج</button>
+        <span class="pr-note">عايز توقفه؟ اضغط «إيقاف البرنامج»: يتوقف عند آخر صفحة مدفوعة، والباقي من المحجوز يرجع لك.</span>
+      </div>
+    </div>
+
+    <!-- كتاب منتهي -->
+    <div class="wr-book">
+      <div class="wr-head">
+        <h3>يويافرينيا: محظية يوشيوارا</h3>
+        <span class="wr-state done">منتهي</span>
+        <span class="pr-note">٩٦ صفحة · ٩٤ محسوبة · ٥ قرّاء</span>
+      </div>
+      <div class="wr-figs">
+        <div><span class="k">عدد القراء الحاليين</span><span class="v">٠</span></div>
+        <div><span class="k">الصفحات المقروءة</span><span class="v">٤٧٠</span></div>
+        <div><span class="k">الميزانية المتبقية</span><span class="v">229.50 ج.م</span></div>
+        <div><span class="k">المحجوز (المبلغ المتجمّد)</span><span class="v">70.50 ج.م</span></div>
+        <div><span class="k">المصروف فعلًا</span><span class="v">70.50 ج.م</span></div>
+      </div>
+      <div class="wr-stop"><span class="pr-note">انتهت المدة، والحساب اتقفل على اللي اتقرأ فعلًا. مفيش حاجة تتوقف.</span></div>
+    </div>
+
+    <!-- كتاب ملغي -->
+    <div class="wr-book">
+      <div class="wr-head">
+        <h3>مخطوطة العشاء الأخير</h3>
+        <span class="wr-state stop">ملغي</span>
+        <span class="pr-note">٢١٠ صفحة · ٢٠٤ محسوبة · ٨ قرّاء</span>
+      </div>
+      <div class="wr-figs">
+        <div><span class="k">عدد القراء الحاليين</span><span class="v">٠</span></div>
+        <div><span class="k">الصفحات المقروءة</span><span class="v">٣١٢</span></div>
+        <div><span class="k">الميزانية المتبقية</span><span class="v">353.20 ج.م</span></div>
+        <div><span class="k">المحجوز (المبلغ المتجمّد)</span><span class="v">46.80 ج.م</span></div>
+        <div><span class="k">المصروف فعلًا</span><span class="v">46.80 ج.م</span></div>
+      </div>
+      <div class="wr-stop"><span class="pr-note">اتوقف بناءً على طلبك. اللي اتقرأ اتحسب، والباقي رجع لك.</span></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© ٢٠٢٦ Egyptos Publishing and Writing Services. جميع الحقوق محفوظة.</span>
+  </div>
+</footer>
+</body>
+</html>
