@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>اقرأ وقيم — التقييم | Egyptos Publishing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .ev-wrap{max-width:820px;margin-top:1.2rem}
+  .ev-bar{position:sticky;top:0;z-index:20;background:#b3261e;color:#fff;border-radius:0 0 14px 14px;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.2rem;flex-wrap:wrap;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+  .ev-bar .k{font-size:.82rem;opacity:.9}
+  .ev-bar .amt{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .ev-q{border:1px solid var(--line,#d8cfc0);border-radius:14px;background:#fffdf9;padding:1rem 1.2rem;margin-bottom:.9rem}
+  .ev-q h3{margin:0 0 .6rem;font-size:1rem;font-weight:600}
+  .ev-row{display:flex;align-items:center;gap:1rem}
+  .ev-row input[type=range]{flex:1;accent-color:#b3261e}
+  .ev-val{min-width:4.2rem;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+  .ev-score{border:1px solid var(--line,#d8cfc0);border-radius:16px;background:#fbf7f0;padding:1.1rem 1.3rem;margin:1rem 0}
+  .ev-score dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem;margin:0}
+  .ev-score dt{opacity:.85}
+  .ev-score dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;font-size:1.15rem}
+  .ev-stars{color:#a8763a;letter-spacing:.12em;font-size:1.3rem}
+  .ev-cta{text-align:center;margin:1.2rem 0 2rem}
+  .ev-btn{border:0;border-radius:11px;padding:.75rem 1.8rem;background:#2b2118;color:#fff;font:inherit;cursor:pointer}
+  .ev-btn[disabled]{opacity:.45;cursor:not-allowed}
+  .ev-why{font-size:.9rem;opacity:.85;margin-top:.5rem;min-height:1.3rem}
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="mark" href="../index.html"><img class="mark-logo" src="../egyptos-mark.png" alt="" width="26" height="26"><span class="mark-imprint">Egyptos Publishing and Writing Services</span></a>
+    <nav>
+      <a href="../index.html">الرئيسية</a>
+      <a href="iqra-waqqim.html">اقرأ وقيم</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap ev-wrap">
+    <div class="ev-bar" role="status">
+      <div><div class="k">مكسبك</div><div class="amt" id="amt">12.83 ج.م</div></div>
+      <div style="text-align:center"><div class="k">الكتاب</div><div style="font-weight:600">الماركيز — خلصته</div></div>
+    </div>
+
+    <h1 style="margin:1.2rem 0 .8rem">تقييمك</h1>
+    <div id="qs"></div>
+
+    <div class="ev-score">
+      <dl>
+        <dt>متوسط إجاباتك</dt><dd id="avg">—</dd>
+        <dt>تقييمك بالنجوم</dt><dd><span class="ev-stars" id="stars">—</span> <span id="starsnum"></span></dd>
+        <dt>الأسئلة المتجاوبة</dt><dd id="cnt">0 من 5</dd>
+      </dl>
+    </div>
+
+    <div class="ev-cta">
+      <button class="ev-btn" id="collect" type="button" disabled>قبضني</button>
+      <p class="ev-why" id="why">الزر مقفول لحد ما تجاوب كل الأسئلة.</p>
+    </div>
+  </div>
+</main>
+<footer><div class="wrap"><span>© ٢٠٢٦ Egyptos Publishing and Writing Services. جميع الحقوق محفوظة.</span></div></footer>
+<script>
+(function(){
+  var Q=['هل أكملت قراءة الكتاب كاملًا؟','هل الأحداث شدّتك من أول فصل؟','هل الشخصيات كانت واضحة ومقنعة؟','هل اللغة سهلة وتشجّع على القراءة؟','هل تنصح بيه لصاحبك؟'];
+  var A=[null,null,null,null,null];
+  var box=document.getElementById('qs');
+  Q.forEach(function(q,i){var d=document.createElement('div');d.className='ev-q';
+    d.innerHTML='<h3>'+(i+1)+'. '+q+'</h3><div class="ev-row"><input type="range" min="0" max="100" step="10" value="0" data-i="'+i+'"><span class="ev-val" id="v'+i+'">—</span></div>';
+    box.appendChild(d);});
+  box.addEventListener('input',function(e){A[+e.target.dataset.i]=+e.target.value;paint();});
+  function paint(){
+    A.forEach(function(a,i){document.getElementById('v'+i).textContent=a===null?'—':a+'%';});
+    var g=A.filter(function(a){return a!==null;});
+    document.getElementById('cnt').textContent=g.length+' من '+Q.length;
+    if(!g.length){document.getElementById('avg').textContent='—';document.getElementById('stars').textContent='—';document.getElementById('starsnum').textContent='';}
+    else{var avg=g.reduce(function(s,a){return s+a;},0)/g.length;var st=Math.round(avg/20);
+      document.getElementById('avg').textContent=Math.round(avg)+'%';
+      document.getElementById('stars').textContent='★★★★★'.slice(0,st)+'☆☆☆☆☆'.slice(0,5-st);
+      document.getElementById('starsnum').textContent='('+st+' من 5)';}
+    var done=A.every(function(a){return a!==null;});
+    document.getElementById('collect').disabled=!done;
+    document.getElementById('why').textContent=done?'كل الأسئلة اتجاوبت — تقدر تقبض.':'الزر مقفول لحد ما تجاوب كل الأسئلة. فاضل '+(Q.length-g.length)+' سؤال.';
+  }
+  window.__eval={fill:function(v){v.forEach(function(x,i){var r=box.querySelector('input[data-i="'+i+'"]');r.value=x;A[i]=x;});paint();}};
+  paint();
+})();
+</script>
+</body>
+</html>
