@@ -649,8 +649,6 @@
     return out;
   }
 
-  try { window.__importTxt = function (f) { return importTxt(f); }; } catch (e) {}
-
   function pickTxt() {
     if (!S.work) return;
     var inp = document.createElement('input');
