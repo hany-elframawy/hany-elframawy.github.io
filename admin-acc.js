@@ -44,10 +44,10 @@
       + row('استحقاق المصممين', egp(e.design_piasters))
       + row('نصيب الموقع من «اقرأ وقيم» (يتسجل عند الإتمام)', egp(e.paid_reading_site_piasters))
       + row('إجمالي الاستحقاقات', egp(e.total_piasters), true)
-      + row('الوعاء الضريبي بعد خصم الاستحقاقات', egp(s.tax_base_piasters), true)
+      + row('الوعاء الضريبي بعد خصم الاستحقاقات', egp(Math.max(0, s.tax_base_piasters)), true)
       + row('مستقطع لمن يقيم في مصر', egp(w.inside_piasters))
       + row('مستقطع لمن يقيم خارج مصر', egp(w.outside_piasters))
-      + row('الربح بعد الاستحقاقات', egp(s.profit_piasters), true)
+      + row('الربح بعد الاستحقاقات', egp(Math.max(0, s.profit_piasters)), true)
       + '</tbody></table>';
 
     html += '<h3 style="margin-top:18px">«اقرأ وقيم»</h3><table class="adm-table"><tbody>'
