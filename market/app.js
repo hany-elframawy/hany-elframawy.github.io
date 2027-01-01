@@ -281,7 +281,7 @@
   async function viewListing(id) {
     if (!id) return h`<p class="empty">${t('listing.not_found')}</p>`;
     var r = await sb.from('listings')
-      .select('*,profiles!listings_writer_id_fkey(id,username,display_name,photo_url,bio,languages,writes,country)')
+      .select('*,profiles!listings_writer_id_fkey(id,username,display_name)')
       .eq('id', id).maybeSingle();
     if (r.error || !r.data) return h`<p class="empty">${t('listing.not_found')}</p>`;
     var l = r.data, p = l.profiles || {};
