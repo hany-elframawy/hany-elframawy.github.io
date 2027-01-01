@@ -58,7 +58,8 @@ as $$
     else 'رائد' end
 $$;
 
--- كل حركة نقاط تمر من هنا: السقف اليومي ٥ لكل دور، واللي يعدّيه يتسجّل من غير ما يتحسب.
+-- كل حركة نقاط تمر من هنا. مفيش سقف يومي: كل حركة بتتحسب، والسقف الوحيد هو ١٠٠.
+-- كل حركة بتتسجّل في role_points، والحركة اللي بتتكرر بنفس المصدر مش بتتحسب تاني.
 create or replace function public.role_award(
   p_user uuid, p_role text, p_points numeric, p_reason text,
   p_source text default null, p_source_id text default null
@@ -66,8 +67,6 @@ create or replace function public.role_award(
 language plpgsql security definer set search_path to ''
 as $$
 declare
-  v_today numeric;
-  v_scored boolean;
   v_score numeric;
 begin
   if p_user is null or p_role not in ('reader','paid_reader','writer','competitor') then return null; end if;
@@ -78,30 +77,19 @@ begin
     return null;
   end if;
 
-  select coalesce(sum(delta), 0) into v_today
-    from public.role_points
-   where user_id = p_user and role = p_role and delta > 0
-     and created_at >= date_trunc('day', now());
-
-  v_scored := p_points <= 0 or (v_today + p_points) <= 5;
-
   insert into public.role_ratings (user_id, role) values (p_user, p_role)
   on conflict (user_id, role) do nothing;
 
-  if v_scored then
-    update public.role_ratings
-       set score = least(100, greatest(0, score + p_points)),
-           degree = public.role_degree(least(100, greatest(0, score + p_points))),
-           last_activity_at = now(),
-           updated_at = now()
-     where user_id = p_user and role = p_role
-    returning score into v_score;
-  else
-    select score into v_score from public.role_ratings where user_id = p_user and role = p_role;
-  end if;
+  update public.role_ratings
+     set score = least(100, greatest(0, score + p_points)),
+         degree = public.role_degree(least(100, greatest(0, score + p_points))),
+         last_activity_at = now(),
+         updated_at = now()
+   where user_id = p_user and role = p_role
+  returning score into v_score;
 
   insert into public.role_points (user_id, role, delta, reason, source, source_id, scored, score_after)
-  values (p_user, p_role, p_points, p_reason, p_source, p_source_id, v_scored, v_score);
+  values (p_user, p_role, p_points, p_reason, p_source, p_source_id, true, v_score);
 
   return v_score;
 end $$;
