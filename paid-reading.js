@@ -176,7 +176,9 @@
         return '<div class="pr-book" data-book="' + b.id + '">' +
           '<h4>' + b.title + '</h4>' +
           '<p class="pr-note">قرّاء الآن: <b class="pr-egp" data-f="readers">' + b.readers_now + '</b> · صفحات اتقرت: <b class="pr-egp" data-f="pages">' + b.pages_read + '</b> من ' + b.pages + '</p>' +
+          '<p class="pr-note">خلّصوا وقيّموا: <b class="pr-egp" data-f="completed">' + b.completed + '</b> · رسوم الإتمام: <b class="pr-egp" data-f="fees">' + egp(b.fees_piasters) + '</b> · الموقع أخذ: <b class="pr-egp" data-f="site">' + egp(b.site_piasters) + '</b></p>' +
           '<p class="pr-note">الميزانية: <b class="pr-egp" data-f="budget">' + egp(b.budget_piasters) + '</b> · المحجوز: <b class="pr-egp" data-f="reserved">' + egp(b.reserved_piasters) + '</b> · المصروف: <b class="pr-egp" data-f="spent">' + egp(b.spent_piasters) + '</b> · الباقي لك: <b class="pr-egp" data-f="remaining">' + egp(b.remaining_piasters) + '</b></p>' +
+          (b.stop_unlocks_at ? '<p class="pr-note">مقفول لحد ' + new Date(b.stop_unlocks_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) + '، وبعدها تقدر توقف القراءة.</p>' : '') +
           '</div>';
       }).join('');
     }).catch(function () { box.innerHTML = '<p class="pr-empty">تعذّر تحميل كتبك.</p>'; });
