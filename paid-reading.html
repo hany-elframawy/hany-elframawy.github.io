@@ -54,6 +54,11 @@
   .pr-empty{opacity:.8;font-size:.95rem}
   .pr-rate{font-weight:600}
   .pr-egp{font-variant-numeric:tabular-nums;white-space:nowrap}
+  #pr-reader-card{grid-column:1/-1}
+  #pr-reader-page{min-height:360px;max-height:56vh;overflow:auto;border:1px solid #e3d9c6;border-radius:12px;background:#fbf7ee;padding:1.5rem 1.7rem;font-family:"Noto Naskh Arabic","Amiri",Georgia,serif;font-size:1.16rem;line-height:2.1;text-align:justify;color:#2a2118}
+  #pr-reader-page p{margin:0 0 .9em}
+  #pr-reader-page p.pr-pagenum{text-align:center;color:#8a7a63;font-size:.95rem;margin:1.4em 0 0}
+  #pr-reader-page p.pr-empty{text-align:center;opacity:.7}
 </style>
 </head>
 <body>
@@ -142,15 +147,16 @@
             </div>
             <button class="pr-btn" id="pr-create">افتح العمل للقراءة المدفوعة</button>
             <div class="pr-msg" id="pr-msg" hidden></div>
-            <p class="pr-note">الميزانية سقف لا أكثر: لا يُصرف منها إلا ما يقابل صفحات قرأها القرّاء فعلًا، والباقي يبقى لك. الصفحة تُحسب مرة واحدة لكل قارئ، والقارئ لا يستطيع أن يُحسب له أكثر من صفحات الكتاب. المبالغ تُحسب وتُسجَّل، ولا يتحرك مال على الموقع في فترة التشغيل التجريبي.</p>
+            <p class="pr-note">الميزانية سقف: يُصرف منها ما يقابل الصفحات التي قُرئت، والباقي يبقى لك.</p>
           </div>
         </div>
       </div>
 
       <div id="panel-owner-books" style="margin-top:1.2rem">
         <div class="pr-card">
-          <h3>كتبك في البرنامج — أرقام حيّة</h3>
+          <h3>كتبك في البرنامج</h3>
           <!-- شرح محفوظ (مش ظاهر للزائر): الأرقام دي بتتحدّث لوحدها كل عشرين ثانية من قاعدة البيانات: عدد القرّاء على الكتاب الآن، والصفحات اللي اتقرت فعلًا، والميزانية والمحجوز والمصروف والباقي ليك. -->
+          <p class="pr-note">ارفع نصّ العمل (.txt)، والصفحات تتقسم من النصّ.</p>
           <div id="pr-mybooks"><p class="pr-empty">جارٍ التحميل…</p></div>
         </div>
       </div>
@@ -159,13 +165,13 @@
         <div class="pr-grid">
           <div class="pr-card">
             <h3>الكتب المفتوحة للقراءة المدفوعة</h3>
-            <p class="pr-note">تُحسب لك الصفحات التي تقرأها فعلًا، وأول خمس صفحات مش محسوبة، والصفحة تُحسب مرة واحدة لك، ولا يمكن أن تُحسب لك أكثر من صفحات الكتاب.</p>
+            <p class="pr-note">أول خمس صفحات مش محسوبة، والصفحة تُحسب مرة واحدة.</p>
             <div id="pr-books"><p class="pr-empty">جارٍ التحميل…</p></div>
           </div>
           <div class="pr-card" id="pr-reader-card" hidden>
             <h3 id="pr-reader-title">—</h3>
             <p class="pr-note" id="pr-reader-pos">—</p>
-            <div id="pr-reader-page" style="min-height:180px;border:1px solid var(--line,#d8cfc0);border-radius:10px;background:#fff;padding:1rem;line-height:2">
+            <div id="pr-reader-page">
               <p class="pr-empty">اختر كتابًا من القائمة وابدأ القراءة.</p>
             </div>
             <p class="pr-note" id="pr-reader-timer" aria-live="polite">—</p>
@@ -181,7 +187,7 @@
 
           <div class="pr-card">
             <h3>عدّاد الصفحات</h3>
-            <p class="pr-note">اختر الكتاب الذي تقرأه، ثم سجّل من أي صفحة إلى أي صفحة وصلت. العدّاد يسجّل الصفحات مرة واحدة، ولو سجّلت نفس المدى مرتين لا يُحسب مرتين.</p>
+            <p class="pr-note">سجّل من أي صفحة إلى أي صفحة وصلت.</p>
             <label class="pr-field"><span>الكتاب</span>
               <select id="pr-book" style="width:100%;padding:.5rem .6rem;border:1px solid var(--line,#d8cfc0);border-radius:8px;font:inherit;background:#fff"></select>
             </label>

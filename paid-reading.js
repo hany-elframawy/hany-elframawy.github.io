@@ -113,18 +113,17 @@
       sel.innerHTML = '<option value="">—</option>';
       return;
     }
-    fetch(U + '/rest/v1/paid_reading_books?select=id,title,pages,readers_wanted,budget_piasters,days,ends_at&status=eq.open&order=created_at.desc', {
+    fetch(U + '/rest/v1/paid_reading_books?select=id,title,pages,readers_wanted,days,ends_at&status=eq.open&order=created_at.desc', {
       headers: { apikey: K, Authorization: 'Bearer ' + token() }
     }).then(function (r) { return r.json(); }).then(function (rows) {
       if (!Array.isArray(rows) || !rows.length) {
-        box.innerHTML = '<p class="pr-empty">لا كتاب مفتوح للقراءة المدفوعة الآن. الخدمة مدفوعة ومقفولة في فترة التشغيل التجريبي.</p>';
+        box.innerHTML = '<p class="pr-empty">لا كتاب مفتوح للقراءة المدفوعة الآن.</p>';
         sel.innerHTML = '<option value="">—</option>';
         return;
       }
       box.innerHTML = rows.map(function (b) {
         return '<div class="pr-book"><h4>' + b.title + '</h4>' +
           '<p>' + b.pages + ' صفحة · ' + b.readers_wanted + ' قارئ · ' + b.days + ' يومًا</p>' +
-          '<p class="pr-note">ميزانية صاحب الكتاب: ' + egp(b.budget_piasters) + '</p>' +
           '<button class="pr-btn" data-join="' + b.id + '">اطلب القراءة</button> ' +
           '<button class="pr-btn" data-read="' + b.id + '" style="background:#3d5a3d">اقرأ</button></div>';
       }).join('');
@@ -132,6 +131,38 @@
     }).catch(function () { box.innerHTML = '<p class="pr-empty">تعذّر تحميل القائمة.</p>'; });
   }
   document.addEventListener('click', function (e) {
+    var up = e.target.closest('[data-upload]');
+    if (up) {
+      var inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.txt,text/plain';
+      inp.onchange = function () {
+        var f = inp.files && inp.files[0];
+        if (!f) return;
+        var fr = new FileReader();
+        fr.onload = function () {
+          post('/rest/v1/rpc/paid_reading_set_text', { p_book: up.getAttribute('data-upload'), p_text: String(fr.result) }, token())
+            .then(function (res) {
+              var note = up.parentNode.querySelector('.pr-upnote');
+              if (!note) { note = document.createElement('p'); note.className = 'pr-note pr-upnote'; up.parentNode.appendChild(note); }
+              if (res.ok) {
+                var j = JSON.parse(res.text);
+                note.textContent = 'النصّ اتقسم على ' + j.pages.toLocaleString('ar-EG') + ' صفحة، ' + j.words.toLocaleString('ar-EG') + ' كلمة.';
+                loadMine();
+              } else if (/has_reads/.test(res.text)) {
+                note.textContent = 'النصّ مرفوع خلاص، وفيه قراءة بدأت.';
+              } else if (/empty/.test(res.text)) {
+                note.textContent = 'الملف فاضي.';
+              } else {
+                note.textContent = 'تعذّر رفع النصّ.';
+              }
+            }).catch(function () {});
+        };
+        fr.readAsText(f, 'utf-8');
+      };
+      inp.click();
+      return;
+    }
     var b = e.target.closest('[data-join]');
     if (!b) return;
     post('/rest/v1/rpc/paid_reading_join', { p_book: b.getAttribute('data-join') }, token())
@@ -170,15 +201,40 @@
     var n = el('pr-reader-pos');
     if (n) n.textContent = 'أنت عند صفحة ' + R.page.toLocaleString('ar-EG') + ' من ' + R.pages.toLocaleString('ar-EG') +
       ' · الصفحات المحسوبة لك: ' + (R.read || 0).toLocaleString('ar-EG');
+  }
+
+  function showPage() {
     var pg = el('pr-reader-page');
-    if (pg) pg.innerHTML = '<p class="pr-empty">صفحة ' + R.page.toLocaleString('ar-EG') + ' من ' + R.pages.toLocaleString('ar-EG') + '</p>';
+    if (!pg || !R.book) return;
+    pg.scrollTop = 0;
+    pg.innerHTML = '<p class="pr-empty">جارٍ فتح الصفحة…</p>';
+    post('/rest/v1/rpc/paid_reading_page_text', { p_book: R.book, p_page: R.page }, token())
+      .then(function (res) {
+        if (!res.ok) { pg.innerHTML = '<p class="pr-empty">تعذّر فتح الصفحة.</p>'; return; }
+        var j = JSON.parse(res.text);
+        if (!j.has_text || !j.body) {
+          pg.innerHTML = '<p class="pr-empty">صفحة ' + R.page.toLocaleString('ar-EG') + ' من ' + R.pages.toLocaleString('ar-EG') + '</p>';
+          return;
+        }
+        pg.textContent = '';
+        j.body.split(/\n{2,}/).forEach(function (t) {
+          var par = document.createElement('p');
+          par.textContent = t;
+          pg.appendChild(par);
+        });
+        var num = document.createElement('p');
+        num.className = 'pr-pagenum';
+        num.textContent = '— ' + j.page_no.toLocaleString('ar-EG') + ' —';
+        pg.appendChild(num);
+      })
+      .catch(function () { pg.innerHTML = '<p class="pr-empty">تعذّر الاتصال.</p>'; });
   }
   function stopTimer() { if (R.timer) { clearInterval(R.timer); R.timer = null; } }
 
   function startTimer() {
     stopTimer();
     R.seconds = 0; R.credited = false;
-    readerMsg('لازم تفضل على الصفحة ' + R.need.toLocaleString('ar-EG') + ' ثانية عشان تتحسب.');
+    readerMsg('باقي ' + R.need.toLocaleString('ar-EG') + ' ثانية لتُحسب الصفحة.');
     readerBar(0);
     R.timer = setInterval(function () {
       R.seconds += 1;
@@ -201,7 +257,7 @@
         if (!res.ok) { readerMsg('تعذّر تسجيل الصفحة الآن.'); return; }
         var j = JSON.parse(res.text);
         R.read = j.pages_read; R.pages = j.pages;
-        if (j.counted) readerMsg('الصفحة اتحسبت. اقدر تكمّل أو تخرج، ومكانك محفوظ.');
+        if (j.counted) readerMsg('الصفحة اتحسبت.');
         else if (j.already) readerMsg('الصفحة دي كانت محسوبة قبل كده.');
         else readerMsg('الصفحة ما اتحسبتش.');
         readerPos();
@@ -218,6 +274,7 @@
       el('pr-reader-card').hidden = false;
       el('pr-reader-title').textContent = s.title;
       readerPos();
+      showPage();
       el('pr-reader-card').scrollIntoView({ block: 'center' });
       startTimer();
     }).catch(function () { say(el('pr-msg'), 'err', 'تعذّر الاتصال.'); });
@@ -235,6 +292,7 @@
     if (next === R.page) { readerMsg('دي آخر صفحة في الكتاب.'); return; }
     R.page = next;
     readerPos();
+    showPage();
     startTimer();
   }
 
@@ -271,6 +329,7 @@
           '<p class="pr-note">خلّصوا وقيّموا: <b class="pr-egp" data-f="completed">' + b.completed + '</b> · رسوم الإتمام: <b class="pr-egp" data-f="fees">' + egp(b.fees_piasters) + '</b> · الموقع أخذ: <b class="pr-egp" data-f="site">' + egp(b.site_piasters) + '</b></p>' +
           '<p class="pr-note">الميزانية: <b class="pr-egp" data-f="budget">' + egp(b.budget_piasters) + '</b> · المحجوز: <b class="pr-egp" data-f="reserved">' + egp(b.reserved_piasters) + '</b> · المصروف: <b class="pr-egp" data-f="spent">' + egp(b.spent_piasters) + '</b> · الباقي لك: <b class="pr-egp" data-f="remaining">' + egp(b.remaining_piasters) + '</b></p>' +
           (b.stop_unlocks_at ? '<p class="pr-note">مقفول لحد ' + new Date(b.stop_unlocks_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) + '، وبعدها تقدر توقف القراءة.</p>' : '') +
+          '<button class="pr-btn" type="button" data-upload="' + b.id + '" style="margin-top:.5rem">ارفع نصّ العمل (.txt)</button>' +
           '</div>';
       }).join('');
     }).catch(function () { box.innerHTML = '<p class="pr-empty">تعذّر تحميل كتبك.</p>'; });
