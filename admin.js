@@ -684,6 +684,8 @@
   var DASH_LABELS = {
     open: 'مفتوح', held: 'محجوز', released: 'مفرج عنه', settled: 'مسوّى', paid: 'مدفوع',
     pending: 'قيد الانتظار', approved: 'معتمد', rejected: 'مرفوض', active: 'نشط',
+    available: 'متاح', reserved: 'محجوز', void: 'ملغي', cancelled: 'ملغي', done: 'منتهي',
+    paid_reader: 'قارئ مدفوع', competitor: 'متسابق', writer_role: 'كاتب',
     proofreader: 'مدقق', designer: 'مصمم', writer: 'كاتب', reader: 'قارئ',
     admin: 'إدارة', editor: 'تحرير', owner: 'مالك'
   };
@@ -707,7 +709,7 @@
   }
   function dgroup(obj, fmt) {
     var keys = Object.keys(obj || {});
-    if (!keys.length) return [dline('—', '<span class="v muted">٠</span>')];
+    if (!keys.length) return [];
     return keys.map(function (k) {
       var o = obj[k] || {};
       var val = (typeof o === 'object') ? (fmt === 'money' ? dmoney(o.sum) : dnum(o.count)) : (fmt === 'money' ? dmoney(o) : dnum(o));
