@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /profile.html
+Disallow: /write/
+Disallow: /reset.html
+Disallow: /reset-confirm.html
 
 Sitemap: https://hany-elframawy.github.io/sitemap.xml
