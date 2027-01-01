@@ -60,7 +60,7 @@
       el('q-spent').textContent = egp(q.spent_piasters);
       el('q-site').textContent = egp(q.site_piasters);
       el('q-readers').textContent = egp(q.readers_piasters);
-      el('q-each').textContent = egp(q.per_reader_piasters);
+      el('q-each').textContent = egp(Math.round(q.per_reader_piasters));
       el('q-unspent').textContent = egp(q.unspent_piasters);
     }).catch(function () {});
   }
