@@ -79,10 +79,6 @@
       '<span class="fill" style="width:' + pct.toFixed(1) + '%">' + s + '</span>' + s + '</span>';
   }
 
-  /* اسم المؤلف الشخصي مخفي من الموقع بطلب الإدارة: أي اسم مطابق يظهر فاضي */
-  var HIDDEN_AUTHOR = /الفرماوي|الفرماوى|Elframawy/i;
-  function hideAuthor(name) { return HIDDEN_AUTHOR.test(String(name || '')) ? '' : name; }
-
   /* لا نسحب صورًا من CDN شركة أخرى: أغلفة أبجد تُستبدل بغلاف بديل */
   function thirdPartyCover(url) {
     return /(^|\/\/|\.)cdn\.abjjad\.com\//i.test(String(url || ''));
@@ -134,6 +130,6 @@
 
   window.Shelf = {
     url: URL, key: KEY, get: get, rpc: rpc, norm: norm, ar: ar, arDec: arDec,
-    esc: esc, hideAuthor: hideAuthor, stars: stars, cover: cover, thirdPartyCover: thirdPartyCover, coverFallbacks: coverFallbacks, fmtDate: fmtDate
+    esc: esc, stars: stars, cover: cover, thirdPartyCover: thirdPartyCover, coverFallbacks: coverFallbacks, fmtDate: fmtDate
   };
 })();

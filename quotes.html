@@ -152,7 +152,10 @@
   function card(q) {
     var book = q.novel_slug || 'none';
     var title = q.source_label || q.novel_title || '';
-    var author = q.author || '';
+    /* روايات الدار الأربع: اسم المؤلف يظهر مع الاقتباس */
+    var MINE = { 'codex-last-supper': 'هاني الفرماوي', 'yoyafrenia-altemple': 'هاني الفرماوي',
+                 'almarquez': 'هاني الفرماوي', 'yoyafrenia': 'هاني الفرماوي' };
+    var author = q.author || MINE[book] || '';
     var source = /^https?:\/\//.test(q.reference || '') ? q.reference : '';
     return '<figure class="qcard" data-id="' + S.esc(q.id) + '" data-book="' + S.esc(book) + '" data-quote="' + S.esc(q.text) + '" data-src="' + S.esc(title) + '" data-author="' + S.esc(author) + '">' +
       '<p class="q-tag">اقتباس دعائي من الكتاب نفسه</p>' +

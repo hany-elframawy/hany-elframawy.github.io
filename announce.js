@@ -95,7 +95,7 @@
       '<a href="' + novelHref + '" style="border:0">' + S.cover(a.cover_url, a.novel_title) + '</a>' +
       '<div>' +
         '<h3><a href="' + novelHref + '" style="border:0;color:inherit">' + S.esc(a.novel_title) + '</a></h3>' +
-        '<p class="by">' + S.esc(S.hideAuthor(a.novel_author)) + '</p>' +
+        '<p class="by">' + S.esc(a.novel_author) + '</p>' +
         (a.blurb ? '<p class="blurb">' + S.esc(a.blurb) + '</p>' : '') +
         '<div class="facts">' + facts.join('') + '</div>' +
         badge +

@@ -17,7 +17,7 @@
     return '<li class="shelf-card">' +
       '<a href="' + href + '">' + S.cover(n.cover_url, n.title) + '</a>' +
       '<a href="' + href + '" style="border:0"><p class="t">' + S.esc(n.title) + '</p></a>' +
-      '<p class="a">' + S.esc(S.hideAuthor(n.author)) + '</p>' + meta +
+      '<p class="a">' + S.esc(n.author) + '</p>' + meta +
       '<div class="r">' + rating + '</div>' +
       '</li>';
   }
