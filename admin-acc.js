@@ -22,11 +22,12 @@
   function load() {
     if (!el('acc-summary')) return;
     el('acc-summary').innerHTML = '<p class="hint">جارٍ الحساب…</p>';
-    Promise.all([rpc('acc_summary'), rpc('acc_rates')]).then(function (r) {
-      var sum = r[0], rates = r[1] || [];
-      last = { sum: sum, rates: rates };
+    Promise.all([rpc('acc_summary'), rpc('acc_rates'), rpc('pr_settings')]).then(function (r) {
+      var sum = r[0], rates = r[1] || [], set = r[2] || {};
+      last = { sum: sum, rates: rates, set: set };
       renderSummary(sum);
       renderRates(rates);
+      renderReading(set);
     }).catch(function () { el('acc-summary').innerHTML = '<p class="hint">تعذّر الحساب.</p>'; });
   }
 
@@ -74,6 +75,42 @@
         + '<td><button type="button" data-save="' + r.key + '">حفظ</button></td></tr>';
     });
     el('acc-rates').innerHTML = h + '</tbody></table>';
+  }
+
+  function renderReading(st) {
+    if (!el('acc-reading')) return;
+    st = st || {};
+    var num = function (id, label, v, step, unit) {
+      return '<label>' + label + '<br><input id="' + id + '" type="number" step="' + step + '" value="' + (v == null ? '' : v) + '" style="width:110px"> <span class="hint">' + unit + '</span></label>';
+    };
+    el('acc-reading').innerHTML =
+      '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end">'
+      + num('pr-rate', 'سعر الصفحة', (st.rate_piasters || 0) / 100, '0.01', 'جنيه')
+      + num('pr-share', 'نصيب الموقع', st.site_share_pct, '0.1', '%')
+      + num('pr-fee', 'رسوم الإتمام لكل قراءة مكتملة', (st.completion_fee_piasters || 0) / 100, '0.01', 'جنيه')
+      + num('pr-floor', 'الحد الأدنى لسحب الرصيد', (st.withdraw_floor_piasters || 0) / 100, '0.01', 'جنيه')
+      + num('pr-mindays', 'الحد الأدنى للمدة', st.min_days, '1', 'يوم')
+      + '</div>'
+      + '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:12px">'
+      + num('pr-perday', 'صفحات في اليوم', st.pages_per_day, '1', 'صفحة')
+      + num('pr-baseline', 'صفحات الأساس', st.baseline_pages, '1', 'صفحة')
+      + num('pr-basedays', 'أيام الأساس', st.base_days, '1', 'يوم')
+      + '<button type="button" id="pr-save">حفظ الإعدادات</button>'
+      + '</div>'
+      + '<p class="hint" style="margin-top:10px">الحد الأدنى للمدة = ' + (st.base_days || 7) + ' أيام + يوم لكل ' + (st.pages_per_day || 20) + ' صفحة فوق ' + (st.baseline_pages || 140) + ' صفحة.</p>';
+    el('pr-save').onclick = function () {
+      var piasters = function (id) { return Math.round((parseFloat(el(id).value) || 0) * 100); };
+      rpc('pr_set_settings', {
+        p_rate_piasters: piasters('pr-rate'),
+        p_site_share_pct: parseFloat(el('pr-share').value) || 0,
+        p_completion_fee_piasters: piasters('pr-fee'),
+        p_withdraw_floor_piasters: piasters('pr-floor'),
+        p_min_days: parseInt(el('pr-mindays').value, 10) || 1,
+        p_pages_per_day: parseInt(el('pr-perday').value, 10) || 1,
+        p_baseline_pages: parseInt(el('pr-baseline').value, 10) || 0,
+        p_base_days: parseInt(el('pr-basedays').value, 10) || 1
+      }).then(function () { el('pr-save').textContent = 'محفوظ'; setTimeout(function () { el('pr-save').textContent = 'حفظ الإعدادات'; }, 1500); load(); });
+    };
   }
 
   document.addEventListener('click', function (ev) {
