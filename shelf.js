@@ -3,9 +3,22 @@
   var URL = 'https://yjvwpdsirrdfumobttne.supabase.co';
   var KEY = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
 
+  function anonHeaders() {
+    return { apikey: KEY, Authorization: 'Bearer ' + KEY };
+  }
+
+  /* توكن الحساب بيتحطّ لو موجود ولسه صالح. التوكن المنتهي كان بيخلّي كل قراءة
+     ترجع 401، فالرفّ كله كان يقع لأي زائر عنده جلسة قديمة. */
+  function liveToken() {
+    try {
+      var s = JSON.parse(localStorage.getItem('sb-yjvwpdsirrdfumobttne-auth-token') || 'null');
+      if (s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now() + 30000)) return s.access_token;
+    } catch (e) {}
+    return '';
+  }
+
   function headers(extra) {
-    /* لو فيه حساب مسجّل دخول، الطلبات بتحمل توكنه — القفل في الداتابيز بيحتاجه. */
-    var tok = (window.SiteAuth && window.SiteAuth.token && window.SiteAuth.token()) || KEY;
+    var tok = liveToken() || KEY;
     var h = { apikey: KEY, Authorization: 'Bearer ' + tok };
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
@@ -13,6 +26,8 @@
 
   async function get(path) {
     var r = await fetch(URL + '/rest/v1/' + path, { headers: headers() });
+    /* أي 401 على بيانات عامة: نعيد المحاولة بالقراءة العامة بدل ما الصفحة تقع. */
+    if (r.status === 401) r = await fetch(URL + '/rest/v1/' + path, { headers: anonHeaders() });
     if (!r.ok) throw new Error('تعذّر تحميل البيانات (' + r.status + ')');
     return r.json();
   }
