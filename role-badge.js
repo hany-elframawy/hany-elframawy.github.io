@@ -54,13 +54,25 @@
     try { return Number(n).toLocaleString('ar-EG'); } catch (e) { return String(n); }
   }
 
+  /* نص تحت الاسم. الصيغة بتتغير من سطر واحد: 'level_and_score' أو 'level_only'. */
+  var LEVEL_FORMAT = 'level_and_score';
+
+  /* المستوى بيتحسب من النتيجة وقت العرض، مش محفوظ، فمستحيل يختلف عنها. */
+  function levelOf(score) { return 1 + Math.floor(Math.max(0, Number(score) || 0) / 100); }
+
+  function scoreText(card) {
+    var level = (card.level != null) ? card.level : levelOf(card.score);
+    if (LEVEL_FORMAT === 'level_only') return 'مستوى ' + fmt(level);
+    return 'مستوى ' + fmt(level) + ' · ' + fmt(Math.round(Number(card.score) || 0));
+  }
+
   function fill(el, card) {
     var mark = el.querySelector('.role-mark');
     if (mark) mark.innerHTML = ring(card ? card.segs : [], el.getAttribute('data-size') || 40);
     var txt = el.querySelector('.role-score');
     if (txt) {
       if (card && card.score != null) {
-        txt.textContent = fmt(Math.round(card.score));
+        txt.textContent = scoreText(card);
         txt.hidden = false;
       } else {
         txt.hidden = true;
