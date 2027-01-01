@@ -37,7 +37,7 @@
     seed: 'رصيد البداية', topup: 'تحويل إلى رصيد الموقع', withdraw: 'سحب إلى البنك',
     page_earning: 'مكسب صفحات قرأتها', budget_freeze: 'حجز ميزانية كتاب',
     budget_release: 'باقي حجز رجع لك', service_paid: 'دفع خدمة', service_payout: 'مستحق خدمة',
-    page_share: 'نصيب الموقع من الصفحات', completion_fee: 'رسم إتمام'
+    page_share: 'نصيب الموقع من الصفحات', completion_fee: 'رسم إتمام', service_margin: 'هامش الموقع من الخدمات', service_payout: 'مستحق الخدمة'
   };
 
   function render(st) {
