@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>اقرأ وقيم — شاشة القارئ (نموذج) | Egyptos Publishing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .rd-wrap{max-width:900px}
+  /* الشريط الأحمر: ثابت في أعلى الشاشة طول القراءة */
+  .rd-bar{position:sticky;top:0;z-index:20;background:#b3261e;color:#fff;border-radius:0 0 14px 14px;
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.2rem;flex-wrap:wrap;
+    box-shadow:0 6px 18px rgba(0,0,0,.12)}
+  .rd-bar .rd-amount{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .rd-bar .rd-label{font-size:.85rem;opacity:.9}
+  .rd-bar .rd-pages{font-size:1.05rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .rd-bar .rd-rate{font-size:.8rem;opacity:.9}
+  .rd-reader{margin-top:1.2rem}
+  .rd-paper{border:1px solid var(--line,#d8cfc0);border-radius:16px;background:#fffdf9;padding:1.6rem 1.8rem;line-height:2.1;font-size:1.05rem}
+  .rd-paper h2{margin:.1rem 0 1rem;font-size:1.15rem}
+  .rd-paper p{margin:0 0 .9rem}
+  .rd-foot{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:1rem;flex-wrap:wrap}
+  .rd-page{font-variant-numeric:tabular-nums;opacity:.85}
+  .rd-btn{border:0;border-radius:11px;padding:.7rem 1.4rem;background:#2b2118;color:#fff;font:inherit;cursor:pointer}
+  .rd-btn.ghost{background:transparent;color:#2b2118;border:1px solid var(--line,#d8cfc0)}
+  .rd-btn[disabled]{opacity:.45;cursor:not-allowed}
+  .rd-note{font-size:.86rem;opacity:.8;margin:.4rem 0 0}
+
+  /* شاشة التقييم */
+  .ev-wrap{margin-top:1.2rem}
+  .ev-q{border:1px solid var(--line,#d8cfc0);border-radius:14px;background:#fffdf9;padding:1rem 1.2rem;margin-bottom:.9rem}
+  .ev-q h3{margin:0 0 .6rem;font-size:1rem;font-weight:600}
+  .ev-row{display:flex;align-items:center;gap:1rem}
+  .ev-row input[type=range]{flex:1;accent-color:#b3261e}
+  .ev-val{min-width:4.2rem;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+  .ev-score{border:1px solid var(--line,#d8cfc0);border-radius:16px;background:#fbf7f0;padding:1.1rem 1.3rem;margin:1rem 0}
+  .ev-score dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem;margin:0}
+  .ev-score dt{opacity:.85}
+  .ev-score dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;font-size:1.15rem}
+  .ev-stars{color:#a8763a;letter-spacing:.12em;font-size:1.3rem}
+  .ev-cta{text-align:center;margin:1.2rem 0 2rem}
+  .ev-why{font-size:.9rem;opacity:.85;margin-top:.5rem;min-height:1.3rem}
+  .rd-sample{display:inline-block;font-size:.75rem;border:1px solid var(--line,#d8cfc0);border-radius:999px;padding:.1rem .6rem;opacity:.75;margin-bottom:.5rem}
+  .rd-switch{display:flex;gap:.5rem;justify-content:center;margin:1rem 0 0}
+  .rd-switch button{border:1px solid var(--line,#d8cfc0);background:transparent;border-radius:999px;padding:.35rem .9rem;font:inherit;font-size:.85rem;cursor:pointer;opacity:.8}
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="mark" href="../index.html"><img class="mark-logo" src="../egyptos-mark.png" alt="" width="26" height="26"><span class="mark-imprint">Egyptos Publishing and Writing Services</span></a>
+    <nav>
+      <a href="../index.html">الرئيسية</a>
+      <a href="../reviews.html">رفّ القراء</a>
+      <a href="iqra-waqqim.html">اقرأ وقيم</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap rd-wrap">
+    <p style="margin:1rem 0 0"><span class="rd-sample">نموذج للعرض — شاشة القارئ</span></p>
+
+    <!-- ===== الشاشة الأولى: القراءة ===== -->
+    <section id="screen-read" class="rd-reader">
+      <div class="rd-bar" role="status" aria-live="polite">
+        <div>
+          <div class="rd-label">مكسبك حتى الآن</div>
+          <div class="rd-amount" id="rd-amount">5.40 ج.م</div>
+          <div class="rd-rate">الصفحة المحسوبة بـ 0.135 ج.م</div>
+        </div>
+        <div style="text-align:center">
+          <div class="rd-label">الصفحات المقروءة</div>
+          <div class="rd-pages" id="rd-pages">40 صفحة</div>
+        </div>
+        <div style="text-align:center">
+          <div class="rd-label">الكتاب</div>
+          <div class="rd-pages" id="rd-book">100 صفحة · 95 محسوبة</div>
+        </div>
+      </div>
+
+      <article class="rd-paper" id="rd-paper">
+        <h2>الفصل الثالث</h2>
+        <p>كان الوقت قد تجاوز منتصف الليل حين انطفأ آخر مصباح في الشارع، وبقيت النافذة الوحيدة مضاءة في الطابق الثالث، كما بقيت كل ليلة منذ أسبوع.</p>
+        <p>صعد الدرج بخطوات لا تُسمع، ووقف أمام الباب يسمع صوت الورق يُقلَّب على مهل، ثم صوت قلم يتوقف، ثم يعود.</p>
+        <p>لم يكن يعرف ماذا سيقول لو فُتح الباب، لكنه كان يعرف أنه لن يعود قبل أن يقول شيئًا.</p>
+        <p>وفي اللحظة التي رفع فيها يده ليقرع، سمع الجملة التي كان يبحث عنها منذ أسبوع: «أنا عارف إنك واقف ورا الباب».</p>
+      </article>
+
+      <div class="rd-foot">
+        <button class="rd-btn ghost" type="button" id="rd-prev">الصفحة السابقة</button>
+        <span class="rd-page" id="rd-page">صفحة 40 من 100</span>
+        <button class="rd-btn" type="button" id="rd-next">الصفحة التالية</button>
+      </div>
+      <p class="rd-note">عند آخر صفحة، الشاشة تنقلك إلى التقييم مباشرة، لا إلى قائمة الكتب.</p>
+    </section>
+
+    <!-- ===== الشاشة الثانية: التقييم ===== -->
+    <section id="screen-eval" class="ev-wrap" hidden>
+      <div class="rd-bar" role="status">
+        <div>
+          <div class="rd-label">مكسبك حتى الآن</div>
+          <div class="rd-amount" id="ev-amount">12.83 ج.م</div>
+          <div class="rd-rate">95 صفحة محسوبة × 0.135 ج.م</div>
+        </div>
+        <div style="text-align:center">
+          <div class="rd-label">الحالة</div>
+          <div class="rd-pages">خلصت الكتاب — التقييم</div>
+        </div>
+      </div>
+
+      <h2 style="margin:1.4rem 0 .4rem">أسئلة صاحب الكتاب</h2>
+      <p class="rd-note" style="margin-bottom:1rem">كل سؤال بيتجاوب بنسبة من 0% لـ 100%.</p>
+      <div id="ev-questions"></div>
+
+      <div class="ev-score">
+        <dl>
+          <dt>متوسط إجاباتك</dt><dd id="ev-avg">—</dd>
+          <dt>تقييمك بالنجوم</dt><dd><span class="ev-stars" id="ev-stars">—</span> <span id="ev-stars-num"></span></dd>
+          <dt>الأسئلة المتجاوبة</dt><dd id="ev-count">0 من 5</dd>
+        </dl>
+      </div>
+
+      <div class="ev-cta">
+        <button class="rd-btn" type="button" id="ev-collect" disabled>قبضني</button>
+        <p class="ev-why" id="ev-why">الزر مقفول لحد ما تجاوب كل الأسئلة.</p>
+      </div>
+
+      <div class="rd-switch">
+        <button type="button" id="sw-read">رجوع لشاشة القراءة</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© ٢٠٢٦ Egyptos Publishing and Writing Services. جميع الحقوق محفوظة.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var RATE = 0.135;        // جنيه للصفحة المحسوبة
+  var TOTAL = 100;         // صفحات الكتاب
+  var COUNTED = 95;        // الصفحات المحسوبة
+  var page = 40;           // صفحة القراءة الحالية
+
+  var QUESTIONS = [
+    'هل أكملت قراءة الكتاب كاملًا؟',
+    'هل الأحداث شدّتك من أول فصل؟',
+    'هل الشخصيات كانت واضحة ومقنعة؟',
+    'هل اللغة سهلة وتشجّع على القراءة؟',
+    'هل تنصح بيه لصاحبك؟'
+  ];
+  var answers = [null, null, null, null, null];
+
+  function fmt(n) { return n.toFixed(2); }
+  function el(id) { return document.getElementById(id); }
+
+  function paintRead() {
+    var counted = Math.min(page, COUNTED);
+    el('rd-pages').textContent = page + ' صفحة';
+    el('rd-amount').textContent = fmt(counted * RATE) + ' ج.م';
+    el('rd-page').textContent = 'صفحة ' + page + ' من ' + TOTAL;
+    el('rd-next').textContent = page >= TOTAL ? 'خلصت — التقييم' : 'الصفحة التالية';
+  }
+
+  el('rd-next').addEventListener('click', function () {
+    if (page >= TOTAL) { showEval(); return; }
+    page = Math.min(TOTAL, page + 1);
+    paintRead();
+  });
+  el('rd-prev').addEventListener('click', function () {
+    page = Math.max(1, page - 1);
+    paintRead();
+  });
+
+  /* أسئلة التقييم */
+  var box = el('ev-questions');
+  QUESTIONS.forEach(function (q, i) {
+    var d = document.createElement('div');
+    d.className = 'ev-q';
+    d.innerHTML = '<h3>' + (i + 1) + '. ' + q + '</h3>' +
+      '<div class="ev-row"><input type="range" min="0" max="100" step="10" value="0" data-i="' + i + '" id="ev-r' + i + '">' +
+      '<span class="ev-val" id="ev-v' + i + '">—</span></div>';
+    box.appendChild(d);
+  });
+
+  box.addEventListener('input', function (e) {
+    var i = +e.target.getAttribute('data-i');
+    answers[i] = +e.target.value;
+    paintEval();
+  });
+
+  function paintEval() {
+    var given = answers.filter(function (a) { return a !== null; });
+    answers.forEach(function (a, i) {
+      el('ev-v' + i).textContent = a === null ? '—' : a + '%';
+    });
+    el('ev-count').textContent = given.length + ' من ' + QUESTIONS.length;
+    if (!given.length) {
+      el('ev-avg').textContent = '—';
+      el('ev-stars').textContent = '—';
+      el('ev-stars-num').textContent = '';
+    } else {
+      var avg = given.reduce(function (s, a) { return s + a; }, 0) / given.length;
+      var stars = avg / 20;
+      el('ev-avg').textContent = Math.round(avg) + '%';
+      el('ev-stars').textContent = '★★★★★'.slice(0, Math.round(stars)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(stars));
+      el('ev-stars-num').textContent = '(' + (Math.round(stars * 10) / 10) + ' من 5)';
+    }
+    var done = answers.every(function (a) { return a !== null; });
+    el('ev-collect').disabled = !done;
+    el('ev-why').textContent = done
+      ? 'كل الأسئلة اتجاوبت — تقدر تقبض.'
+      : 'الزر مقفول لحد ما تجاوب كل الأسئلة. فاضل ' + (QUESTIONS.length - given.length) + ' سؤال.';
+  }
+
+  function showEval() {
+    el('screen-read').hidden = true;
+    el('screen-eval').hidden = false;
+    window.scrollTo(0, 0);
+  }
+  el('sw-read').addEventListener('click', function () {
+    el('screen-eval').hidden = true;
+    el('screen-read').hidden = false;
+    window.scrollTo(0, 0);
+  });
+
+  paintRead();
+  paintEval();
+
+  /* للعرض فقط: تعبئة نموذجية تُستدعى من الصورة التوضيحية */
+  window.__mock = {
+    setPage: function (p) { page = p; paintRead(); },
+    eval: function () { showEval(); },
+    read: function () { el('screen-eval').hidden = true; el('screen-read').hidden = false; },
+    fill: function (vals) {
+      vals.forEach(function (v, i) {
+        var r = el('ev-r' + i); r.value = v; answers[i] = v;
+      });
+      paintEval();
+    }
+  };
+})();
+</script>
+</body>
+</html>
