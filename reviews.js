@@ -57,7 +57,7 @@
   }
 
   function authorNode(n) {
-    return n.is_author ? { '@id': BASE + '#person' } : { '@type': 'Person', name: n.author };
+    return { '@type': 'Person', name: S.hideAuthor(n.author) || 'Egyptos Publishing' };
   }
 
   function bookNode(n) {
@@ -110,7 +110,7 @@
   function cardMeta(n) {
     var out = '';
     if (n.translator) out += '<p class="tr">ترجمة: ' + S.esc(n.translator) + '</p>';
-    if (n.author_latin && S.norm(n.author_latin) !== S.norm(n.author)) out += '<p class="lat" dir="ltr">' + S.esc(n.author_latin) + '</p>';
+    if (n.author_latin && S.hideAuthor(n.author) && S.norm(n.author_latin) !== S.norm(n.author)) out += '<p class="lat" dir="ltr">' + S.esc(n.author_latin) + '</p>';
     if (n.publisher) out += '<p class="pub"><a href="publisher.html?p=' + encodeURIComponent(n.publisher) + '">' + S.esc(n.publisher) + '</a></p>';
     return out;
   }
@@ -125,7 +125,7 @@
     return '<li class="shelf-card">' +
       '<a href="' + href + '">' + S.cover(n.cover_url, n.title) + '</a>' +
       '<a href="' + href + '" style="border:0"><p class="t">' + S.esc(n.title) + '</p></a>' +
-      '<p class="a">' + S.esc(n.author) + '</p>' +
+      '<p class="a">' + S.esc(S.hideAuthor(n.author)) + '</p>' +
       cardMeta(n) +
       '<div class="r">' + rating + '</div>' +
       '</li>';
@@ -259,7 +259,7 @@
     document.title = n.title + ' — ' + n.author + ' | رفّ القراء';
     el('novel-cover').innerHTML = S.cover(n.cover_url, n.title);
     el('novel-title').textContent = n.title;
-    var by = 'رواية ' + S.esc(n.author);
+    var by = S.hideAuthor(n.author) ? ('رواية ' + S.esc(n.author)) : 'رواية';
     if (n.author_latin && S.norm(n.author_latin) !== S.norm(n.author)) by += ' · <span class="lat" dir="ltr">' + S.esc(n.author_latin) + '</span>';
     if (n.translator) by += ' · ترجمة ' + S.esc(n.translator);
     if (n.publisher) by += ' · <a href="publisher.html?p=' + encodeURIComponent(n.publisher) + '">' + S.esc(n.publisher) + '</a>';
