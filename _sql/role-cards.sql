@@ -3,8 +3,9 @@ alter table public.role_ratings drop constraint if exists role_ratings_role_chec
 alter table public.role_ratings add constraint role_ratings_role_check
   check (role in ('reader','paid_reader','writer','competitor','proofreader','designer','screenwriter'));
 
+drop function if exists public.role_cards(uuid[]);
 create or replace function public.role_cards(p_users uuid[])
-returns table(user_id uuid, segs jsonb, score numeric, degree text)
+returns table(user_id uuid, segs jsonb, score numeric)
 language sql stable security definer set search_path to ''
 as $$
   with rr as (
@@ -24,8 +25,7 @@ as $$
   )
   select a.user_id,
          coalesce((select jsonb_agg(s) from jsonb_array_elements(a.segs) s where s->>'state' <> 'off'), '[]'::jsonb),
-         a.score,
-         public.role_degree(a.score)
+         a.score
     from agg a;
 $$;
 

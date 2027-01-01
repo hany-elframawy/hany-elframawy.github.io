@@ -5,7 +5,7 @@ create table if not exists public.role_ratings (
   user_id        uuid not null references auth.users(id) on delete cascade,
   role           text not null check (role in ('reader','paid_reader','writer','competitor')),
   score          numeric(5,1) not null default 1 check (score >= 0 and score <= 100),
-  degree         text not null default 'مبتدئ',
+  degree         text,          -- بلا معنى: الدرجات اتشالت من الواجهة والقاعدة
   last_activity_at timestamptz,
   last_decay_at  timestamptz,
   updated_at     timestamptz not null default now(),
@@ -81,8 +81,8 @@ begin
   on conflict (user_id, role) do nothing;
 
   update public.role_ratings
-     set score = least(100, greatest(0, score + p_points)),
-         degree = public.role_degree(least(100, greatest(0, score + p_points))),
+     set score = greatest(0, score + p_points),
+         degree = null,
          last_activity_at = now(),
          updated_at = now()
    where user_id = p_user and role = p_role
@@ -237,7 +237,7 @@ begin
     if v_steps < 1 then continue; end if;
     update public.role_ratings
        set score = greatest(0, score - v_steps),
-           degree = public.role_degree(greatest(0, score - v_steps)),
+           degree = null,
            last_decay_at = now(),
            updated_at = now()
      where user_id = r.user_id and role = r.role;
@@ -255,7 +255,7 @@ revoke all on function public.role_decay() from public, anon, authenticated;
 create or replace function public.role_of(p_user uuid, p_role text)
 returns jsonb language sql stable security definer set search_path to ''
 as $$
-  select jsonb_build_object('score', rr.score, 'degree', rr.degree)
+  select jsonb_build_object('score', rr.score)
     from public.role_ratings rr
    where rr.user_id = p_user and rr.role = p_role
 $$;
