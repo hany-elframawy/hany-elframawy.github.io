@@ -131,6 +131,6 @@
   }
 
   var btn = document.querySelector('[data-tab="acc"]');
-  if (btn) btn.addEventListener('click', function () { renderForms(); load(); });
+  if (btn) btn.addEventListener('click', function () { var pane = el('tab-acc'); if (pane) pane.hidden = false; renderForms(); load(); });
   renderForms();
 })();
