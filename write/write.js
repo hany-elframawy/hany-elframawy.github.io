@@ -374,6 +374,7 @@
           <ul class="chap-list" id="chap-list"></ul>
           <div class="side-foot">
             <button type="button" class="ghost small" data-act="add-chapter">+ فصل</button>
+            <button type="button" class="ghost small" data-act="import-txt">استورد ملف .txt</button>
             <button type="button" class="ghost small" data-act="toggle-chapters" id="ch-toggle">الفصول</button>
           </div>
         </aside>
@@ -608,6 +609,92 @@
       if (t) { t.focus(); t.select(); }
     }
     return r.data;
+  }
+
+  /* ---------- استيراد ملف نصي ----------
+     الكاتب عنده نص جاهز على جهازه: نقرأه ونقسّمه فصولًا ونحفظه.
+     التقسيم: عناوين فصول لو لقيناها، وإلا كل ٣٥٠٠ كلمة تقريبًا. */
+  function splitTxtChapters(text) {
+    var lines = text.replace(/\r\n?/g, '\n').split('\n');
+    var head = /^\s*(الفصل|فصل|الباب|باب|مشهد|المشهد|chapter|scene)\b/i;
+    var marks = [];
+    for (var i = 0; i < lines.length; i++) {
+      var l = (lines[i] || '').trim();
+      if (!l || l.length > 70) continue;
+      if (head.test(l) || /^\s*[0-9٠-٩]{1,3}\s*[.:\-)]?\s*$/.test(l)) marks.push(i);
+    }
+    var out = [];
+    if (marks.length >= 2) {
+      for (var m = 0; m < marks.length; m++) {
+        var from = marks[m], to = (m + 1 < marks.length) ? marks[m + 1] : lines.length;
+        var title = (lines[from] || '').trim() || ('فصل ' + (m + 1));
+        var body = lines.slice(from + 1, to).join('\n').replace(/^\n+/, '').replace(/\s+$/, '');
+        if (body.trim()) out.push({ title: title.slice(0, 160), body: body });
+      }
+      if (out.length) return out;
+    }
+    /* مفيش عناوين: نقسم على فراغات الفقرات كل ما نقرب من ٣٥٠٠ كلمة */
+    var paras = text.split(/\n\s*\n/), cur = [], words = 0, n = 1;
+    function push() {
+      if (!cur.length) return;
+      out.push({ title: 'فصل ' + n, body: cur.join('\n\n') });
+      n++; cur = []; words = 0;
+    }
+    paras.forEach(function (p) {
+      var w = (p.match(/\S+/g) || []).length;
+      if (words && words + w > 3500) push();
+      cur.push(p); words += w;
+    });
+    push();
+    return out;
+  }
+
+  try { window.__importTxt = function (f) { return importTxt(f); }; } catch (e) {}
+
+  function pickTxt() {
+    if (!S.work) return;
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.txt,text/plain';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      importTxt(f);
+    };
+    inp.click();
+  }
+
+  async function importTxt(file) {
+    if (!S.work || !S.session) return;
+    if (file.size > 4 * 1024 * 1024) { toast('الملف أكبر من ٤ ميجا.', true); return; }
+    var text = '';
+    try { text = await file.text(); }
+    catch (e) {
+      text = await new Promise(function (res, rej) {
+        var fr = new FileReader();
+        fr.onload = function () { res(String(fr.result || '')); };
+        fr.onerror = function () { rej(fr.error); };
+        fr.readAsText(file, 'utf-8');
+      });
+    }
+    if (!String(text || '').trim()) { toast('الملف فاضي.', true); return; }
+    var parts = splitTxtChapters(String(text));
+    if (!parts.length) { toast('مفيش نص في الملف.', true); return; }
+    if (parts.length > 300) { toast('الملف فيه فصول أكتر من ٣٠٠. قسّمه على ملفين.', true); return; }
+    await flushSave(true);
+    var maxPos = S.chapters.length ? Math.max.apply(null, S.chapters.map(function (c) { return c.position; })) : -1;
+    var firstEmpty = S.chapters.filter(function (c) { return !c.word_count; })[0];
+    var rows = parts.map(function (p, i) {
+      return { work_id: S.work.id, owner_id: S.session.user.id, title: p.title, body: p.body, position: maxPos + 1 + i };
+    });
+    var r = await sb.from('chapters').insert(rows).select('id,title,position,word_count,char_count,rev,updated_at');
+    if (r.error) { toast(msgFor(r.error), true); return; }
+    if (firstEmpty) {
+      await sb.from('chapters').delete().eq('id', firstEmpty.id);
+    }
+    toast('اتضاف ' + num(r.data.length) + ' فصل من الملف.');
+    await openWork(S.work.id);
+    chrome();
   }
 
   async function openChapter(id) {
@@ -2405,6 +2492,7 @@
       return;
     }
     if (act === 'add-chapter') { await addChapter(false); return; }
+    if (act === 'import-txt') { pickTxt(); return; }
     if (act === 'toggle-chapters') { $('#ws').classList.toggle('show-chapters'); return; }
     if (act === 'pick-chapter') { await openChapter(id); return; }
     if (act === 'bold') return wrap('bold');
