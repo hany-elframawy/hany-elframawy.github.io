@@ -54,15 +54,17 @@
     try { return Number(n).toLocaleString('ar-EG'); } catch (e) { return String(n); }
   }
 
-  /* نص تحت الاسم. الصيغة بتتغير من سطر واحد: 'level_and_score' أو 'level_only'. */
-  var LEVEL_FORMAT = 'level_and_score';
+  /* نص تحت الاسم. المستوى بس في العلن؛ الرقم بيظهر لصاحبه في صفحة حسابه
+     (العنصر اللي عليه data-score). الصيغ: 'level_only' أو 'level_and_score'. */
+  var LEVEL_FORMAT = 'level_only';
 
   /* المستوى بيتحسب من النتيجة وقت العرض، مش محفوظ، فمستحيل يختلف عنها. */
   function levelOf(score) { return 1 + Math.floor(Math.max(0, Number(score) || 0) / 100); }
 
-  function scoreText(card) {
+  function scoreText(card, withScore) {
     var level = (card.level != null) ? card.level : levelOf(card.score);
-    if (LEVEL_FORMAT === 'level_only') return 'مستوى ' + fmt(level);
+    var only = LEVEL_FORMAT === 'level_only' && !withScore;
+    if (only) return 'مستوى ' + fmt(level);
     return 'مستوى ' + fmt(level) + ' · ' + fmt(Math.round(Number(card.score) || 0));
   }
 
@@ -72,7 +74,7 @@
     var txt = el.querySelector('.role-score');
     if (txt) {
       if (card && card.score != null) {
-        txt.textContent = scoreText(card);
+        txt.textContent = scoreText(card, txt.hasAttribute('data-score'));
         txt.hidden = false;
       } else {
         txt.hidden = true;

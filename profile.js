@@ -80,7 +80,7 @@
     wrap.className = 'role-person';
     wrap.setAttribute('data-user', user.id);
     wrap.setAttribute('data-size', '52');
-    wrap.innerHTML = '<span class="role-mark"></span><span class="role-person-txt"><span class="pf-name-txt"></span><span class="role-score" hidden></span></span>';
+    wrap.innerHTML = '<span class="role-mark"></span><span class="role-person-txt"><span class="pf-name-txt"></span><span class="role-score" data-score hidden></span></span>';
     el('pf-name').appendChild(wrap);
     wrap.querySelector('.pf-name-txt').textContent = name;
     if (window.SiteRole) window.SiteRole.paint(el('pf-name'));
