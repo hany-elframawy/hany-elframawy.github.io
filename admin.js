@@ -546,7 +546,17 @@
       btn.disabled = true;
       try {
         var url = await signedFileUrl(path);
-        if (win) win.location = url; else window.location = url;
+        if (win) {
+          try { win.location.replace(url); } catch (e) {}
+          /* لو المتصفح ساب التاب فاضية، افتح الملف في نفس الصفحة */
+          setTimeout(function () {
+            var blank = true;
+            try { blank = win.closed || win.location.href === 'about:blank'; } catch (e) { blank = false; }
+            if (blank) window.location.href = url;
+          }, 1200);
+        } else {
+          window.location.href = url;
+        }
       } catch (err) {
         if (win) win.close();
         msg('err', err.message);
