@@ -286,6 +286,7 @@ revoke all on function public.paid_reading_join(uuid) from public;
 grant execute on function public.paid_reading_join(uuid) to authenticated;
 
 -- ٦) لوحة صاحب الكتاب: أرقام حيّة لكل كتاب — قرّاء الآن، وصفحات قُرئت، والميزانية والمحجوز والمصروف والباقي.
+drop function if exists public.paid_reading_owner_books();
 create or replace function public.paid_reading_owner_books()
 returns table (
   id uuid, title text, status text, pages int, readers_wanted int,
