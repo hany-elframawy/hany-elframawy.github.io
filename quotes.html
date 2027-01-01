@@ -23,6 +23,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="auth.js"></script>
+<script src="role-badge.js?v=1"></script>
 <link rel="canonical" href="https://hany-elframawy.github.io/quotes.html">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://hany-elframawy.github.io/quotes.html#page","url":"https://hany-elframawy.github.io/quotes.html","name":"اقتباسات من روايات إيجيبتوس","inLanguage":"ar","isPartOf":{"@id":"https://hany-elframawy.github.io/#website"},"author":{"@id":"https://hany-elframawy.github.io/#person"},"about":[{"@type":"Book","name":"مخطوطة العشاء الأخير","inLanguage":"ar","author":{"@id":"https://hany-elframawy.github.io/#person"}},{"@type":"Book","name":"يويافرينيا: محظية يوشيوارا","inLanguage":"ar","author":{"@id":"https://hany-elframawy.github.io/#person"}}]},{"@type":"Organization","@id":"https://hany-elframawy.github.io/#org","name":"Egyptos Publishing and Writing Services","url":"https://hany-elframawy.github.io/","sameAs":["https://payhip.com/EgyptosPublishing"],"founder":{"@id":"https://hany-elframawy.github.io/#person"}},{"@type":"Person","@id":"https://hany-elframawy.github.io/#person","name":"إيجيبتوس للنشر والخدمات الكتابية","alternateName":"Egyptos Publishing and Writing Services","jobTitle":"Novelist and screenwriter","url":"https://hany-elframawy.github.io/founder.html","alumniOf":{"@type":"CollegeOrUniversity","name":"Menoufia University"},"sameAs":["https://payhip.com/EgyptosPublishing"],"description":"Egyptian novelist and screenwriter, author of Yoyafrenia: Concubine of Yoshiwara, The Codex of the Last Supper and The Marquis.","founderOf":{"@id":"https://hany-elframawy.github.io/#org"}},{"@type":"WebSite","@id":"https://hany-elframawy.github.io/#website","url":"https://hany-elframawy.github.io/","name":"Egyptos Publishing and Writing Services","alternateName":"Egyptos Publishing and Writing Services","inLanguage":"ar","publisher":{"@id":"https://hany-elframawy.github.io/#org"}},{"@type":"BreadcrumbList","@id":"https://hany-elframawy.github.io/quotes.html#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"الرئيسية","item":"https://hany-elframawy.github.io/"},{"@type":"ListItem","position":2,"name":"اقتباسات","item":"https://hany-elframawy.github.io/quotes.html"}]}]}</script>
 <!-- Analytics: Umami (cookieless, no banner needed) -->
@@ -162,7 +163,9 @@
       '<blockquote dir="auto">' + S.esc(q.text) + '</blockquote>' +
       '<figcaption class="qcap">' +
         '<span class="q-novel">من «' + S.esc(title) + '»</span>' +
-        (author ? '<span class="q-author">' + S.esc(author) + '</span>' : '') +
+        (author ? (q.owner
+          ? '<span class="role-person" data-user="' + S.esc(q.owner) + '" data-size="30"><span class="role-mark"></span><span class="role-person-txt"><span class="q-author">' + S.esc(author) + '</span><span class="role-score" hidden></span></span></span>'
+          : '<span class="q-author">' + S.esc(author) + '</span>') : '') +
         (source ? '<a class="q-src" href="' + S.esc(source) + '" target="_blank" rel="noopener">المصدر</a>' : '') +
       '</figcaption>' +
       '<div class="qfoot">' +
@@ -378,9 +381,9 @@
     });
     if (!slugs.length) return {};
     try {
-      var books = await S.get('novels?select=slug,author&slug=in.(' + slugs.map(encodeURIComponent).join(',') + ')');
+      var books = await S.get('novels?select=slug,author,owner_id&slug=in.(' + slugs.map(encodeURIComponent).join(',') + ')');
       var out = {};
-      books.forEach(function (b) { if (b.author) out[b.slug] = b.author; });
+      books.forEach(function (b) { if (b.author) out[b.slug] = { author: b.author, owner: b.owner_id || '' }; });
       return out;
     } catch (err) {
       return {};
@@ -408,10 +411,11 @@
         .filter(function (q) { return !hide[q.id]; });
       if (!rows.length) { if (empty) empty.hidden = false; return; }
       var authors = await loadAuthors(rows);
-      rows.forEach(function (q) { q.author = authors[q.novel_slug] || ''; });
+      rows.forEach(function (q) { var a = authors[q.novel_slug]; q.author = (a && a.author) || ''; q.owner = (a && a.owner) || ''; });
       var counts = await loadCounts();
       USER = await currentUser();
       grid.innerHTML = rows.map(card).join('');
+      if (window.SiteRole) window.SiteRole.paint(grid);
       var cards = [].slice.call(grid.querySelectorAll('.qcard'));
       if (counts) {
         COUNTS = counts;
