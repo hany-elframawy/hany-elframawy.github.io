@@ -232,13 +232,15 @@
     box.innerHTML = '<ul class="review-list">' + list.map(function (r) {
       return '<li class="review">' +
         '<div class="review-head">' +
-          '<span class="role-person" data-user="' + (r.user_id || '') + '">' +
-            '<span class="role-mark"></span>' +
-            '<span class="role-person-txt">' +
-              '<span class="review-name">' + S.esc(r.reader_name) + '</span>' +
-              '<span class="role-score" hidden></span>' +
-            '</span>' +
-          '</span>' +
+          (r.user_id
+            ? '<span class="role-person" data-user="' + S.esc(r.user_id) + '">' +
+                '<span class="role-mark"></span>' +
+                '<span class="role-person-txt">' +
+                  '<span class="review-name">' + S.esc(r.reader_name) + '</span>' +
+                  '<span class="role-score" hidden></span>' +
+                '</span>' +
+              '</span>'
+            : '<span class="review-name">' + S.esc(r.reader_name) + '</span>') +
           S.stars(r.rating) +
           '<span class="review-date">' + S.fmtDate(r.created_at) + '</span>' +
         '</div>' +

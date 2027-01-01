@@ -74,7 +74,10 @@
 
   function paint(root) {
     var scope = root || document;
-    var nodes = Array.prototype.slice.call(scope.querySelectorAll('.role-person[data-user]'));
+    /* الحلقة بترسم من حساب مربوط بس. لو مفيش حساب، مفيش حلقة ولا دايرة فاضية. */
+    var nodes = Array.prototype.slice.call(scope.querySelectorAll('.role-person[data-user]')).filter(function (n) {
+      return (n.getAttribute('data-user') || '').trim() !== '';
+    });
     var ids = [];
     nodes.forEach(function (n) {
       var id = n.getAttribute('data-user');
@@ -100,6 +103,7 @@
     ring: ring,
     paint: paint,
     html: function (userId, size) {
+      if (!userId) return '';
       return '<span class="role-person" data-user="' + userId + '" data-size="' + (size || 40) + '">' +
              '<span class="role-mark">' + ring([], size) + '</span></span>';
     }
