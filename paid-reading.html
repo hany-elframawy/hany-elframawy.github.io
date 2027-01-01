@@ -162,6 +162,23 @@
             <p class="pr-note">تُحسب لك الصفحات التي تقرأها فعلًا، وأول خمس صفحات مش محسوبة، والصفحة تُحسب مرة واحدة لك، ولا يمكن أن تُحسب لك أكثر من صفحات الكتاب.</p>
             <div id="pr-books"><p class="pr-empty">جارٍ التحميل…</p></div>
           </div>
+          <div class="pr-card" id="pr-reader-card" hidden>
+            <h3 id="pr-reader-title">—</h3>
+            <p class="pr-note" id="pr-reader-pos">—</p>
+            <div id="pr-reader-page" style="min-height:180px;border:1px solid var(--line,#d8cfc0);border-radius:10px;background:#fff;padding:1rem;line-height:2">
+              <p class="pr-empty">اختر كتابًا من القائمة وابدأ القراءة.</p>
+            </div>
+            <p class="pr-note" id="pr-reader-timer" aria-live="polite">—</p>
+            <div style="height:6px;background:#e8e0d2;border-radius:4px;overflow:hidden;margin:.4rem 0 .8rem">
+              <div id="pr-reader-bar" style="height:6px;width:0%;background:var(--accent,#8a1c1c);transition:width .3s"></div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="pr-btn" id="pr-prev" type="button">الصفحة السابقة</button>
+              <button class="pr-btn" id="pr-next" type="button">الصفحة التالية</button>
+              <button class="pr-btn" id="pr-close-reader" type="button" style="background:#6b6b6b">إغلاق</button>
+            </div>
+          </div>
+
           <div class="pr-card">
             <h3>عدّاد الصفحات</h3>
             <p class="pr-note">اختر الكتاب الذي تقرأه، ثم سجّل من أي صفحة إلى أي صفحة وصلت. العدّاد يسجّل الصفحات مرة واحدة، ولو سجّلت نفس المدى مرتين لا يُحسب مرتين.</p>

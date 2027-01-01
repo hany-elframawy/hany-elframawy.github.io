@@ -125,7 +125,8 @@
         return '<div class="pr-book"><h4>' + b.title + '</h4>' +
           '<p>' + b.pages + ' صفحة · ' + b.readers_wanted + ' قارئ · ' + b.days + ' يومًا</p>' +
           '<p class="pr-note">ميزانية صاحب الكتاب: ' + egp(b.budget_piasters) + '</p>' +
-          '<button class="pr-btn" data-join="' + b.id + '">اطلب القراءة</button></div>';
+          '<button class="pr-btn" data-join="' + b.id + '">اطلب القراءة</button> ' +
+          '<button class="pr-btn" data-read="' + b.id + '" style="background:#3d5a3d">اقرأ</button></div>';
       }).join('');
       sel.innerHTML = rows.map(function (b) { return '<option value="' + b.id + '">' + b.title + ' — ' + b.pages + ' صفحة</option>'; }).join('');
     }).catch(function () { box.innerHTML = '<p class="pr-empty">تعذّر تحميل القائمة.</p>'; });
@@ -159,6 +160,97 @@
       }).catch(function () { say(msg, 'err', 'تعذّر الاتصال.'); });
   });
 
+
+  /* ---------- شاشة القراءة: ٧٠ ثانية للصفحة، والموضع محفوظ ---------- */
+  var R = { book: null, page: 1, pages: 0, seconds: 0, need: 70, timer: null, credited: false };
+
+  function readerMsg(txt) { var n = el('pr-reader-timer'); if (n) n.textContent = txt; }
+  function readerBar(pct) { var b = el('pr-reader-bar'); if (b) b.style.width = Math.max(0, Math.min(100, pct)) + '%'; }
+  function readerPos() {
+    var n = el('pr-reader-pos');
+    if (n) n.textContent = 'أنت عند صفحة ' + R.page.toLocaleString('ar-EG') + ' من ' + R.pages.toLocaleString('ar-EG') +
+      ' · الصفحات المحسوبة لك: ' + (R.read || 0).toLocaleString('ar-EG');
+    var pg = el('pr-reader-page');
+    if (pg) pg.innerHTML = '<p class="pr-empty">صفحة ' + R.page.toLocaleString('ar-EG') + ' من ' + R.pages.toLocaleString('ar-EG') + '</p>';
+  }
+  function stopTimer() { if (R.timer) { clearInterval(R.timer); R.timer = null; } }
+
+  function startTimer() {
+    stopTimer();
+    R.seconds = 0; R.credited = false;
+    readerMsg('لازم تفضل على الصفحة ' + R.need.toLocaleString('ar-EG') + ' ثانية عشان تتحسب.');
+    readerBar(0);
+    R.timer = setInterval(function () {
+      R.seconds += 1;
+      var left = R.need - R.seconds;
+      if (left > 0) {
+        readerMsg('باقي ' + left.toLocaleString('ar-EG') + ' ثانية لتُحسب الصفحة.');
+        readerBar(R.seconds / R.need * 100);
+      } else if (!R.credited) {
+        R.credited = true;
+        stopTimer();
+        readerBar(100);
+        creditPage();
+      }
+    }, 1000);
+  }
+
+  function creditPage() {
+    post('/rest/v1/rpc/paid_reading_page_seen', { p_book: R.book, p_page: R.page, p_seconds: R.seconds }, token())
+      .then(function (res) {
+        if (!res.ok) { readerMsg('تعذّر تسجيل الصفحة الآن.'); return; }
+        var j = JSON.parse(res.text);
+        R.read = j.pages_read; R.pages = j.pages;
+        if (j.counted) readerMsg('الصفحة اتحسبت. اقدر تكمّل أو تخرج، ومكانك محفوظ.');
+        else if (j.already) readerMsg('الصفحة دي كانت محسوبة قبل كده.');
+        else readerMsg('الصفحة ما اتحسبتش.');
+        readerPos();
+      }).catch(function () { readerMsg('تعذّر الاتصال.'); });
+  }
+
+  function openReader(bookId) {
+    if (!signedIn()) { say(el('pr-msg'), 'err', 'سجّل الدخول الأول.'); return; }
+    post('/rest/v1/rpc/paid_reading_reader_state', { p_book: bookId }, token()).then(function (res) {
+      if (!res.ok) { say(el('pr-msg'), 'err', 'تعذّر فتح الكتاب.'); return; }
+      var s = JSON.parse(res.text);
+      if (!s.joined) { say(el('pr-msg'), 'err', 'اطلب القراءة الأول من القائمة.'); return; }
+      R.book = s.book_id; R.page = s.last_page || 1; R.pages = s.pages; R.read = s.pages_read || 0; R.need = s.page_seconds || 70;
+      el('pr-reader-card').hidden = false;
+      el('pr-reader-title').textContent = s.title;
+      readerPos();
+      el('pr-reader-card').scrollIntoView({ block: 'center' });
+      startTimer();
+    }).catch(function () { say(el('pr-msg'), 'err', 'تعذّر الاتصال.'); });
+  }
+
+  function savePos() {
+    if (!R.book) return;
+    post('/rest/v1/rpc/paid_reading_save_position', { p_book: R.book, p_page: R.page }, token()).catch(function () {});
+  }
+
+  function turn(dir) {
+    if (!R.book) return;
+    savePos();
+    var next = Math.min(Math.max(1, R.page + dir), R.pages);
+    if (next === R.page) { readerMsg('دي آخر صفحة في الكتاب.'); return; }
+    R.page = next;
+    readerPos();
+    startTimer();
+  }
+
+  document.addEventListener('click', function (e) {
+    var r = e.target.closest('[data-read]');
+    if (r) { openReader(r.getAttribute('data-read')); return; }
+    if (e.target.id === 'pr-prev') return turn(-1);
+    if (e.target.id === 'pr-next') return turn(1);
+    if (e.target.id === 'pr-close-reader') { savePos(); stopTimer(); el('pr-reader-card').hidden = true; }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && R.book) { savePos(); stopTimer(); }
+    else if (!document.hidden && R.book && !R.credited) { startTimer(); }
+  });
+  window.addEventListener('beforeunload', savePos);
 
   /* ---------- لوحة صاحب الكتاب: أرقام حيّة ---------- */
   function loadMine() {

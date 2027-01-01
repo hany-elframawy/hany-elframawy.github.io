@@ -96,6 +96,7 @@
       + num('pr-baseline', 'صفحات الأساس', st.baseline_pages, '1', 'صفحة')
       + num('pr-basedays', 'أيام الأساس', st.base_days, '1', 'يوم')
       + num('pr-free', 'صفحات مجانية في أول الكتاب', st.free_pages, '1', 'صفحة')
+      + num('pr-seconds', 'ثواني الصفحة قبل ما تتحسب', st.page_seconds, '1', 'ثانية')
       + '<button type="button" id="pr-save">حفظ الإعدادات</button>'
       + '</div>'
       + '<p class="hint" style="margin-top:10px">الحد الأدنى للمدة = ' + (st.base_days || 7) + ' أيام + يوم لكل ' + (st.pages_per_day || 20) + ' صفحة فوق ' + (st.baseline_pages || 140) + ' صفحة.</p>';
@@ -110,7 +111,8 @@
         p_pages_per_day: parseInt(el('pr-perday').value, 10) || 1,
         p_baseline_pages: parseInt(el('pr-baseline').value, 10) || 0,
         p_base_days: parseInt(el('pr-basedays').value, 10) || 1,
-        p_free_pages: parseInt(el('pr-free').value, 10) || 0
+        p_free_pages: parseInt(el('pr-free').value, 10) || 0,
+        p_page_seconds: parseInt(el('pr-seconds').value, 10) || 1
       }).then(function () { el('pr-save').textContent = 'محفوظ'; setTimeout(function () { el('pr-save').textContent = 'حفظ الإعدادات'; }, 1500); load(); });
     };
   }
