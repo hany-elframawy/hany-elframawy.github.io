@@ -284,3 +284,33 @@ begin
 end $$;
 revoke all on function public.paid_reading_join(uuid) from public;
 grant execute on function public.paid_reading_join(uuid) to authenticated;
+
+-- ٦) لوحة صاحب الكتاب: أرقام حيّة لكل كتاب — قرّاء الآن، وصفحات قُرئت، والميزانية والمحجوز والمصروف والباقي.
+create or replace function public.paid_reading_owner_books()
+returns table (
+  id uuid, title text, status text, pages int, readers_wanted int,
+  readers_now bigint, pages_read bigint,
+  budget_piasters int, reserved_piasters int, spent_piasters int, remaining_piasters int,
+  ends_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with s as (select rate_piasters from public.paid_reading_settings where id = 1)
+  select b.id, b.title, b.status, b.pages, b.readers_wanted,
+         (select count(*) from public.paid_reading_participants p where p.book_id = b.id),
+         (select coalesce(sum(p.pages_read), 0) from public.paid_reading_participants p where p.book_id = b.id),
+         b.budget_piasters,
+         case when b.status = 'open' then b.budget_piasters
+              else least((select coalesce(sum(p.pages_read),0) from public.paid_reading_participants p where p.book_id = b.id) * (select rate_piasters from s), b.budget_piasters) end,
+         least((select coalesce(sum(p.pages_read),0) from public.paid_reading_participants p where p.book_id = b.id) * (select rate_piasters from s), b.budget_piasters),
+         b.budget_piasters - least((select coalesce(sum(p.pages_read),0) from public.paid_reading_participants p where p.book_id = b.id) * (select rate_piasters from s), b.budget_piasters),
+         b.ends_at
+  from public.paid_reading_books b
+  where b.owner_id = auth.uid() or public.is_staff_admin()
+  order by b.created_at desc;
+$$;
+revoke all on function public.paid_reading_owner_books() from public;
+grant execute on function public.paid_reading_owner_books() to authenticated;

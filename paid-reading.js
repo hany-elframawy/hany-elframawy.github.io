@@ -149,5 +149,30 @@
       }).catch(function () { say(msg, 'err', 'تعذّر الاتصال.'); });
   });
 
+
+  /* ---------- لوحة صاحب الكتاب: أرقام حيّة ---------- */
+  function loadMine() {
+    var box = el('pr-mybooks');
+    if (!box) return;
+    if (!signedIn()) { box.innerHTML = '<p class="pr-empty">سجّل الدخول لتشوف كتبك وأرقامها.</p>'; return; }
+    fetch(U + '/rest/v1/rpc/paid_reading_owner_books', {
+      method: 'POST',
+      headers: { apikey: K, Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+      body: '{}'
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+      if (!Array.isArray(rows)) { box.innerHTML = '<p class="pr-empty">تعذّر تحميل كتبك.</p>'; return; }
+      if (!rows.length) { box.innerHTML = '<p class="pr-empty">لا كتاب لك في البرنامج بعد.</p>'; return; }
+      box.innerHTML = rows.map(function (b) {
+        return '<div class="pr-book" data-book="' + b.id + '">' +
+          '<h4>' + b.title + '</h4>' +
+          '<p class="pr-note">قرّاء الآن: <b class="pr-egp" data-f="readers">' + b.readers_now + '</b> · صفحات اتقرت: <b class="pr-egp" data-f="pages">' + b.pages_read + '</b> من ' + b.pages + '</p>' +
+          '<p class="pr-note">الميزانية: <b class="pr-egp" data-f="budget">' + egp(b.budget_piasters) + '</b> · المحجوز: <b class="pr-egp" data-f="reserved">' + egp(b.reserved_piasters) + '</b> · المصروف: <b class="pr-egp" data-f="spent">' + egp(b.spent_piasters) + '</b> · الباقي لك: <b class="pr-egp" data-f="remaining">' + egp(b.remaining_piasters) + '</b></p>' +
+          '</div>';
+      }).join('');
+    }).catch(function () { box.innerHTML = '<p class="pr-empty">تعذّر تحميل كتبك.</p>'; });
+  }
+  loadMine();
+  setInterval(loadMine, 20000);
+
   if (window.SiteAuth) loadBooks();
 })();
