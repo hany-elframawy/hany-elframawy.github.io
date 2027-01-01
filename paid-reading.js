@@ -54,13 +54,14 @@
       if (seq !== quoteSeq || !res.ok) return;
       var q = JSON.parse(res.text);
       lastQuote = q;
-      el('q-max').textContent = egp(q.max_cost_piasters);
+      el('q-counted').textContent = q.pages_counted.toLocaleString('ar-EG') + ' صفحة (' + q.pages_each + ' لكل قارئ)';
+      el('q-pagemoney').textContent = egp(q.page_money_piasters);
+      el('q-fees').textContent = egp(q.fees_piasters);
       el('q-spent').textContent = egp(q.spent_piasters);
       el('q-site').textContent = egp(q.site_piasters);
       el('q-readers').textContent = egp(q.readers_piasters);
       el('q-each').textContent = egp(q.per_reader_piasters);
       el('q-unspent').textContent = egp(q.unspent_piasters);
-      el('q-pages').textContent = q.max_pages_per_reader + ' صفحة';
     }).catch(function () {});
   }
   ['pr-pages', 'pr-readers', 'pr-budget'].forEach(function (id) {

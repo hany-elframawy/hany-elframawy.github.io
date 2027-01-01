@@ -53,7 +53,7 @@
     document.title = pub + ' — كتب الناشر على رفّ القراء';
     el('pub-title').textContent = pub;
     el('pub-heading').textContent = 'كتب ' + pub;
-    el('pub-lede').textContent = 'كل ما على الرفّ من كتب هذا الناشر.';
+    el('pub-lede').textContent = '';
     var rows = await allRows('novel_public?select=' + FIELDS + '&publisher=eq.' + encodeURIComponent(pub) + '&order=sort_order.asc,title.asc');
     el('pub-count').textContent = rows.length ? S.ar(rows.length) + (rows.length === 1 ? ' رواية' : ' روايات') : '';
     el('pub-empty').hidden = rows.length > 0;
