@@ -7,7 +7,15 @@
     try { var v = JSON.parse(localStorage.getItem('shelf_jwt') || 'null'); if (v && v.access_token) return v.access_token; } catch (e) {}
     return localStorage.getItem('shelf_jwt') || '';
   }
-  function rpc(name, body) { return S.rpc(name, body || {}); }
+  var URL = 'https://yjvwpdsirrdfumobttne.supabase.co';
+  var KEY = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
+  function rpc(name, body) {
+    return fetch(URL + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('rpc ' + name + ' ' + r.status)); });
+  }
   function egp(p) { return (Number(p || 0) / 100).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م'; }
   var last = null;
 
