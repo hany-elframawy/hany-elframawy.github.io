@@ -41,6 +41,7 @@
 
   /* ---------- صاحب الكتاب: حساب من القاعدة ---------- */
   var quoteSeq = 0;
+  var lastQuote = null;
   function refreshQuote() {
     var pages = parseInt(el('pr-pages').value, 10) || 0;
     var readers = parseInt(el('pr-readers').value, 10) || 0;
@@ -52,6 +53,7 @@
     }).then(function (res) {
       if (seq !== quoteSeq || !res.ok) return;
       var q = JSON.parse(res.text);
+      lastQuote = q;
       el('q-rate').textContent = egp(q.rate_piasters);
       el('q-max').textContent = egp(q.max_cost_piasters);
       el('q-spent').textContent = egp(q.spent_piasters);
@@ -74,6 +76,7 @@
     var readers = parseInt(el('pr-readers').value, 10) || 0;
     var budget = Math.round((parseFloat(el('pr-budget').value) || 0) * 100);
     var days = parseInt(el('pr-days').value, 10) || 0;
+    if (lastQuote && lastQuote.open === false) return say(msg, 'err', TRIAL);
     if (title.length < 2) return say(msg, 'err', 'اكتب اسم العمل أولًا.');
     if (pages < 1 || readers < 1 || budget < 1) return say(msg, 'err', 'راجع عدد الصفحات والقرّاء والميزانية.');
     if (days < 7) return say(msg, 'err', 'المدة سبعة أيام على الأقل.');
