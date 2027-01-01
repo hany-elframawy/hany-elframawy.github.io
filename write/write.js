@@ -616,7 +616,7 @@
      التقسيم: عناوين فصول لو لقيناها، وإلا كل ٣٥٠٠ كلمة تقريبًا. */
   function splitTxtChapters(text) {
     var lines = text.replace(/\r\n?/g, '\n').split('\n');
-    var head = /^\s*(الفصل|فصل|الباب|باب|مشهد|المشهد|chapter|scene)\b/i;
+    var head = /^\s*(الفصل|فصل|الباب|باب|مشهد|المشهد|chapter|scene)(\s|:|：|$)/i;
     var marks = [];
     for (var i = 0; i < lines.length; i++) {
       var l = (lines[i] || '').trim();
