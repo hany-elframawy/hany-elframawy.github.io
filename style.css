@@ -749,3 +749,6 @@ body.en .sec-card h3{font-family:"Cormorant Garamond",serif;font-size:1.25rem}
 }
 .qv-note[hidden]{display:none}
 .qv-note a{color:var(--accent);border-bottom:1px solid rgba(162,84,47,.3)}
+
+/* درجة الدور: رقم واسم جنب اسم صاحبه */
+.role-badge{display:inline-block;font-size:.78rem;line-height:1;padding:.28rem .5rem;border:1px solid var(--line,#d8cfc0);border-radius:999px;color:var(--muted,#7b6a55);background:#fbf7f0;white-space:nowrap;margin-inline-start:.4rem;vertical-align:middle;font-variant-numeric:tabular-nums}

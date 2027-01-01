@@ -222,6 +222,7 @@
       return '<li class="review">' +
         '<div class="review-head">' +
           '<span class="review-name">' + S.esc(r.reader_name) + '</span>' +
+          (r.reader_degree ? '<span class="role-badge">' + S.esc(r.reader_degree) + ' · ' + S.esc(String(Math.round(r.reader_score))) + '</span>' : '') +
           S.stars(r.rating) +
           '<span class="review-date">' + S.fmtDate(r.created_at) + '</span>' +
         '</div>' +
@@ -309,7 +310,7 @@
     if (addBtn) addBtn.hidden = !!n.forthcoming;
     S.coverFallbacks(sec);
     selectNovel(n, true);
-    var list = await S.get('reviews_public?select=reader_name,rating,body,created_at&novel_slug=eq.' +
+    var list = await S.get('reviews_public?select=reader_name,rating,body,created_at,reader_score,reader_degree&novel_slug=eq.' +
       encodeURIComponent(slug) + '&order=created_at.desc&limit=100');
     renderReviews(list);
     loadNovelQuotes(slug);
