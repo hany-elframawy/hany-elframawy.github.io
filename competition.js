@@ -41,8 +41,9 @@
     if (w) {
       var wr = (typeof s.weight_readers === 'number' ? s.weight_readers : 60);
       var wj = (typeof s.weight_judges === 'number' ? s.weight_judges : 40);
-      w.textContent = 'الدرجة النهائية: ' + nf.format(wr) + '٪ لتقييم القراء و' + nf.format(wj) +
-        '٪ للجنة التحكيم. الموقع للقراء أولًا، ودرجة القراء هي الأثقل.';
+      w.innerHTML =
+        '<span style="display:block">تقييم القراء <strong>' + nf.format(wr) + '٪</strong></span>' +
+        '<span style="display:block">لجنة التحكيم <strong>' + nf.format(wj) + '٪</strong></span>';
     }
 
     var tl = document.getElementById('comp-timeline');
