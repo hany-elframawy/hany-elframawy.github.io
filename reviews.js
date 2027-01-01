@@ -243,6 +243,25 @@
     return host ? ('صفحة الكتاب على ' + host) : 'صفحة الكتاب';
   }
 
+
+  /* يحدّث وسم <meta> أو <link> في الهيد، ويضيفه لو مش موجود. */
+  function setMeta(key, value, attr) {
+    var a = attr || 'name';
+    var sel = 'meta[' + a + '="' + key + '"]';
+    var node = key === 'canonical' ? document.querySelector('link[rel="canonical"]') : document.querySelector(sel);
+    if (!node) {
+      if (key === 'canonical') {
+        node = document.createElement('link');
+        node.rel = 'canonical';
+      } else {
+        node = document.createElement('meta');
+        node.setAttribute(a, key);
+      }
+      document.head.appendChild(node);
+    }
+    if (key === 'canonical') node.href = value; else node.setAttribute('content', value);
+  }
+
   async function showNovel(slug) {
     var n = novels.filter(function (x) { return x.slug === slug; })[0];
     el('index').hidden = true;
@@ -256,7 +275,19 @@
       el('novel-score').innerHTML = '<a href="reviews.html">عد إلى كل الروايات</a>';
       return;
     }
-    document.title = n.title + ' — ' + n.author + ' | رفّ القراء';
+    document.title = n.title + (n.author ? ' — ' + n.author : '') + ' | رفّ القراء';
+    /* كل رواية ليها صفحتها الثابتة: الكانونيكال بيشاور عليها، والوصف والصور بيتبعوها. */
+    var pageUrl = BASE + 'reviews/' + encodeURIComponent(n.slug) + '.html';
+    var desc = (n.blurb || ('رواية ' + n.title + (n.author ? ' لـ' + n.author : '') + ' على رفّ القراء: اقرأ عنها، قيّمها بالنجوم، وشارك رأيك.')).slice(0, 155);
+    setMeta('canonical', pageUrl);
+    setMeta('description', desc);
+    setMeta('og:title', document.title, 'property');
+    setMeta('og:description', desc, 'property');
+    setMeta('og:url', pageUrl, 'property');
+    setMeta('og:image', n.cover_url || (BASE + 'share-home.jpg'), 'property');
+    setMeta('twitter:title', document.title);
+    setMeta('twitter:description', desc);
+    setMeta('twitter:image', n.cover_url || (BASE + 'share-home.jpg'));
     el('novel-cover').innerHTML = S.cover(n.cover_url, n.title);
     el('novel-title').textContent = n.title;
     var by = S.hideAuthor(n.author) ? ('رواية ' + S.esc(n.author)) : 'رواية';
@@ -543,9 +574,16 @@
   }
 
   /* لو الداتا ما وصلتش: نعرض القائمة المحفوظة في الصفحة نفسها بدل ما الزائر يشوف مكان فاضي */
-  function renderStaticFallback() {
-    var list = document.querySelector('.cat-all-list');
-    if (!list || !list.children.length) return;
+  async function renderStaticFallback() {
+    var list = document.getElementById('cat-all-list');
+    if (!list) return;
+    if (!list.children.length) {
+      try {
+        var r = await fetch('catalogue-list.html', { cache: 'force-cache' });
+        if (r.ok) list.innerHTML = await r.text();
+      } catch (e) {}
+    }
+    if (!list.children.length) return;
     var grid = el('cat-grid');
     if (grid) grid.hidden = true;
     var pager = el('cat-pager');

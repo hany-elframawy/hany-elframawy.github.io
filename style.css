@@ -68,7 +68,7 @@ img{max-width:100%;display:block}
 body.en .mark-imprint{font-family:"Cormorant Garamond",serif;font-size:1.3rem;letter-spacing:.02em}
 .mark-author{font-size:.8rem;color:var(--muted);letter-spacing:.02em}
 .mark-logo{height:26px;width:auto;align-self:center;display:block}
-.pub-mark{height:14px;width:auto;vertical-align:-2px;margin-inline-end:6px;opacity:.8}
+.pub-mark{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-inline-end:6px;opacity:.8;background:url(egyptos-mark.png) center/contain no-repeat}
 body.en .mark{font-family:"Cormorant Garamond",serif;font-size:1.45rem;letter-spacing:.02em}
 nav{display:flex;gap:22px;align-items:baseline;flex-wrap:wrap}
 nav a{
