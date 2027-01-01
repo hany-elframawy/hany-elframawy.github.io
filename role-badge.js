@@ -59,8 +59,8 @@
     if (mark) mark.innerHTML = ring(card ? card.segs : [], el.getAttribute('data-size') || 40);
     var txt = el.querySelector('.role-score');
     if (txt) {
-      if (card && card.degree) {
-        txt.textContent = card.degree + ' · ' + fmt(Math.round(card.score));
+      if (card && card.score != null) {
+        txt.textContent = fmt(Math.round(card.score));
         txt.hidden = false;
       } else {
         txt.hidden = true;

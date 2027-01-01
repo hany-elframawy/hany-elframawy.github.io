@@ -21,6 +21,8 @@
     return (u && !S.thirdPartyCover(u)) ? u : '';
   }
 
+  var ownerMap = {};
+
   async function loadNovels() {
     /* الكتالوج أكبر من حدّ PostgREST الافتراضي (1000 صف)، فنقرأه على صفحات. */
     var ORDER = '&order=has_cover.desc,sort_order.asc,title.asc,novel_id.asc';
@@ -31,6 +33,11 @@
       if (chunk.length < PAGE) break;
     }
     novels = all;
+    try {
+      var own = await S.get('novels?select=slug,owner_id&owner_id=not.is.null');
+      ownerMap = {};
+      (own || []).forEach(function (r) { ownerMap[r.slug] = r.owner_id; });
+    } catch (e) { ownerMap = {}; }
     /* الأغلفة التي يعرضها الموقع فعلًا أولًا: أغلفة أبجد لا تُسحب من CDN شركة أخرى،
        فما يظهر منها على الصفحة غلاف بديل، ولا يصح أن تتصدّر الشبكة. */
     var shown = [], rest = [];
@@ -125,7 +132,9 @@
     return '<li class="shelf-card">' +
       '<a href="' + href + '">' + S.cover(n.cover_url, n.title) + '</a>' +
       '<a href="' + href + '" style="border:0"><p class="t">' + S.esc(n.title) + '</p></a>' +
-      '<p class="a">' + S.esc(n.author) + '</p>' +
+      '<p class="a">' + (ownerMap[n.slug]
+        ? '<span class="role-person" data-user="' + S.esc(ownerMap[n.slug]) + '" data-size="26"><span class="role-mark"></span><span class="role-person-txt"><span>' + S.esc(n.author) + '</span><span class="role-score" hidden></span></span></span>'
+        : S.esc(n.author)) + '</p>' +
       cardMeta(n) +
       '<div class="r">' + rating + '</div>' +
       '</li>';
@@ -135,6 +144,7 @@
     var withReviews = novels.filter(function (n) { return n.review_count > 0; })
       .sort(function (a, b) { return b.review_count - a.review_count || Number(b.avg_rating) - Number(a.avg_rating); });
     el('index-grid').innerHTML = withReviews.map(card).join('');
+    if (window.SiteRole) window.SiteRole.paint(el('index-grid'));
     el('index-empty').hidden = withReviews.length > 0;
     el('index-count').textContent = withReviews.length
       ? S.ar(withReviews.length) + ' رواية · ' + revCount(novels.reduce(function (s, n) { return s + n.review_count; }, 0))
@@ -173,6 +183,7 @@
     if (shown > novels.length) shown = novels.length;
     if (shown < PER_PAGE) shown = Math.min(PER_PAGE, novels.length);
     el('cat-grid').innerHTML = novels.slice(0, shown).map(card).join('');
+    if (window.SiteRole) window.SiteRole.paint(el('cat-grid'));
     el('cat-count').textContent = S.ar(novels.length) + ' رواية';
     var pager = el('cat-pager');
     if (pager) pager.hidden = true;

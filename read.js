@@ -14,7 +14,7 @@
   /* ---------- الأعمال المعتمدة ---------- */
   var list = document.getElementById('rd-list');
   if (list) {
-    fetch(URL + '/rest/v1/reading_works?select=id,author_name,work_title,work_type,word_count,printed,buy_url,blurb,created_at&order=created_at.desc&limit=60', {
+    fetch(URL + '/rest/v1/reading_works?select=id,user_id,author_name,work_title,work_type,word_count,printed,buy_url,blurb,created_at&order=created_at.desc&limit=60', {
       headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }
     }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
@@ -28,11 +28,14 @@
             .filter(Boolean).join(' · ');
           return '<article class="rd-card">' +
             '<h3>' + esc(w.work_title) + '</h3>' +
-            '<p class="rd-meta">' + esc(w.author_name) + (meta ? ' — ' + esc(meta) : '') + '</p>' +
+            '<p class="rd-meta">' + (w.user_id
+              ? '<span class="role-person" data-user="' + esc(w.user_id) + '" data-size="30"><span class="role-mark"></span><span class="role-person-txt"><span>' + esc(w.author_name) + '</span><span class="role-score" hidden></span></span></span>'
+              : esc(w.author_name)) + (meta ? ' — ' + esc(meta) : '') + '</p>' +
             (w.blurb ? '<p>' + esc(w.blurb) + '</p>' : '') +
             (w.buy_url ? '<p><a href="' + esc(w.buy_url) + '" rel="nofollow noopener" target="_blank">اقرأ أو اشتري من المصدر</a></p>' : '') +
             '</article>';
         }).join('') + '</div>';
+        if (window.SiteRole) window.SiteRole.paint(list);
       })
       .catch(function () { list.innerHTML = '<p class="hint">تعذّر تحميل القائمة الآن.</p>'; });
   }
