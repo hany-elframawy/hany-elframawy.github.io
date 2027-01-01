@@ -198,20 +198,23 @@
   }
 
   /* ---------------- auth ---------------- */
+  /* One round-trip instead of four: the profile row and the three role
+     checks go out together. Anything that fails falls back to "not a role". */
   async function loadProfile() {
     S.profile = null; S.admin = false;
     if (!S.session) return;
-    var r = await sb.from('profiles').select('id,username,display_name,bio,country')
-      .eq('id', S.session.user.id).maybeSingle();
-    S.profile = r.data || null;
-    if (S.profile) {
-      var a = await sb.rpc('is_admin');
-      S.admin = a.data === true;
-      var pr = await sb.rpc('has_role', { p_role: 'proofreader' });
-      S.proofreader = pr.data === true;
-      var sa = await sb.rpc('is_staff_admin');
-      S.staffAdmin = sa.data === true || S.admin;
-    }
+    var uid = S.session.user.id;
+    var out = await Promise.all([
+      sb.from('profiles').select('id,username,display_name,bio,country').eq('id', uid).maybeSingle(),
+      sb.rpc('is_admin'),
+      sb.rpc('has_role', { p_role: 'proofreader' }),
+      sb.rpc('is_staff_admin')
+    ]);
+    S.profile = (out[0] && out[0].data) || null;
+    if (!S.profile) return;
+    S.admin = out[1] && out[1].data === true;
+    S.proofreader = out[2] && out[2].data === true;
+    S.staffAdmin = (out[3] && out[3].data === true) || S.admin;
   }
 
   async function signOut() {
@@ -307,8 +310,9 @@
   }
 
   async function renderWorks() {
-    app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
+    if (!S.works || !S.works.length) app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
     await loadWorks();
+    writeCache();
     if (S.worksError) {
       app.innerHTML = h`<div class="wrap"><div class="panel"><h2>مش قادر أفتح مساحتك دلوقتي</h2>
         <p class="hint">جرّب تحديث الصفحة. لو المشكلة فضلت، ابعت لنا على hany.r.elframawy@gmail.com ومفيش حاجة من اللي كتبته بتضيع.</p></div></div>`;
@@ -357,7 +361,7 @@
 
   function renderEditor(id) {
     app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
-    openWork(id).then(function () { chrome(); });
+    openWork(id).then(function () { chrome(); writeCache(); });
   }
 
   function renderEditorView() {
@@ -2719,36 +2723,86 @@
   }
 
   /* ---------------- boot ---------------- */
+  /* ---- last-seen state, kept on his own device ----
+     The page paints from this before any request leaves the device, so the
+     shell and his works list are on screen immediately; the network then
+     confirms or replaces them. It holds nothing the session would not
+     already show him, and it is keyed to the account id. */
+  var CACHE_KEY = 'ws-last-seen-v1';
+
+  function readCache(uid) {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || o.uid !== uid) return null;
+      if (!o.at || Date.now() - o.at > 30 * 24 * 3600 * 1000) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  function writeCache() {
+    try {
+      if (!S.session || !S.profile) return;
+      localStorage.setItem(CACHE_KEY, JSON.stringify({
+        at: Date.now(), uid: S.session.user.id,
+        profile: S.profile, admin: !!S.admin, proofreader: !!S.proofreader,
+        staffAdmin: !!S.staffAdmin, regOpen: !!S.regOpen, works: S.works || []
+      }));
+    } catch (e) {}
+  }
+
+  function dropCache() { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
+
   async function boot() {
     var stored = storedSession();
+    var cached = stored ? readCache(stored.user.id) : null;
+    if (cached && cached.profile) {
+      /* paint now, from what he saw last time */
+      S.session = stored; S.profile = cached.profile;
+      S.admin = !!cached.admin; S.proofreader = !!cached.proofreader;
+      S.staffAdmin = !!cached.staffAdmin; S.regOpen = !!cached.regOpen;
+      S.works = cached.works || [];
+      S.fromCache = true;
+      chrome();
+      route();
+    }
+    var t0 = Date.now();
     try {
       var r = await sb.auth.getSession();
       S.session = r.data.session || stored || null;
     } catch (e) { S.session = stored || null; }
     if (!S.session && stored) S.session = stored;
     /* an access token that is already past its hour is refreshed here, once,
-       before anything renders, instead of showing the form and asking again */
+       before any data request, instead of showing the form and asking again */
     if (S.session && S.session.expires_at && S.session.expires_at * 1000 < Date.now() + 5000) {
       try {
         var rr = await sb.auth.refreshSession();
         if (rr && rr.data && rr.data.session) S.session = rr.data.session;
       } catch (e) {}
     }
-    try {
-      var ro = await sb.rpc('registration_open');
+    /* the public registration flag and the profile go out together */
+    var jobs = [sb.rpc('registration_open').then(function (ro) {
       S.regOpen = ro.error ? false : ro.data === true;
-    } catch (e) { S.regOpen = false; }
-    if (S.session) {
-      try { await loadProfile(); } catch (e) { S.profile = null; }
-    }
+    }, function () { S.regOpen = false; })];
+    if (S.session) jobs.push(loadProfile().catch(function () { S.profile = null; }));
+    await Promise.all(jobs);
+    if (!S.session || !S.profile) dropCache();
     sb.auth.onAuthStateChange(function (_ev, session) {
       if (session) { S.session = session; return; }
       /* a null here is only a real sign-out when he asked for one, or when
          nothing is left in storage; otherwise keep him where he was */
       if (!signedOutOnPurpose && storedSession()) return;
-      S.session = null; S.profile = null; S.admin = false; render();
+      S.session = null; S.profile = null; S.admin = false; dropCache(); render();
     });
+    if (S.fromCache) {
+      S.fromCache = false;
+      /* an editor route already reloaded its own work and chapters; a second
+         pass would fetch them again and flicker the manuscript */
+      if ((location.hash || '').replace(/^#\/?/, '').indexOf('w/') === 0) { writeCache(); return; }
+    }
     route();
+    writeCache();
   }
 
   boot();

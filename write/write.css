@@ -361,3 +361,13 @@ body.ws-body .ws-foot{flex:none}
 #app .sell-form .field{margin:0 0 16px}
 #app .sell-form .fine{display:block;margin:8px 0 0;font-size:.8rem;color:var(--muted);line-height:1.75}
 #app .sell-form .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+
+/* skeleton shown before the first paint of real data */
+.skel{display:block;height:14px;border-radius:6px;background:#eee;background:linear-gradient(90deg,#ece4d6 25%,#f6f0e6 37%,#ece4d6 63%);background-size:400% 100%;animation:skel 1.3s ease-in-out infinite}
+.skel-title{width:46%;height:20px;margin-bottom:10px}
+.skel-sub{width:72%}
+.skel-btn{width:88px;height:34px;border-radius:8px}
+.skel-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:26px 0 8px}
+.skel-list .work-card .meta{flex:1}
+@keyframes skel{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
