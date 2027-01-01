@@ -54,7 +54,6 @@
       if (seq !== quoteSeq || !res.ok) return;
       var q = JSON.parse(res.text);
       lastQuote = q;
-      el('q-rate').textContent = egp(q.rate_piasters);
       el('q-max').textContent = egp(q.max_cost_piasters);
       el('q-spent').textContent = egp(q.spent_piasters);
       el('q-site').textContent = egp(q.site_piasters);
