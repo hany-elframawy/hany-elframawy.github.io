@@ -89,6 +89,10 @@
   }
 
   function lock(reason) {
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', function () { lock(reason); }, { once: true });
+      return;
+    }
     style();
     document.title = 'الموقع قيد الإنشاء — Egyptos Publishing and Writing Services';
     document.body.innerHTML =
