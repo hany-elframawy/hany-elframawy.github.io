@@ -363,7 +363,13 @@
   var active = -1;
   var matches = [];
 
-  function closeList() { list.hidden = true; el('f-novel').setAttribute('aria-expanded', 'false'); active = -1; }
+  function closeList() {
+    /* بعد ما بوابة الدخول تقفل الصفحة، عناصر النموذج مش موجودة — ما نكسرش الصفحة */
+    if (list) list.hidden = true;
+    var f = el('f-novel');
+    if (f) f.setAttribute('aria-expanded', 'false');
+    active = -1;
+  }
 
   function search(q) {
     var nq = S.norm(q);
@@ -430,6 +436,7 @@
   });
 
   document.addEventListener('click', function (e) {
+    if (window.__siteGateLocked) return;
     if (!e.target.closest('.ac')) closeList();
   });
 

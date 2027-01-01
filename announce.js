@@ -111,12 +111,16 @@
 
   async function loadList() {
     var rows = await S.get('announcements_public?select=*&order=created_at.desc&limit=60');
-    el('ann-count').textContent = rows.length ? S.ar(rows.length) + ' إعلان' : '';
+    var cnt = el('ann-count');
+    if (cnt) cnt.textContent = rows.length ? S.ar(rows.length) + ' إعلان' : '';
     if (!rows.length) {
-      el('ann-list').innerHTML = '<p class="empty-note">لا إعلانات بعد. كن أول من يعلن روايته هنا.</p>';
+      var lb = el('ann-list');
+      if (lb) lb.innerHTML = '<p class="empty-note">لا إعلانات بعد. كن أول من يعلن روايته هنا.</p>';
       return;
     }
-    el('ann-list').innerHTML = rows.map(annCard).join('');
+    var lb2 = el('ann-list');
+    if (!lb2) return;
+    lb2.innerHTML = rows.map(annCard).join('');
     S.coverFallbacks(el('ann-list'));
 
     setJsonLd('ld-list', {
@@ -236,6 +240,9 @@
       ]
     });
     try { await loadList(); }
-    catch (err) { el('ann-list').innerHTML = '<p class="empty-note">تعذّر تحميل الإعلانات الآن: ' + S.esc(err.message) + '</p>'; }
+    catch (err) {
+      var box = el('ann-list');
+      if (box) box.innerHTML = '<p class="empty-note">تعذّر تحميل الإعلانات الآن: ' + S.esc(err.message) + '</p>';
+    }
   })();
 })();

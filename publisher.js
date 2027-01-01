@@ -81,8 +81,11 @@
       var rows = await allRows('novel_public?select=publisher&publisher=not.is.null');
       renderIndex(rows);
     } catch (e) {
-      el('pub-empty').hidden = false;
-      el('pub-empty').textContent = 'تعذّر تحميل بيانات الناشر الآن.';
+      var box = el('pub-empty');
+      if (box) {
+        box.hidden = false;
+        box.textContent = 'تعذّر تحميل بيانات الناشر الآن.';
+      }
     }
   })();
 })();
