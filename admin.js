@@ -122,11 +122,12 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
       b.setAttribute('aria-selected', 'true');
-      ['reviews', 'announce', 'notes', 'novels', 'staff', 'comp'].forEach(function (t) {
+      ['reviews', 'announce', 'notes', 'novels', 'staff', 'comp', 'reading'].forEach(function (t) {
         el('tab-' + t).hidden = t !== b.getAttribute('data-tab');
       });
       if (b.getAttribute('data-tab') === 'staff') loadStaff();
       if (b.getAttribute('data-tab') === 'comp') loadComp();
+      if (b.getAttribute('data-tab') === 'reading') loadReading();
     });
   });
 
@@ -500,10 +501,10 @@
   }
 
   /* ملفات المسابقة محفوظة في مخزن خاص؛ الإدارة بتفتحها برابط موقّع مؤقت. */
-  async function signedFileUrl(path) {
+  async function signedFileUrl(bucket, path) {
     await ensureToken();
     var clean = String(path || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
-    var r = await fetch(S.url + '/storage/v1/object/sign/competition/' + clean, {
+    var r = await fetch(S.url + '/storage/v1/object/sign/' + bucket + '/' + clean, {
       method: 'POST',
       headers: { apikey: S.key, Authorization: 'Bearer ' + session, 'Content-Type': 'application/json' },
       body: JSON.stringify({ expiresIn: 600 })
@@ -545,7 +546,7 @@
       var win = window.open('', '_blank');
       btn.disabled = true;
       try {
-        var url = await signedFileUrl(path);
+        var url = await signedFileUrl('competition', path);
         if (win) {
           try { win.location.replace(url); } catch (e) {}
           /* لو المتصفح ساب التاب فاضية، افتح الملف في نفس الصفحة */
@@ -586,6 +587,96 @@
       row.querySelector('.nid').textContent = rec.national_id || '';
       btn.remove();
     } catch (err) { msg('err', err.message); }
+  });
+
+  /* ---------- إقرأ ---------- */
+  var RD_STATUS = { pending: 'بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض' };
+  var rdRows = [];
+
+  async function loadReading() {
+    var box = el('rd-admin-list');
+    if (!box) return;
+    box.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    try {
+      rdRows = (await rpc('admin_reading_works')) || [];
+      renderReading();
+    } catch (e) {
+      box.innerHTML = '<p class="hint">' + S.esc(e.message) + '</p>';
+    }
+  }
+
+  function renderReading() {
+    var box = el('rd-admin-list');
+    if (!box) return;
+    if (!rdRows.length) { box.innerHTML = '<p class="hint">لا أعمال مرفوعة حتى الآن.</p>'; return; }
+    var pending = rdRows.filter(function (r) { return r.status === 'pending'; }).length;
+    box.innerHTML = '<p class="hint">إجمالي: <strong>' + S.esc(String(rdRows.length)) +
+      '</strong> — بانتظار الاعتماد: <strong>' + S.esc(String(pending)) + '</strong></p>' +
+      rdRows.map(function (r) {
+        var meta = [r.work_type,
+          r.word_count ? String(r.word_count) + ' كلمة' : '',
+          r.printed === 'paper' ? 'مطبوع ورقيًا' : (r.printed === 'digital' ? 'منشور رقميًا' : 'غير مطبوع'),
+          r.country, r.email, r.phone].filter(Boolean).map(function (x) { return S.esc(x); }).join(' · ');
+        return '<article class="adm-row" data-id="' + S.esc(r.id) + '">' +
+          '<div class="body">' +
+            '<h3>' + S.esc(r.work_title) + ' — ' + S.esc(r.author_name) + '</h3>' +
+            '<p class="meta">' + meta + '</p>' +
+            '<p class="meta">الحالة: <strong>' + S.esc(RD_STATUS[r.status] || r.status) + '</strong></p>' +
+            (r.blurb ? '<p class="meta">' + S.esc(r.blurb) + '</p>' : '') +
+            (r.buy_url ? '<p class="meta"><a href="' + S.esc(r.buy_url) + '" target="_blank" rel="nofollow noopener">' + S.esc(r.buy_url) + '</a></p>' : '') +
+          '</div>' +
+          '<div class="acts">' +
+            (r.file_path ? '<button class="btn ghost" data-ract="file" data-path="' + S.esc(r.file_path) + '">الملف</button>' : '') +
+            (r.status !== 'approved' ? '<button class="btn" data-ract="approved">اعتماد</button>' : '') +
+            (r.status !== 'rejected' ? '<button class="btn ghost" data-ract="rejected">رفض</button>' : '') +
+            (r.status !== 'pending' ? '<button class="btn ghost" data-ract="pending">إرجاع للانتظار</button>' : '') +
+          '</div>' +
+        '</article>';
+      }).join('');
+  }
+
+  var rdList = el('rd-admin-list');
+  if (rdList) rdList.addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-ract]');
+    if (!btn) return;
+    var row = btn.closest('.adm-row');
+    var id = row.getAttribute('data-id');
+    var act = btn.getAttribute('data-ract');
+
+    if (act === 'file') {
+      var path = btn.getAttribute('data-path') || '';
+      if (!path) return msg('err', 'الملف غير موجود.');
+      var win = window.open('', '_blank');
+      btn.disabled = true;
+      try {
+        var url = await signedFileUrl('reading', path);
+        if (win) {
+          try { win.location.replace(url); } catch (e) {}
+          setTimeout(function () {
+            var blank = true;
+            try { blank = win.closed || win.location.href === 'about:blank'; } catch (e) { blank = false; }
+            if (blank) window.location.href = url;
+          }, 1200);
+        } else {
+          window.location.href = url;
+        }
+      } catch (err) {
+        if (win) win.close();
+        msg('err', err.message);
+      } finally { btn.disabled = false; }
+      return;
+    }
+
+    btn.disabled = true;
+    try {
+      await rpc('admin_reading_set_status', { p_id: id, p_status: act, p_note: null });
+      msg('ok', act === 'approved' ? 'اتعتمد العمل وهيبان في صفحة إقرأ.'
+        : (act === 'rejected' ? 'العمل اترفض ومش هيبان.' : 'رجع بانتظار الاعتماد.'));
+      await loadReading();
+    } catch (err) {
+      msg('err', err.message);
+      btn.disabled = false;
+    }
   });
 
   /* ---------- بدء ---------- */
