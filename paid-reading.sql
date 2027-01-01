@@ -549,3 +549,94 @@ as $$
 $$;
 revoke all on function public.paid_reading_accounting() from public;
 grant execute on function public.paid_reading_accounting() to authenticated;
+
+-- ١٤) المدة الدنيا = ٧ + floor((الصفحات − ١٤٠) / ٢٠)، وبحد أدنى ٧. الأرقام كلها في الإعدادات.
+alter table public.paid_reading_settings add column if not exists pages_per_day int not null default 20;
+alter table public.paid_reading_settings add column if not exists baseline_pages int not null default 140;
+alter table public.paid_reading_settings add column if not exists base_days int not null default 7;
+
+create or replace function public.paid_reading_min_days(p_pages int)
+returns int
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select greatest(s.base_days, s.base_days + floor((coalesce(p_pages,0) - s.baseline_pages)::numeric / greatest(s.pages_per_day,1))::int)
+  from public.paid_reading_settings s where s.id = 1;
+$$;
+revoke all on function public.paid_reading_min_days(int) from public;
+grant execute on function public.paid_reading_min_days(int) to anon, authenticated;
+
+-- الإيقاف يستخدم نفس المعادلة
+create or replace function public.paid_reading_stop(p_book uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  b public.paid_reading_books;
+  v_days int;
+begin
+  if auth.uid() is null then raise exception 'sign_in' using errcode = '28000'; end if;
+  select * into b from public.paid_reading_books where id = p_book for update;
+  if b.id is null or (b.owner_id <> auth.uid() and not public.is_staff_admin()) then
+    raise exception 'not_found' using errcode = '22023';
+  end if;
+  if b.status <> 'open' then raise exception 'not_open' using errcode = '22023'; end if;
+  v_days := public.paid_reading_min_days(b.pages);
+  if b.starts_at is null or now() < b.starts_at + make_interval(days => greatest(b.days, v_days)) then
+    raise exception 'min_period' using errcode = '22023';
+  end if;
+  update public.paid_reading_books set status = 'closed' where id = p_book;
+  return jsonb_build_object('stopped', true);
+end $$;
+
+-- أرقام صاحب الكتاب: تاريخ فك الإيقاف من نفس المعادلة
+drop function if exists public.paid_reading_owner_books();
+create or replace function public.paid_reading_owner_books()
+returns table (
+  id uuid, title text, status text, pages int, readers_wanted int,
+  readers_now bigint, pages_read bigint, completed bigint,
+  budget_piasters int, reserved_piasters int, pages_spent_piasters int, fees_piasters int,
+  site_piasters int, spent_piasters int, remaining_piasters int,
+  ends_at timestamptz, stop_unlocks_at timestamptz, min_days int
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with s as (select rate_piasters, site_share_pct, completion_fee_piasters from public.paid_reading_settings where id = 1),
+  agg as (
+    select b.id,
+      (select count(*) from public.paid_reading_participants p where p.book_id = b.id) as readers_now,
+      (select coalesce(sum(p.pages_read),0) from public.paid_reading_participants p where p.book_id = b.id) as pages_read,
+      (select count(*) from public.paid_reading_evaluations e where e.book_id = b.id) as completed
+    from public.paid_reading_books b
+  ),
+  calc as (
+    select b.*, a.readers_now, a.pages_read, a.completed,
+      least(a.pages_read * (select rate_piasters from s), b.budget_piasters) as pages_spent,
+      least(a.completed * (select completion_fee_piasters from s),
+            greatest(b.budget_piasters - least(a.pages_read * (select rate_piasters from s), b.budget_piasters), 0)) as fees,
+      public.paid_reading_min_days(b.pages) as md
+    from public.paid_reading_books b join agg a on a.id = b.id
+  )
+  select id, title, status, pages, readers_wanted, readers_now, pages_read, completed,
+         budget_piasters,
+         case when status = 'open' then budget_piasters else pages_spent + fees end,
+         pages_spent::int, fees::int,
+         (round(pages_spent * (select site_share_pct from s) / 100.0) + fees)::int,
+         (pages_spent + fees)::int,
+         (budget_piasters - (pages_spent + fees))::int,
+         ends_at,
+         coalesce(starts_at, created_at) + make_interval(days => greatest(days, md)),
+         md
+  from calc
+  where owner_id = auth.uid() or public.is_staff_admin()
+  order by created_at desc;
+$$;
+revoke all on function public.paid_reading_owner_books() from public;
+grant execute on function public.paid_reading_owner_books() to authenticated;
