@@ -491,10 +491,28 @@
               }).join('') +
             '</select>' +
             '<button class="btn" data-cact="set-status">حفظ المرحلة</button>' +
+            (r.summary_path ? '<button class="btn ghost" data-cact="file" data-path="' + S.esc(r.summary_path) + '">الملخص</button>' : '') +
+            (r.work_path ? '<button class="btn ghost" data-cact="file" data-path="' + S.esc(r.work_path) + '">العمل كامل</button>' : '') +
             '<button class="btn ghost" data-cact="reveal">اعرض الرقم</button>' +
           '</div>' +
         '</article>';
     }).join('');
+  }
+
+  /* ملفات المسابقة محفوظة في مخزن خاص؛ الإدارة بتفتحها برابط موقّع مؤقت. */
+  async function signedFileUrl(path) {
+    await ensureToken();
+    var clean = String(path || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    var r = await fetch(S.url + '/storage/v1/object/sign/competition/' + clean, {
+      method: 'POST',
+      headers: { apikey: S.key, Authorization: 'Bearer ' + session, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: 600 })
+    });
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok || !d || !d.signedURL) {
+      throw new Error((d && (d.message || d.error)) || ('تعذّر فتح الملف (' + r.status + ')'));
+    }
+    return S.url + '/storage/v1' + d.signedURL;
   }
 
   var COMP_STAGES = {
@@ -521,6 +539,20 @@
     if (!btn) return;
     var row = btn.closest('.adm-row');
     var id = row.getAttribute('data-id');
+    if (btn.getAttribute('data-cact') === 'file') {
+      var path = btn.getAttribute('data-path') || '';
+      if (!path) return msg('err', 'الملف غير موجود.');
+      var win = window.open('', '_blank');
+      btn.disabled = true;
+      try {
+        var url = await signedFileUrl(path);
+        if (win) win.location = url; else window.location = url;
+      } catch (err) {
+        if (win) win.close();
+        msg('err', err.message);
+      } finally { btn.disabled = false; }
+      return;
+    }
     if (btn.getAttribute('data-cact') === 'set-status') {
       var sel = row.querySelector('.comp-status');
       var stage = sel ? sel.value : '';
