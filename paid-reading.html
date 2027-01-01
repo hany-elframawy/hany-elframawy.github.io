@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>قراءة بمقابل — كتابك يقرأه قرّاء بأجر | Egyptos Publishing</title>
+<meta name="description" content="خدمة قراءة بمقابل: صفحة بعشرة قروش للقارئ. أنت تختار عدد القرّاء والميزانية والمدة ونوع التقرير، والموقع يأخذ عُشر ما يُصرف والباقي للقرّاء بحسب ما قرأوه فعلًا.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="auth.js"></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Egyptos Publishing and Writing Services">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="قراءة بمقابل — Egyptos Publishing and Writing Services">
+<meta property="og:description" content="صفحة بعشرة قروش للقارئ. أنت تحدد الميزانية والمدة ونوع النتيجة، والباقي يُحسب من الصفحات المقروءة فعلًا.">
+<meta property="og:url" content="https://hany-elframawy.github.io/paid-reading.html">
+<meta property="og:image" content="https://hany-elframawy.github.io/share-home.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hany-elframawy.github.io/paid-reading.html">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  .pr-wrap{max-width:1000px}
+  .pr-tabs{display:flex;gap:.5rem;margin:1.4rem 0 1.2rem;flex-wrap:wrap}
+  .pr-tab{border:1px solid var(--line,#d8cfc0);background:transparent;padding:.55rem 1.1rem;border-radius:999px;font:inherit;cursor:pointer;color:inherit}
+  .pr-tab[aria-selected="true"]{background:var(--ink,#2b2118);color:#fff;border-color:transparent}
+  .pr-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem}
+  @media (max-width:760px){.pr-grid{grid-template-columns:1fr}}
+  .pr-card{border:1px solid var(--line,#d8cfc0);border-radius:14px;padding:1.1rem 1.2rem;background:#fffdf9}
+  .pr-card h3{margin:.1rem 0 .8rem;font-size:1.05rem}
+  .pr-field{display:block;margin-bottom:.7rem}
+  .pr-field span{display:block;font-size:.85rem;margin-bottom:.25rem;opacity:.8}
+  .pr-field input{width:100%;padding:.5rem .6rem;border:1px solid var(--line,#d8cfc0);border-radius:8px;font:inherit;background:#fff}
+  .pr-opts{display:grid;gap:.35rem;margin:.2rem 0 .9rem}
+  .pr-opts label{display:flex;gap:.5rem;align-items:flex-start;font-size:.92rem}
+  .pr-quote{border:1px dashed var(--line,#d8cfc0);border-radius:12px;padding:.9rem 1rem;margin:.9rem 0;background:#fbf7f0}
+  .pr-quote dl{display:grid;grid-template-columns:1fr auto;gap:.35rem .8rem;margin:0;font-size:.95rem}
+  .pr-quote dt{opacity:.85}
+  .pr-quote dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+  .pr-btn{display:inline-block;border:0;border-radius:10px;padding:.7rem 1.3rem;background:var(--ink,#2b2118);color:#fff;font:inherit;cursor:pointer}
+  .pr-btn[disabled]{opacity:.5;cursor:not-allowed}
+  .pr-msg{margin-top:.9rem;padding:.7rem .9rem;border-radius:10px;font-size:.95rem}
+  .pr-msg.ok{background:#eef6ec;border:1px solid #cfe3c9}
+  .pr-msg.err{background:#fbf0ee;border:1px solid #e8cdc6}
+  .pr-note{font-size:.88rem;opacity:.85;line-height:1.7}
+  .pr-book{border:1px solid var(--line,#d8cfc0);border-radius:12px;padding:.8rem 1rem;margin-bottom:.7rem;background:#fffdf9}
+  .pr-book h4{margin:0 0 .3rem;font-size:1rem}
+  .pr-book p{margin:.15rem 0;font-size:.9rem}
+  .pr-empty{opacity:.8;font-size:.95rem}
+  .pr-rate{font-weight:600}
+  .pr-egp{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div class="site-notice" id="siteNotice">
+  <div class="wrap">
+    <p><strong>تشغيل تجريبي مجاني</strong> — الموقع مفتوح الآن للقراء والكتّاب، وكل الخدمات مجانية في هذه الفترة. لا نستلم أي مبالغ، وأي طلب لخدمة لها سعر بنعتذر عنه.</p>
+    <button type="button" class="site-notice-x" aria-label="إغلاق التنبيه" onclick="document.getElementById('siteNotice').hidden=true">&times;</button>
+  </div>
+</div>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="mark" href="index.html"><img class="mark-logo" src="egyptos-mark.png" alt="" width="26" height="26"><span class="mark-imprint">Egyptos Publishing and Writing Services</span></a>
+    <nav>
+      <a href="index.html">الرئيسية</a>
+      <a href="sample.html">مقتطف</a>
+      <a href="articles.html">مقالات</a>
+      <a href="quotes.html">اقتباسات</a>
+      <a href="reviews.html">رفّ القراء</a>
+      <a href="read.html">إقرأ</a>
+      <a href="announce.html">روايتي</a>
+      <a href="competition.html">المسابقة</a>
+      <a href="founder.html#contact">عنا</a>
+      <a href="market/index.html">سوق السيناريوهات</a>
+      <a href="services.html">خدمات النشر</a>
+      <a href="paid-reading.html" aria-current="page">قراءة بمقابل</a>
+      <a href="en.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="svc">
+    <div class="wrap pr-wrap">
+      <div class="svc-head">
+        <p class="kicker">Egyptos Publishing and Writing Services · قراءة بمقابل</p>
+        <h1>كتابك يقرأه قرّاء بأجر، وأنت تعرف قبل أن تدفع ما ستحصل عليه</h1>
+        <p class="lede">الصفحة بعشرة قروش للقارئ الواحد. أنت تختار عدد القرّاء والميزانية والمدة، وتختار نوع النتيجة التي تريدها. الموقع يأخذ عُشر ما يُصرف، والباقي للقرّاء بحسب الصفحات التي قرأوها فعلًا.</p>
+      </div>
+
+      <div class="svc-soon" role="note">
+        <h2>تنويه تشغيل تجريبي</h2>
+        <p>الموقع يعمل الآن في فترة تشغيل تجريبي. جميع الخدمات المدفوعة مقفولة حاليًا، ولا نستقبل طلباتها ولا نستلم أي مبالغ خلال هذه الفترة. الخدمات المجانية متاحة كما هي.</p>
+        <p>ومن يرسل طلبًا لخدمة مدفوعة يصله هذا الرد: «نحن في فترة تشغيل تجريبي نعتذر عن تقديم اي خدمات مدفوعة حاليا.»</p>
+      </div>
+
+      <div class="pr-tabs" role="tablist">
+        <button class="pr-tab" id="tab-owner" role="tab" aria-selected="true" aria-controls="panel-owner">لصاحب الكتاب</button>
+        <button class="pr-tab" id="tab-reader" role="tab" aria-selected="false" aria-controls="panel-reader">للقارئ</button>
+      </div>
+
+      <div id="panel-owner" role="tabpanel" aria-labelledby="tab-owner">
+        <div class="pr-grid">
+          <div class="pr-card">
+            <h3>العمل والشروط</h3>
+            <label class="pr-field"><span>اسم العمل</span><input id="pr-title" type="text" maxlength="200" placeholder="اسم الكتاب كما تريد أن يُعرض"></label>
+            <label class="pr-field"><span>عدد الصفحات</span><input id="pr-pages" type="number" min="1" max="5000" step="1" value="250"></label>
+            <label class="pr-field"><span>عدد القرّاء</span><input id="pr-readers" type="number" min="1" max="50" step="1" value="4"></label>
+            <label class="pr-field"><span>الميزانية بالجنيه</span><input id="pr-budget" type="number" min="1" step="1" value="500"></label>
+            <label class="pr-field"><span>المدة بالأيام (٧ على الأقل)</span><input id="pr-days" type="number" min="7" max="180" step="1" value="14"></label>
+
+            <h3 style="margin-top:1.1rem">النتيجة التي تريدها</h3>
+            <div class="pr-opts" id="pr-options">
+              <label><input type="checkbox" value="report" checked> تقرير مكتوب عن العمل</label>
+              <label><input type="checkbox" value="chapter_notes" checked> ملاحظات على كل فصل</label>
+              <label><input type="checkbox" value="language"> ملاحظات على اللغة والحوار</label>
+              <label><input type="checkbox" value="stars"> تقييم بالنجوم</label>
+              <label><input type="checkbox" value="summary"> ملخص للأحداث كما فُهمت</label>
+            </div>
+          </div>
+
+          <div class="pr-card">
+            <h3>قبل أن تؤكد: ما تشتريه ميزانيتك</h3>
+            <div class="pr-quote" id="pr-quote" aria-live="polite">
+              <dl>
+                <dt>سعر الصفحة للقارئ</dt><dd id="q-rate">—</dd>
+                <dt>أقصى تكلفة لو قرأ الجميع الكتاب كله</dt><dd id="q-max">—</dd>
+                <dt>المصروف من الميزانية</dt><dd id="q-spent">—</dd>
+                <dt>نصيب الموقع (١٠٪)</dt><dd id="q-site">—</dd>
+                <dt>نصيب القرّاء</dt><dd id="q-readers">—</dd>
+                <dt>نصيب القارئ الواحد لو قرأ الكتاب كله</dt><dd id="q-each">—</dd>
+                <dt>الباقي في ميزانيتك</dt><dd id="q-unspent">—</dd>
+                <dt>أقصى صفحات تُحسب لكل قارئ</dt><dd id="q-pages">—</dd>
+              </dl>
+            </div>
+            <button class="pr-btn" id="pr-create">افتح العمل للقراءة المدفوعة</button>
+            <div class="pr-msg" id="pr-msg" hidden></div>
+            <p class="pr-note">الميزانية سقف لا أكثر: لا يُصرف منها إلا ما يقابل صفحات قرأها القرّاء فعلًا، والباقي يبقى لك. الصفحة تُحسب مرة واحدة لكل قارئ، والقارئ لا يستطيع أن يُحسب له أكثر من صفحات الكتاب. المبالغ تُحسب وتُسجَّل، ولا يتحرك مال على الموقع في فترة التشغيل التجريبي.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel-reader" role="tabpanel" aria-labelledby="tab-reader" hidden>
+        <div class="pr-grid">
+          <div class="pr-card">
+            <h3>الكتب المفتوحة للقراءة المدفوعة</h3>
+            <p class="pr-note"><span class="pr-rate">الصفحة بعشرة قروش.</span> تُحسب لك الصفحات التي تقرأها فعلًا، والصفحة تُحسب مرة واحدة لك، ولا يمكن أن تُحسب لك أكثر من صفحات الكتاب.</p>
+            <div id="pr-books"><p class="pr-empty">جارٍ التحميل…</p></div>
+          </div>
+          <div class="pr-card">
+            <h3>عدّاد الصفحات</h3>
+            <p class="pr-note">اختر الكتاب الذي تقرأه، ثم سجّل من أي صفحة إلى أي صفحة وصلت. العدّاد يسجّل الصفحات مرة واحدة، ولو سجّلت نفس المدى مرتين لا يُحسب مرتين.</p>
+            <label class="pr-field"><span>الكتاب</span>
+              <select id="pr-book" style="width:100%;padding:.5rem .6rem;border:1px solid var(--line,#d8cfc0);border-radius:8px;font:inherit;background:#fff"></select>
+            </label>
+            <div class="pr-grid" style="gap:.7rem">
+              <label class="pr-field"><span>من صفحة</span><input id="pr-from" type="number" min="1" step="1" value="1"></label>
+              <label class="pr-field"><span>إلى صفحة</span><input id="pr-to" type="number" min="1" step="1" value="20"></label>
+            </div>
+            <button class="pr-btn" id="pr-mark">سجّل ما قرأت</button>
+            <div class="pr-msg" id="pr-mark-msg" hidden></div>
+            <p class="pr-note">مثال محسوب: كتاب ٢٥٠ صفحة، أربعة قرّاء، ميزانية ٥٠٠ ج.م. لو قرأ الأربعة الكتاب كله: ٢٥٠ × ٤ × ٠٫١٠ = ١٠٠ ج.م. منها ١٠ ج.م للموقع، و٩٠ ج.م للقرّاء، ٢٢٫٥٠ ج.م لكل قارئ، و٤٠٠ ج.م تبقى في ميزانية صاحب الكتاب.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© ٢٠٢٦ Egyptos Publishing and Writing Services. جميع الحقوق محفوظة.</span>
+    <span class="sec-links"><a href="reviews.html" lang="ar" hreflang="ar">رفّ القراء</a> · <a href="announce.html" lang="ar" hreflang="ar">روايتي</a> · <a href="services.html">خدمات النشر</a> · <a href="paid-reading.html" aria-current="page">قراءة بمقابل</a></span>
+    <span class="legal-links"><a href="terms.html">الشروط والأحكام</a> · <a href="privacy.html">سياسة الخصوصية</a></span>
+    <span class="pub-line"><span class="pub-mark" aria-hidden="true"></span>Egyptos Publishing and Writing Services</span>
+  </div>
+</footer>
+
+<script src="paid-reading.js"></script>
+</body>
+</html>
