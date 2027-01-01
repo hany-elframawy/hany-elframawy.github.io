@@ -48,6 +48,7 @@ begin
     'rate_piasters', s.rate_piasters,
     'site_share_pct', s.site_share_pct,
     'min_days', s.min_days,
+    'min_days_for_pages', public.paid_reading_min_days(p_pages),
     'open', s.open,
     'free_pages', s.free_pages,
     'pages_each', v_each,

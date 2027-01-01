@@ -60,7 +60,16 @@
       el('q-spent').textContent = egp(q.spent_piasters);
       el('q-site').textContent = egp(q.site_piasters);
       el('q-readers').textContent = egp(q.readers_piasters);
-      el('q-each').textContent = egp(Math.round(q.per_reader_piasters));
+      var each = q.per_reader_piasters;
+      el('q-each').textContent = (Math.round(each) === each)
+        ? egp(each)
+        : '≈ ' + (each / 100).toLocaleString('ar-EG', { maximumFractionDigits: 3 });
+      if (q.min_days_for_pages) {
+        var hint = el('pr-days-hint');
+        if (hint) hint.textContent = '(' + q.min_days_for_pages.toLocaleString('ar-EG') + ' يوم على الأقل)';
+        var daysInput = el('pr-days');
+        if (daysInput) daysInput.min = q.min_days_for_pages;
+      }
       el('q-unspent').textContent = egp(q.unspent_piasters);
     }).catch(function () {});
   }
@@ -79,7 +88,8 @@
     if (lastQuote && lastQuote.open === false) return say(msg, 'err', TRIAL);
     if (title.length < 2) return say(msg, 'err', 'اكتب اسم العمل أولًا.');
     if (pages < 1 || readers < 1 || budget < 1) return say(msg, 'err', 'راجع عدد الصفحات والقرّاء والميزانية.');
-    if (days < 7) return say(msg, 'err', 'المدة سبعة أيام على الأقل.');
+    var need = (lastQuote && lastQuote.min_days_for_pages) || 7;
+    if (days < need) return say(msg, 'err', 'المدة ' + need + ' يوم على الأقل لهذا الكتاب.');
     if (!signedIn()) return say(msg, 'err', 'سجّل الدخول أولًا لتفتح العمل للقراءة.');
     var opts = Array.prototype.slice.call(el('pr-options').querySelectorAll('input:checked')).map(function (i) { return i.value; });
     post('/rest/v1/rpc/paid_reading_create', {
