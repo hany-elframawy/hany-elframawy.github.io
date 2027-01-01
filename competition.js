@@ -5,20 +5,26 @@
   var nf = new Intl.NumberFormat('ar-EG');
 
   function row(place, amount, currency) {
-    return '<div class="prize-row"><span>المركز ' + place + '</span><strong>' +
-      nf.format(amount) + ' ' + (currency === 'EGP' ? 'جنيهًا' : currency) + '</strong></div>';
+    var val = (typeof amount === 'number' && amount > 0)
+      ? nf.format(amount) + ' ' + (currency === 'EGP' ? 'جنيهًا' : currency)
+      : '<span class="prize-mask" aria-label="قيمة مخفية">•••••</span>';
+    return '<div class="prize-row"><span>المركز ' + place + '</span><strong>' + val + '</strong></div>';
   }
 
   function render(s) {
     var box = document.getElementById('comp-prizes');
     if (!box) return;
     var places = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'];
+    var hidden = s.prizes_hidden !== false;
     var out = '';
     for (var i = 0; i < 5; i++) {
       var v = s['prize_' + (i + 1)];
-      if (typeof v === 'number' && v > 0) out += row(places[i], v, s.currency);
+      if (hidden) out += row(places[i], null, s.currency);
+      else if (typeof v === 'number' && v > 0) out += row(places[i], v, s.currency);
     }
-    box.innerHTML = out || '<p class="hint">' + PENDING + '</p>';
+    box.innerHTML = out
+      ? out + (hidden ? '<p class="hint">قيم الجوائز مخفية حاليًا، وتُعلن قبل إغلاق التقديم.</p>' : '')
+      : '<p class="hint">' + PENDING + '</p>';
     var st = document.getElementById('comp-stages');
     if (st) {
       var L1 = (typeof s.stage_long === 'number' ? s.stage_long : 25);
@@ -95,10 +101,13 @@
     sel.innerHTML = rows.map(function (c) { return '<option>' + c.name + '</option>'; }).join('');
   }).catch(function () {});
 
-  fetch(URL + '/rest/v1/competition_settings?select=*&id=eq.1', {
-    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }
+  /* إعدادات المسابقة بقت بتتقرأ من دالة بتحجب قيم الجوائز وهي مخفية. */
+  fetch(URL + '/rest/v1/rpc/competition_settings_public', {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: '{}'
   }).then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (rows) { if (rows && rows.length) render(rows[0]); })
+    .then(function (s) { if (s) render(s); })
     .catch(function () {});
 })();
 
