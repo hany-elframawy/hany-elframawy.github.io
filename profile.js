@@ -75,7 +75,15 @@
     } catch (e) {}
 
     var name = (prof && (prof.display_name || prof.username)) || (user.email || '').split('@')[0];
-    el('pf-name').textContent = name;
+    el('pf-name').innerHTML = '';
+    var wrap = document.createElement('span');
+    wrap.className = 'role-person';
+    wrap.setAttribute('data-user', user.id);
+    wrap.setAttribute('data-size', '52');
+    wrap.innerHTML = '<span class="role-mark"></span><span class="role-person-txt"><span class="pf-name-txt"></span><span class="role-score" hidden></span></span>';
+    el('pf-name').appendChild(wrap);
+    wrap.querySelector('.pf-name-txt').textContent = name;
+    if (window.SiteRole) window.SiteRole.paint(el('pf-name'));
     var meta = [];
     if (prof && prof.username) meta.push('@' + prof.username);
     meta.push(user.email || '');
