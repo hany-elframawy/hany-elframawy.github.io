@@ -315,9 +315,9 @@ $$;
 revoke all on function public.paid_reading_owner_books() from public;
 grant execute on function public.paid_reading_owner_books() to authenticated;
 
--- ٧) المدة الدنيا عشر أيام (تعديل من سبعة)، والإيقاف مرفوض قبل انقضائها.
-update public.paid_reading_settings set min_days = 10 where id = 1;
-alter table public.paid_reading_settings alter column min_days set default 10;
+-- ٧) المدة الدنيا سبعة أيام، والإيقاف مرفوض قبل انقضائها.
+update public.paid_reading_settings set min_days = 7 where id = 1;
+alter table public.paid_reading_settings alter column min_days set default 7;
 
 create or replace function public.paid_reading_stop(p_book uuid)
 returns jsonb
