@@ -354,7 +354,7 @@ create table if not exists public.paid_reading_evaluations (
   answers       jsonb not null,
   avg_pct       numeric(6,2) not null,
   stars         numeric(3,2) not null,
-  fee_piasters  int not null default 200,
+  fee_piasters  int not null default 200, -- القيمة الفعلية من paid_reading_settings.completion_fee_piasters
   submitted_at  timestamptz not null default now(),
   primary key (book_id, reader_id)
 );
@@ -485,3 +485,67 @@ as $$
 $$;
 revoke all on function public.paid_reading_owner_books() from public;
 grant execute on function public.paid_reading_owner_books() to authenticated;
+
+-- ١٢) كل نسبة في جدول قابل للتعديل: رسم الإتمام وحد السحب برضه، مش مكتوبين في الكود.
+alter table public.paid_reading_settings add column if not exists completion_fee_piasters int not null default 200;
+alter table public.paid_reading_settings add column if not exists withdraw_floor_piasters int not null default 10000;
+
+-- ١٣) حساب «اقرأ وقيم» كامل: لكل كتاب وللمجموع، والتزامات القرّاء وحدود الكتاب المتبقية.
+drop function if exists public.paid_reading_accounting();
+create or replace function public.paid_reading_accounting()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with s as (select * from public.paid_reading_settings where id = 1),
+  b as (
+    select bk.id, bk.title, bk.status, bk.budget_piasters,
+           coalesce((select sum(p.pages_read) from public.paid_reading_participants p where p.book_id = bk.id),0) as pages_read,
+           coalesce((select count(*) from public.paid_reading_evaluations e where e.book_id = bk.id),0) as completions
+    from public.paid_reading_books bk
+  ),
+  calc as (
+    select b.*, s.rate_piasters, s.site_share_pct, s.completion_fee_piasters,
+      least(b.pages_read * s.rate_piasters, b.budget_piasters) as pages_spent,
+      least(b.completions * s.completion_fee_piasters, greatest(b.budget_piasters - least(b.pages_read * s.rate_piasters, b.budget_piasters),0)) as fees
+    from b, s
+  )
+  select jsonb_build_object(
+    'rates', (select jsonb_build_object(
+        'page_rate_piasters', rate_piasters,
+        'site_share_pct', site_share_pct,
+        'completion_fee_piasters', completion_fee_piasters,
+        'withdraw_floor_piasters', withdraw_floor_piasters,
+        'min_days', min_days) from s),
+    'per_book', coalesce((select jsonb_agg(jsonb_build_object(
+        'title', title, 'status', status,
+        'budget_piasters', budget_piasters,
+        'reserved_piasters', case when status = 'open' then budget_piasters else pages_spent + fees end,
+        'pages_read', pages_read, 'completions', completions,
+        'pages_spent_piasters', pages_spent,
+        'fees_piasters', fees,
+        'site_piasters', round(pages_spent * site_share_pct / 100.0) + fees,
+        'readers_piasters', pages_spent - round(pages_spent * site_share_pct / 100.0),
+        'remaining_piasters', budget_piasters - (pages_spent + fees)))
+      from calc), '[]'::jsonb),
+    'totals', (select jsonb_build_object(
+        'reserved_piasters', coalesce(sum(case when status='open' then budget_piasters else pages_spent+fees end),0),
+        'pages_spent_piasters', coalesce(sum(pages_spent),0),
+        'fees_piasters', coalesce(sum(fees),0),
+        'site_piasters', coalesce(sum(round(pages_spent * site_share_pct / 100.0) + fees),0),
+        'readers_piasters', coalesce(sum(pages_spent - round(pages_spent * site_share_pct / 100.0)),0),
+        'remaining_piasters', coalesce(sum(budget_piasters - (pages_spent + fees)),0)) from calc),
+    'readers_liability', (select jsonb_build_object(
+        'available_piasters', coalesce(sum(available_piasters),0),
+        'pending_piasters', coalesce(sum(pending_piasters),0),
+        'completed_books', coalesce(sum(completed_books),0),
+        'withdrawn_piasters', coalesce((select sum(amount_piasters) from public.paid_reading_withdrawals where status = 'paid'),0),
+        'floor_piasters', (select withdraw_floor_piasters from s))
+      from public.paid_reading_balance()),
+    'writers_liability_piasters', (select coalesce(sum(budget_piasters - (pages_spent + fees)),0) from calc)
+  );
+$$;
+revoke all on function public.paid_reading_accounting() from public;
+grant execute on function public.paid_reading_accounting() to authenticated;
