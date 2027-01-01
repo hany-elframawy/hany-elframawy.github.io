@@ -752,3 +752,11 @@ body.en .sec-card h3{font-family:"Cormorant Garamond",serif;font-size:1.25rem}
 
 /* درجة الدور: رقم واسم جنب اسم صاحبه */
 .role-badge{display:inline-block;font-size:.78rem;line-height:1;padding:.28rem .5rem;border:1px solid var(--line,#d8cfc0);border-radius:999px;color:var(--muted,#7b6a55);background:#fbf7f0;white-space:nowrap;margin-inline-start:.4rem;vertical-align:middle;font-variant-numeric:tabular-nums}
+
+/* حلقة الأدوار جنب الاسم */
+.role-person{display:inline-flex;align-items:center;gap:.55rem;vertical-align:middle}
+.role-mark{display:inline-flex;flex:0 0 auto}
+.role-ring{display:block}
+.role-person-txt{display:flex;flex-direction:column;line-height:1.25;gap:.1rem}
+.role-score{font-size:.76rem;color:var(--muted,#7b6a55);font-variant-numeric:tabular-nums}
+.review-head .role-person{margin-inline-end:.2rem}

@@ -221,14 +221,20 @@
     box.innerHTML = '<ul class="review-list">' + list.map(function (r) {
       return '<li class="review">' +
         '<div class="review-head">' +
-          '<span class="review-name">' + S.esc(r.reader_name) + '</span>' +
-          (r.reader_degree ? '<span class="role-badge">' + S.esc(r.reader_degree) + ' · ' + S.esc(String(Math.round(r.reader_score))) + '</span>' : '') +
+          '<span class="role-person" data-user="' + (r.user_id || '') + '">' +
+            '<span class="role-mark"></span>' +
+            '<span class="role-person-txt">' +
+              '<span class="review-name">' + S.esc(r.reader_name) + '</span>' +
+              '<span class="role-score" hidden></span>' +
+            '</span>' +
+          '</span>' +
           S.stars(r.rating) +
           '<span class="review-date">' + S.fmtDate(r.created_at) + '</span>' +
         '</div>' +
         '<p>' + S.esc(r.body).replace(/\n/g, '<br>') + '</p>' +
         '</li>';
     }).join('') + '</ul>';
+    if (window.SiteRole) window.SiteRole.paint(box);
   }
 
 
@@ -310,7 +316,7 @@
     if (addBtn) addBtn.hidden = !!n.forthcoming;
     S.coverFallbacks(sec);
     selectNovel(n, true);
-    var list = await S.get('reviews_public?select=reader_name,rating,body,created_at,reader_score,reader_degree&novel_slug=eq.' +
+    var list = await S.get('reviews_public?select=reader_name,rating,body,created_at,user_id&novel_slug=eq.' +
       encodeURIComponent(slug) + '&order=created_at.desc&limit=100');
     renderReviews(list);
     loadNovelQuotes(slug);
