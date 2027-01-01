@@ -580,7 +580,7 @@
     if (!list.children.length) {
       try {
         var r = await fetch('catalogue-list.html', { cache: 'force-cache' });
-        if (r.ok) list.innerHTML = await r.text();
+        if (r.ok) list.innerHTML = (await r.text()).replace(/<script[\s\S]*?<\/script>/gi, '');
       } catch (e) {}
     }
     if (!list.children.length) return;
