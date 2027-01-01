@@ -122,9 +122,10 @@
     b.addEventListener('click', function () {
       document.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
       b.setAttribute('aria-selected', 'true');
-      ['reviews', 'announce', 'notes', 'novels', 'staff', 'comp', 'reading'].forEach(function (t) {
+      ['dash', 'reviews', 'announce', 'notes', 'novels', 'staff', 'comp', 'reading'].forEach(function (t) {
         el('tab-' + t).hidden = t !== b.getAttribute('data-tab');
       });
+      if (b.getAttribute('data-tab') === 'dash') loadDash();
       if (b.getAttribute('data-tab') === 'staff') loadStaff();
       if (b.getAttribute('data-tab') === 'comp') loadComp();
       if (b.getAttribute('data-tab') === 'reading') loadReading();
@@ -679,12 +680,101 @@
     }
   });
 
+  /* ---------- لوحة النشاط ---------- */
+  var DASH_LABELS = {
+    open: 'مفتوح', held: 'محجوز', released: 'مفرج عنه', settled: 'مسوّى', paid: 'مدفوع',
+    pending: 'قيد الانتظار', approved: 'معتمد', rejected: 'مرفوض', active: 'نشط',
+    proofreader: 'مدقق', designer: 'مصمم', writer: 'كاتب', reader: 'قارئ',
+    admin: 'إدارة', editor: 'تحرير', owner: 'مالك'
+  };
+
+  function desc(x) {
+    return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function dlabel(k) { return DASH_LABELS[k] || k; }
+  function dnum(v) { return Number(v || 0).toLocaleString('ar-EG'); }
+  function dmoney(v) {
+    var n = Number(v || 0) / 100;
+    return n.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
+  }
+  function dline(k, v, cls) {
+    return '<div class="dash-line' + (cls ? ' ' + cls : '') + '"><span class="k">' + desc(k) + '</span><span class="v">' + v + '</span></div>';
+  }
+  function dcard(title, lines) {
+    return '<div class="dash-card"><h3>' + desc(title) + '</h3>' + lines.join('') + '</div>';
+  }
+  function dgroup(obj, fmt) {
+    var keys = Object.keys(obj || {});
+    if (!keys.length) return [dline('—', '<span class="v muted">٠</span>')];
+    return keys.map(function (k) {
+      var o = obj[k] || {};
+      var val = (typeof o === 'object') ? (fmt === 'money' ? dmoney(o.sum) : dnum(o.count)) : (fmt === 'money' ? dmoney(o) : dnum(o));
+      var sub = (typeof o === 'object' && fmt !== 'money') ? '' : (typeof o === 'object' && o.count ? ' · ' + dnum(o.count) : '');
+      return dline(dlabel(k), desc(val + sub));
+    });
+  }
+
+  async function loadDash() {
+    var root = el('dash-root');
+    if (!root || root.getAttribute('data-loaded') === '1') return;
+    root.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
+    try {
+      var d = await rpc('admin_dashboard', {});
+      var m = d.money || {}, a = d.accounts || {}, r = d.reading || {}, c = d.competition || {}, n = d.content || {};
+      var cards = [];
+      cards.push(dcard('المال', [
+        dline('الدخل', dmoney(m.income), 'big'),
+        dline('المصروف', dmoney(m.expense)),
+        dline('الصافي', dmoney(m.net)),
+        dline('دفتر الحساب', '<span class="v muted">' + dnum(Object.keys(m.ledger || {}).reduce(function (s, k) { return s + (m.ledger[k].count || 0); }, 0)) + '</span>')
+      ].concat(dgroup(m.ledger, 'money')).concat(dgroup(m.withdrawals, 'money'))));
+      cards.push(dcard('الزوار', [dline('—', '<span class="v muted">مش موصول</span>')]));
+      cards.push(dcard('الحسابات', [
+        dline('إجمالي', dnum(a.total), 'big'),
+        dline('كتّاب', dnum(a.writers)),
+        dline('ملاك حسابات', dnum(a.owners)),
+        dline('جديد ٧ أيام', dnum(a.new7)),
+        dline('جديد ٣٠ يوم', dnum(a.new30))
+      ].concat(dgroup(a.roles))));
+      cards.push(dcard('القراءة', [
+        dline('أعمال', dnum(r.books), 'big'),
+        dline('نشطة', dnum(r.active)),
+        dline('صفحات', dnum(r.pages)),
+        dline('ميزانيات', dmoney(r.budget)),
+        dline('مسوّاة', dnum(r.settled))
+      ]));
+      cards.push(dcard('المسابقة', [
+        dline('مشاركات', dnum(c.entries), 'big'),
+        dline('معتمدة', dnum(c.approved)),
+        dline('قيد المراجعة', dnum(c.pending)),
+        dline('مرفوضة', dnum(c.rejected))
+      ]));
+      cards.push(dcard('المحتوى', [
+        dline('روايات', dnum(n.novels), 'big'),
+        dline('مراجعات', dnum(n.reviews)),
+        dline('مراجعات معلقة', dnum(n.reviews_pending)),
+        dline('اقتباسات', dnum(n.quotes)),
+        dline('مسودات الكاتب', dnum(n.works)),
+        dline('فصول', dnum(n.chapters)),
+        dline('أعمال إقرأ', dnum(n.reading_works)),
+        dline('إقرأ معلقة', dnum(n.reading_pending))
+      ]));
+      root.innerHTML = '<div class="dash-grid">' + cards.join('') + '</div>';
+      root.setAttribute('data-loaded', '1');
+    } catch (e) {
+      root.innerHTML = '<p class="hint">' + desc(e.message) + '</p>';
+    }
+  }
+
   /* ---------- بدء ---------- */
   (async function start() {
     if (!session) return;
     try {
       await rpc('admin_reviews', { p_status: 'published', p_limit: 1 });
       open();
+      loadDash();
     } catch (e) {
       session = '';
       sessionStorage.removeItem('shelf_jwt');
