@@ -92,7 +92,7 @@
       + num('pr-mindays', 'الحد الأدنى للمدة', st.min_days, '1', 'يوم')
       + '</div>'
       + '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:12px">'
-      + num('pr-perday', 'صفحات في اليوم', st.pages_per_day, '1', 'صفحة')
+      + num('pr-perday', 'صفحات لكل يوم إضافي', st.pages_per_day, '1', 'صفحة')
       + num('pr-baseline', 'صفحات الأساس', st.baseline_pages, '1', 'صفحة')
       + num('pr-basedays', 'أيام الأساس', st.base_days, '1', 'يوم')
       + num('pr-free', 'صفحات مجانية في أول الكتاب', st.free_pages, '1', 'صفحة')
