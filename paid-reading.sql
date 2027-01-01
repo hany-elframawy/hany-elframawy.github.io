@@ -314,3 +314,173 @@ as $$
 $$;
 revoke all on function public.paid_reading_owner_books() from public;
 grant execute on function public.paid_reading_owner_books() to authenticated;
+
+-- ٧) المدة الدنيا عشر أيام (تعديل من سبعة)، والإيقاف مرفوض قبل انقضائها.
+update public.paid_reading_settings set min_days = 10 where id = 1;
+alter table public.paid_reading_settings alter column min_days set default 10;
+
+create or replace function public.paid_reading_stop(p_book uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  b public.paid_reading_books;
+  s public.paid_reading_settings;
+begin
+  if auth.uid() is null then raise exception 'sign_in' using errcode = '28000'; end if;
+  select * into b from public.paid_reading_books where id = p_book for update;
+  if b.id is null or (b.owner_id <> auth.uid() and not public.is_staff_admin()) then
+    raise exception 'not_found' using errcode = '22023';
+  end if;
+  select * into s from public.paid_reading_settings where id = 1;
+  if b.status <> 'open' then raise exception 'not_open' using errcode = '22023'; end if;
+  if b.starts_at is null or now() < b.starts_at + make_interval(days => greatest(b.days, s.min_days)) then
+    raise exception 'min_period' using errcode = '22023';
+  end if;
+  update public.paid_reading_books set status = 'closed' where id = p_book;
+  return jsonb_build_object('stopped', true, 'spent_piasters',
+    (select public.paid_reading_quote(b.pages, 1, b.budget_piasters) is not null)::int);
+end $$;
+revoke all on function public.paid_reading_stop(uuid) from public;
+grant execute on function public.paid_reading_stop(uuid) to authenticated;
+
+-- ٨) التقييم = إتمام: القارئ يخلّص الكتاب ويبعت تقييمه، فيتسجل الإتمام والرسم (٢ ج.م) ويتحوّل مكسبه من معلّق لـ متاح.
+create table if not exists public.paid_reading_evaluations (
+  book_id       uuid not null references public.paid_reading_books(id) on delete cascade,
+  reader_id     uuid not null references auth.users(id) on delete cascade,
+  answers       jsonb not null,
+  avg_pct       numeric(6,2) not null,
+  stars         numeric(3,2) not null,
+  fee_piasters  int not null default 200,
+  submitted_at  timestamptz not null default now(),
+  primary key (book_id, reader_id)
+);
+alter table public.paid_reading_evaluations enable row level security;
+revoke all on public.paid_reading_evaluations from anon, authenticated;
+grant select on public.paid_reading_evaluations to authenticated;
+drop policy if exists pre_read on public.paid_reading_evaluations;
+create policy pre_read on public.paid_reading_evaluations for select to authenticated
+  using (reader_id = auth.uid() or public.is_staff_admin()
+         or exists (select 1 from public.paid_reading_books b where b.id = book_id and b.owner_id = auth.uid()));
+
+create or replace function public.paid_reading_submit_evaluation(p_book uuid, p_answers jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  b public.paid_reading_books;
+  v_uid uuid := auth.uid();
+  v_pages int;
+  v_avg numeric;
+  v_count int;
+  v_sum numeric := 0;
+  v_key text;
+  v_val numeric;
+begin
+  if v_uid is null then raise exception 'sign_in' using errcode = '28000'; end if;
+  select * into b from public.paid_reading_books where id = p_book;
+  if b.id is null then raise exception 'not_found' using errcode = '22023'; end if;
+  select pages_read into v_pages from public.paid_reading_participants where book_id = p_book and reader_id = v_uid;
+  if v_pages is null then raise exception 'not_joined' using errcode = '22023'; end if;
+  if v_pages < b.pages then raise exception 'not_finished' using errcode = '22023'; end if;
+  if p_answers is null or jsonb_typeof(p_answers) <> 'object' then raise exception 'bad_answers' using errcode = '22023'; end if;
+  select count(*), coalesce(sum((value)::text::numeric), 0) into v_count, v_sum from jsonb_each(p_answers);
+  if v_count = 0 then raise exception 'bad_answers' using errcode = '22023'; end if;
+  v_avg := round(v_sum / v_count, 2);
+  insert into public.paid_reading_evaluations (book_id, reader_id, answers, avg_pct, stars)
+  values (p_book, v_uid, p_answers, v_avg, round(v_avg / 20.0, 2))
+  on conflict (book_id, reader_id) do nothing;
+  return jsonb_build_object('avg_pct', v_avg, 'stars', round(v_avg / 20.0, 2),
+    'available_piasters', (select available_piasters from public.paid_reading_balance() where reader_id = v_uid));
+end $$;
+revoke all on function public.paid_reading_submit_evaluation(uuid,jsonb) from public;
+grant execute on function public.paid_reading_submit_evaluation(uuid,jsonb) to authenticated;
+
+-- ٩) رصيد القارئ: المتاح (كتب خلّصها وقيّمها) والمعلّق (كتب لسه)، وحد السحب ١٠٠ ج.م.
+create or replace function public.paid_reading_balance()
+returns table (reader_id uuid, available_piasters int, pending_piasters int, completed_books int)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with s as (select rate_piasters from public.paid_reading_settings where id = 1),
+  mine as (
+    select p.book_id, p.reader_id, p.pages_read,
+           (e.book_id is not null) as done
+    from public.paid_reading_participants p
+    left join public.paid_reading_evaluations e on e.book_id = p.book_id and e.reader_id = p.reader_id
+    where p.reader_id = auth.uid() or public.is_staff_admin()
+  )
+  select reader_id,
+         coalesce(sum(case when done then round(pages_read * (select rate_piasters from s) * 0.9) else 0 end), 0)::int as available_piasters,
+         coalesce(sum(case when done then 0 else round(pages_read * (select rate_piasters from s) * 0.9) end), 0)::int as pending_piasters,
+         count(*) filter (where done)::int as completed_books
+  from mine group by reader_id;
+$$;
+revoke all on function public.paid_reading_balance() from public;
+grant execute on function public.paid_reading_balance() to authenticated;
+
+-- ١٠) طلب السحب: الحد الأدنى ١٠٠ ج.م، وما دون الحد يفضل في الرصيد.
+create table if not exists public.paid_reading_withdrawals (
+  id uuid primary key default gen_random_uuid(),
+  reader_id uuid not null references auth.users(id) on delete cascade,
+  amount_piasters int not null check (amount_piasters >= 10000),
+  status text not null default 'requested' check (status in ('requested','paid','cancelled')),
+  created_at timestamptz not null default now()
+);
+alter table public.paid_reading_withdrawals enable row level security;
+revoke all on public.paid_reading_withdrawals from anon, authenticated;
+grant select, insert on public.paid_reading_withdrawals to authenticated;
+drop policy if exists prw_read on public.paid_reading_withdrawals;
+create policy prw_read on public.paid_reading_withdrawals for select to authenticated
+  using (reader_id = auth.uid() or public.is_staff_admin());
+drop policy if exists prw_insert on public.paid_reading_withdrawals;
+create policy prw_insert on public.paid_reading_withdrawals for insert to authenticated
+  with check (reader_id = auth.uid() and amount_piasters >= 10000);
+
+-- ١١) أرقام صاحب الكتاب: الإتمامات والرسم، ونصيب الموقع يتسجل عند الإتمام لا عند الصفحة.
+drop function if exists public.paid_reading_owner_books();
+create or replace function public.paid_reading_owner_books()
+returns table (
+  id uuid, title text, status text, pages int, readers_wanted int,
+  readers_now bigint, pages_read bigint, completed bigint,
+  budget_piasters int, reserved_piasters int, pages_spent_piasters int, fees_piasters int,
+  site_piasters int, spent_piasters int, remaining_piasters int,
+  ends_at timestamptz, stop_unlocks_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with s as (select rate_piasters, site_share_pct, min_days from public.paid_reading_settings where id = 1),
+  agg as (
+    select b.id,
+      (select count(*) from public.paid_reading_participants p where p.book_id = b.id) as readers_now,
+      (select coalesce(sum(p.pages_read),0) from public.paid_reading_participants p where p.book_id = b.id) as pages_read,
+      (select count(*) from public.paid_reading_evaluations e where e.book_id = b.id) as completed
+    from public.paid_reading_books b
+  )
+  select b.id, b.title, b.status, b.pages, b.readers_wanted,
+         a.readers_now, a.pages_read, a.completed,
+         b.budget_piasters,
+         case when b.status = 'open' then b.budget_piasters else
+           least(a.pages_read * (select rate_piasters from s) + a.completed * 200, b.budget_piasters) end,
+         least(a.pages_read * (select rate_piasters from s), b.budget_piasters)::int,
+         (a.completed * 200)::int,
+         (round(least(a.pages_read * (select rate_piasters from s), b.budget_piasters) * (select site_share_pct from s) / 100.0) + a.completed * 200)::int,
+         least(a.pages_read * (select rate_piasters from s) + a.completed * 200, b.budget_piasters)::int,
+         (b.budget_piasters - least(a.pages_read * (select rate_piasters from s) + a.completed * 200, b.budget_piasters))::int,
+         b.ends_at,
+         coalesce(b.starts_at, b.created_at) + make_interval(days => greatest(b.days, (select min_days from s)))
+  from public.paid_reading_books b join agg a on a.id = b.id
+  where b.owner_id = auth.uid() or public.is_staff_admin()
+  order by b.created_at desc;
+$$;
+revoke all on function public.paid_reading_owner_books() from public;
+grant execute on function public.paid_reading_owner_books() to authenticated;
