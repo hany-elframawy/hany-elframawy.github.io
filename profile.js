@@ -4,7 +4,9 @@
   var KEY = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
   var el = function (id) { return document.getElementById(id); };
   var msg = function (kind, text) {
-    var m = el('pf-msg'); m.className = 'pf-msg ' + kind; m.innerHTML = text; m.hidden = false;
+    var m = el('pf-msg');
+    if (!m) return; /* البوابة قفلت الصفحة ومحتواها مش موجود */
+    m.className = 'pf-msg ' + kind; m.innerHTML = text; m.hidden = false;
   };
   var esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -61,6 +63,7 @@
   }
 
   async function render() {
+    if (window.__siteGateLocked || !el('pf-body')) return;
     var user = await whoami();
     if (!user || !user.id) { el('pf-gate').hidden = false; el('pf-body').hidden = true; return; }
     el('pf-gate').hidden = true; el('pf-body').hidden = false;

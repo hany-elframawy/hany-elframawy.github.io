@@ -17,6 +17,10 @@
 
 *{box-sizing:border-box}
 
+/* السمة hidden لازم تتغلّب على أي display في الكلاسات (زر، شارة، صف) */
+[hidden]{display:none!important}
+
+
 html{-webkit-text-size-adjust:100%}
 
 body{

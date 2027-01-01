@@ -88,29 +88,44 @@
     document.head.appendChild(t);
   }
 
+  function siteBase() {
+    /* مسار الصفحة الحالية: اللوجو ورابط استعادة كلمة السر لازم يشتغلوا من أي مجلد (write/ وmarket/). */
+    try {
+      var s = document.querySelector('script[src$="auth.js"]');
+      if (s) return String(s.getAttribute('src') || '').replace(/auth\.js.*$/, '');
+    } catch (e) {}
+    return '';
+  }
+
   function lock(reason) {
+    /* الصفحة ممكن تتقفل قبل ما الـbody يتولد (سكربت في الهيد وقت تنقّل) */
     if (!document.body) {
-      document.addEventListener('DOMContentLoaded', function () { lock(reason); }, { once: true });
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { lock(reason); }, { once: true });
+      }
       return;
     }
     style();
     document.title = 'الموقع قيد الإنشاء — Egyptos Publishing and Writing Services';
+    var base = siteBase();
     document.body.innerHTML =
       '<div class="lock-wrap"><div class="lock-card">' +
-      '<img class="lock-mark" src="egyptos-mark.png" alt="" width="36" height="36">' +
+      '<img class="lock-mark" src="' + base + 'egyptos-mark.png" alt="" width="36" height="36">' +
       '<h1>الموقع قيد الإنشاء</h1>' +
       '<p>الدخول مسموح لأعضاء إدارة الموقع فقط حاليًا.</p>' +
       (reason ? '<p class="lock-err">' + reason + '</p>' : '') +
       '<form id="lock-form">' +
       '<label>البريد الإلكتروني<input id="lock-email" type="email" autocomplete="username" required></label>' +
       '<label>كلمة السر<input id="lock-pass" type="password" autocomplete="current-password" required></label>' +
-      '<p style="margin:6px 0 0;font-size:.9rem"><a href="reset.html" style="color:inherit">نسيت كلمة السر؟</a></p>' +
+      '<p style="margin:6px 0 0;font-size:.9rem"><a href="' + base + 'reset.html" style="color:inherit">نسيت كلمة السر؟</a></p>' +
       '<button type="submit">دخول</button>' +
       '</form>' +
       '<p class="lock-err" id="lock-err" hidden></p>' +
       '</div></div>';
     document.body.className = 'lock-body';
+    window.__siteGateLocked = true;
     var form = document.getElementById('lock-form');
+    if (!form) return;
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var err = document.getElementById('lock-err');
