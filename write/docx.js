@@ -84,9 +84,8 @@
     ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
   /* The export stamp: a quiet footer line, applied only when a file is built.
-     It never touches the writer's text. The Latin name and the Arabic page
-     label sit in separate runs, each with its own direction, inside a
-     right-to-left table so the two ends cannot swap or break. */
+     It never touches the writer's text. The logo and stamp remain separate
+     from the page label and number in the footer. */
   /* Page geometry, in twips (1/1440 inch). A4 is 11906 x 16838; the text
      margins are 1418 on every side, so the text column is 9070 wide. The
      footer distance is measured from the bottom edge of the page up to the
@@ -285,14 +284,9 @@
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="separate"/></w:r>' +
       '<w:r>' + arabic + '<w:t>\u0661</w:t></w:r>' +
       '<w:r>' + arabic + '<w:fldChar w:fldCharType="end"/></w:r>';
-    /* The footer mirrors with the page: the house mark and its Latin stamp
-       sit at the start (the right side of an Arabic page), the page label and
-       its number at the outer edge (the left). A borderless three-cell table
-       with fixed widths does the mirroring, so no tab stop can wrap it. */
-    /* One right-to-left paragraph, anchored by a right tab at the full text
-       width. The tab lands both ends exactly on the text margins in every
-       renderer; a borderless table does not, because LibreOffice auto-fits a
-       footer table to its content however the file declares its width. */
+    /* Keep the page label and number on the right edge of an Arabic page.
+       The house mark and Latin stamp sit on the left; the right-to-left
+       paragraph and tab keep both groups at opposite text margins. */
     return HEAD +
       '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"' +
       ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"' +
@@ -300,9 +294,9 @@
       '<w:p><w:pPr><w:bidi/><w:jc w:val="right"/>' +
       '<w:tabs><w:tab w:val="right" w:pos="' + TEXT_WIDTH + '"/></w:tabs>' +
       '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>' +
-      mark + '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(stampName()) + '</w:t></w:r>' +
-      '<w:r><w:tab/></w:r>' +
       '<w:r>' + arabic + '<w:t xml:space="preserve">' + xesc(STAMP_LABEL) + '</w:t></w:r>' + field +
+      '<w:r><w:tab/></w:r>' +
+      mark + '<w:r>' + latin + '<w:t xml:space="preserve">' + xesc(stampName()) + '</w:t></w:r>' +
       '</w:p></w:ftr>';
   }
 
