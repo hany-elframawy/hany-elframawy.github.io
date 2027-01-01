@@ -1638,7 +1638,7 @@
     var r = await sb.from('writer_contacts').select('*').eq('owner_id', S.session.user.id).maybeSingle();
     var c = r.data || {};
     var customWebsite = typeof c.website === 'string' && c.website.length <= 300 && /^https:\/\/[^ "<>]+$/i.test(c.website) ? c.website : '';
-    var websiteLink = customWebsite || 'https://www.smashwords.com/profile/view/HanyElframawy';
+    var websiteLink = customWebsite || '';
     var websiteLinkLabel = customWebsite ? 'الرابط المحفوظ' : 'صفحة الكتب على Smashwords';
     await sb.rpc('apply_due_auto_ratings');
     var bal = ((await sb.rpc('my_balance')).data) || [];

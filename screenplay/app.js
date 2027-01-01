@@ -934,7 +934,7 @@
   function seedDemo() {
     var p = SP.newProject('film');
     p.title = 'ليلة في الجمرك';
-    p.author = 'هاني الفرماوي';
+    p.author = 'إيجيبتوس';
     p.draft = 'المسودة الثانية';
     var B = function (t, x) { return { id: SP.uid(), type: t, text: x }; };
     p.episodes[0].blocks = [
