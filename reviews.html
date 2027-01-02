@@ -122,7 +122,6 @@
         <h2>الكتالوج</h2>
         <span class="rate-count" id="cat-count"></span>
       </div>
-      <p class="sec-note">كل رواية هنا لها صفحتها. اضغط عليها لترى مراجعاتها أو لتكتب مراجعتك.</p>
       <ul class="shelf-grid" id="cat-grid"></ul>
       <nav class="shelf-pager" id="cat-pager" aria-label="صفحات الكتالوج" hidden>
         <button type="button" class="btn ghost" id="cat-prev">السابق</button>
@@ -151,7 +150,7 @@
       <form class="shelf-form" id="review-form" novalidate>
         <div class="field ac">
           <label for="f-novel">الرواية <span class="hint">(أول حروف العنوان)</span></label>
-          <input type="text" id="f-novel" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ac-list" aria-autocomplete="list" placeholder="مثال: عزازيل">
+          <input type="text" id="f-novel" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ac-list" aria-autocomplete="list" placeholder="الرواية">
           <ul class="ac-list" id="ac-list" role="listbox" hidden></ul>
         </div>
 
@@ -178,7 +177,7 @@
 
         <div class="field">
           <label for="f-body">مراجعتك</label>
-          <textarea id="f-body" maxlength="3000" placeholder="ما الذي أعجبك، وما الذي لم يعجبك؟ النقد قبل المدح."></textarea>
+          <textarea id="f-body" maxlength="3000" placeholder="مراجعتك"></textarea>
         </div>
 
         <div class="hp" aria-hidden="true">
@@ -204,6 +203,6 @@
 
 <script src="shelf.js"></script>
 <script src="role-badge.js?v=3"></script>
-<script src="reviews.js?v=3"></script>
+<script src="reviews.js?v=4"></script>
 </body>
 </html>

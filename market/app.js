@@ -159,7 +159,6 @@
     var me = S.profile;
     nav.innerHTML = h`
       <a href="#/" data-nav="browse">${t('nav.browse')}</a>
-      <a href="#/how" data-nav="how">${t('nav.how')}</a>
       ${me ? raw(h`<a href="#/account" data-nav="account">${t('nav.account')}${S.unread ? raw(' <b class="dot">' + esc(S.unread) + '</b>') : raw('')}</a>`) : raw('')}
       ${S.admin ? raw(h`<a href="#/admin" data-nav="admin">${t('nav.admin')}${S.queue ? raw(' <b class="dot">' + esc(S.queue) + '</b>') : raw('')}</a>`) : raw('')}
       ${me
@@ -400,19 +399,6 @@
       </section>`;
   }
 
-  function viewHow() {
-    return h`
-      <section class="prose-page">
-        <h1>${t('how.title')}</h1>
-        <p>${t('how.p1')}</p>
-        <p>${t('how.p2')}</p>
-        <p>${t('how.p3')}</p>
-        <p>${t('how.p4')}</p>
-        <p>${t('how.p5')}</p>
-        <p>${t('how.p6')}</p>
-        <p><a href="#/">${t('nav.browse')}</a></p>
-      </section>`;
-  }
 
   /* ---------- sign in / sign up ---------- */
   function viewLogin() {
@@ -800,7 +786,6 @@
       if (seg === 'browse' || seg === '') html = await viewBrowse();
       else if (seg === 'l') html = await viewListing(r.arg);
       else if (seg === 'w') html = await viewWriter(r.arg);
-      else if (seg === 'how') html = viewHow();
       else if (seg === 'login') html = S.session ? await viewAccount() : viewLogin();
       else if (seg === 'signup') html = S.session ? await viewAccount() : viewSignup();
       else if (seg === 'account') html = await viewAccount();

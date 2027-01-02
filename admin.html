@@ -58,13 +58,11 @@
 <main class="adm">
   <div class="wrap">
     <h1>إدارة رفّ القراء</h1>
-    <p class="hint">صفحة خاصة. تُفتح بحساب الإدارة، ولا تظهر في القوائم ولا في خريطة الموقع ولا في محرّكات البحث. كل مراجعة أو رسالة تصل هنا أولًا، والنشر قرار الإدارة.</p>
     <p class="hint"><a href="changelog.html">سجل التعديلات</a> — كل تعديل على الموقع بوقته ومصدره من تاريخ الريبو.</p>
 
     <div class="adm-msg" id="adm-msg" hidden></div>
 
     <section id="gate">
-      <p class="hint">الدخول بحساب الإدارة في Supabase. كل فعل هنا يتحقّق منه الخادم من جلستك، لا من صفحة المتصفح.</p>
       <div class="adm-gate">
         <label class="adm-field"><span>البريد الإلكتروني</span>
           <input type="email" id="adm-email" autocomplete="username" spellcheck="false">
@@ -119,7 +117,6 @@
           <button class="btn ghost" data-nstatus="read" aria-selected="false">مقروءة</button>
           <button class="btn ghost" data-nstatus="archived" aria-selected="false">مؤرشفة</button>
         </div>
-        <p class="hint">كل رسالة تُرسل من صفحة «للقراء». لا تُنشر على الموقع، ولا يراها إلا من يدخل بحساب الإدارة.</p>
         <div id="notes-list"></div>
       </div>
 
@@ -144,7 +141,6 @@
           </select>
           <button class="btn" id="staff-add">أضف الصلاحية</button>
         </div>
-        <p class="hint">الصلاحية تُمنح لحساب موجود بالفعل على الموقع. إضافة صلاحية جديدة للعضو نفسه تستبدل صلاحياته السابقة، و«أزل الصلاحيات» تسحبها كلها فورًا.</p>
         <div id="staff-list"></div>
       </div>
 
@@ -171,7 +167,6 @@
 
       <div id="tab-reading" hidden>
         <h2>أعمال قسم «إقرأ»</h2>
-        <p class="hint">ما يظهرش أي عمل للزوار قبل الاعتماد. «اعتماد» ينشره في صفحة إقرأ، و«رفض» يخليه مخفي.</p>
         <div id="rd-admin-list"></div>
       </div>
 

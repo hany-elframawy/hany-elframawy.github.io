@@ -15,7 +15,7 @@ window.I18N = {
     'nav.back': 'الموقع الرئيسي',
 
     'browse.title': 'سيناريوهات معروضة بأقلام كاتبيها',
-    'browse.sub': 'اقرأ اللوجلاين والملخص والحقوق المعروضة، ثم اطلب السيناريو الكامل أو قدّم عرضًا. كل طلب يمر على إدارة الموقع قبل أن يتعرف الطرفان على بعضهما.',
+    'browse.sub': '',
     'browse.free_note': 'المرحلة الحالية مجانية بالكامل: لا عمولة، ولا دفع على الموقع، ولا عقد إلكتروني. البيع يتم بين الكاتب والمشتري مباشرة، والموقع لا يحتفظ بأي مبلغ.',
     'browse.ownership_note': 'الموقع لا يتحقق من أن الكاتب يملك العمل، ولا يقدّم أي تعهد بذلك. مراجعة الإعلان تعني أنه مقبول للنشر فقط. تحقّق من الملكية بنفسك قبل أي اتفاق.',
     'browse.search': 'ابحث بالعنوان أو اللوجلاين',
@@ -112,7 +112,7 @@ window.I18N = {
     'auth.invalid_email': 'اكتب بريدًا صحيحًا.',
 
     'onb.title': 'أكمل حسابك',
-    'onb.sub': 'اسم المستخدم يظهر في رابط صفحتك، ولا يمكن أن يتكرر.',
+    'onb.sub': '',
     'onb.username': 'اسم المستخدم',
     'onb.username_hint': 'حروف إنجليزية صغيرة وأرقام وشرطة سفلية، من ٣ إلى ٢٤ حرفًا.',
     'onb.display': 'الاسم كما يظهر',
@@ -262,7 +262,7 @@ window.I18N = {
     'nav.back': 'Main site',
 
     'browse.title': 'Screenplays, listed by the people who wrote them',
-    'browse.sub': 'Read the logline, the synopsis and the rights on offer, then ask for the full script or make an offer. Every request is reviewed by the site administration before the two sides are introduced.',
+    'browse.sub': '',
     'browse.free_note': 'This phase is free: no commission, no payment on the site, no electronic contract. Any sale is agreed directly between the writer and the buyer, and the site never holds money.',
     'browse.ownership_note': 'The site does not verify that a writer owns the work, and makes no promise that they do. Reviewing a listing means it is fit to publish, nothing more. Check ownership yourself before you agree to anything.',
     'browse.search': 'Search title or logline',
@@ -359,7 +359,7 @@ window.I18N = {
     'auth.invalid_email': 'Enter a valid email.',
 
     'onb.title': 'Finish your account',
-    'onb.sub': 'Your username appears in your page link and cannot be duplicated.',
+    'onb.sub': '',
     'onb.username': 'Username',
     'onb.username_hint': 'Lowercase letters, numbers and underscore, 3 to 24 characters.',
     'onb.display': 'Display name',

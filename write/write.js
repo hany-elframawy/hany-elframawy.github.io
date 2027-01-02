@@ -269,7 +269,6 @@
     var pre = qs.get('u') || qs.get('email') || qs.get('username') || '';
     app.innerHTML = h`<div class="wrap"><div class="gate">
       <h1>مساحة الكاتب</h1>
-      <p class="lede">مكان خاص تكتب فيه روايتك فصلاً فصلاً، ويُحفظ أولاً بأول، وتصدّره ملف وورد جاهزًا. اللي بتكتبه لا يقرأه أحد غيرك.</p>
       ${raw(reg ? '' : '<div class="closed"><b>الحساب بالدعوة بس.</b><br>لو وصلك لينك دعوة على إيميلك، كمّل التسجيل منه وحدد كلمة السر، وبعدها سجّل الدخول هنا. لو محتاج دعوة اكتب لنا على hany.r.elframawy@gmail.com.</div>')}
       <div class="card">
         <form data-form="login" autocomplete="on">
@@ -387,7 +386,6 @@
             <label for="work-name">اسم العمل</label>
             <input id="work-name" type="text" maxlength="160" value="${esc(w.title === NO_NAME ? '' : w.title)}"
                    placeholder="اسم العمل" autocomplete="off">
-            <span class="hint">الاسم ده هو اللي يظهر في قائمة أعمالك، وفي اختيار العمل في الخدمات، وعلى ملف الوورد اللي بتصدّره.</span>
             <span class="work-kind-line">نوع العمل: <b id="work-kind">${(KINDS[w.kind] || {}).label || ''}</b> — بيتغيّر من بره المحرر، من شاشة النوع.</span>
           </div>
           <div class="toolbar" id="toolbar">
@@ -495,10 +493,8 @@
     box.id = 'kindpick';
     box.innerHTML = '<div class="kindpick-in">'
       + '<h2>أعمالك</h2>'
-      + '<p class="hint">افتح عمل من هنا على طول. نوع العمل بيتغيّر من الشاشة دي، مش من جوه المحرر.</p>'
       + worksHtml
       + '<h2 style="margin-top:22px">عمل جديد</h2>'
-      + '<p class="hint">اختار النوع الأول، وبعدها اسم العمل. الاختيار بيظبط شكل المساحة وأول وحدة في العمل، وتقدر تغيّره بعدين من الشاشة دي من غير ما يتغيّر حرف كتبته.</p>'
       + '<div class="kind-grid">' + kindCards('new', null) + '</div>'
       + '<div class="kindpick-foot"><button type="button" class="ghost" data-act="close-kind">إلغاء</button></div>'
       + '</div>';
@@ -543,7 +539,6 @@
     if (!box) return;
     box.querySelector('.kindpick-in').innerHTML =
       '<h2>' + esc(k.label) + '</h2>' +
-      '<p class="hint">إيه اسم العمل؟ ده الاسم اللي هيظهر في قائمة أعمالك وفي اختيار العمل في الخدمات وعلى ملف الوورد. تقدر تغيّره بعدين من جوه العمل.</p>' +
       '<div class="field"><label for="new-work-name">اسم العمل</label>' +
       '<input id="new-work-name" type="text" maxlength="160" placeholder="مثال: يويافينيا" autocomplete="off"></div>' +
       '<div class="kindpick-foot"><button type="button" class="ghost" data-act="close-kind">إلغاء</button>' +
@@ -1109,7 +1104,6 @@
           <span class="price-note">${job.status === 'new' ? 'الطلب عند إدارة الموقع، مستني مدقق ياخده.'
             : job.status === 'assigned' ? 'الشغل اتسند لمدقق.' : 'مدقق شغال على النص دلوقتي.'}${raw(job.due_at ? ' المفروض يخلص قبل ' + when(job.due_at) + '.' : '')}</span>
         </div>
-        <p class="hint">النص اللي اختارته وقت الطلب محفوظ عند إدارة الموقع عند المدقق. مش بيتحرك من عندك لحد ما تسلّمه.</p>
         ${raw(pastHtml)}
       </section>`;
     }
@@ -1139,7 +1133,6 @@
 
     return h`<section class="panel proof">
       <h2>اطلب تدقيق</h2>
-      <p class="hint">اختار فصل واحد أو كام فصل أو العمل كله. عدد الكلمات بيتحسب من نصك نفسه على السيرفر، والسعر بيتحدد على أساسه قبل ما تبعت — من غير أي رقم مخفي في الآخر.</p>
       ${raw(pick)}
       <form data-form="proof">
         <div class="grid">
@@ -1207,7 +1200,6 @@
 
     return h`<div class="panel" style="overflow-x:auto">
       <h2>حسابي</h2>
-      <p class="hint">ده سجل مش محفظة: كل سطر مربوط بشغل معيّن. الموقع مش بيستقبل فلوس ومش بيدفع — إدارة الموقع بتسدد معاك بنفسها، والسجل بيحفظ اللي اتفق عليه.</p>
       <div class="proof-facts">
         <div><b>${egp(b.owed)}</b><span>مستحق عليك</span></div>
         <div><b>${egp(b.paid)}</b><span>سددته</span></div>
@@ -1874,7 +1866,6 @@
           <div><b>${egp(e.pending)}</b><span>شغل مفتوح (${num(e.jobs_open)})</span></div>
           <div><b>${raw(rate && rate.avg_stars ? String(rate.avg_stars) : '—')}</b><span>تقييمك (${num(rate ? rate.jobs_rated : 0)} تقييم)</span></div>
         </div>
-        <p class="ledger-note"><b>ده سجل مش محفظة.</b> المبلغ المستحق بيتحسب من الشغل اللي خلص، وإدارة الموقع بتسدد معاك بنفسها. الموقع مش بيدفع ومش بيستقبل فلوس.</p>
       </div>
       <div class="panel" style="overflow-x:auto">
         <h2>الطابور</h2>
