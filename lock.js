@@ -51,8 +51,7 @@
     wrap.innerHTML =
       '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f7f2e8;padding:24px">' +
       '<div style="max-width:420px;width:100%;background:#fffdf8;border:1px solid #d9cdb6;padding:28px">' +
-      '<h1 style="margin:0 0 6px;font-size:1.4rem;color:#2b2118">الموقع مقفول</h1>' +
-      '<p style="margin:0 0 18px;font-size:.95rem;color:#5b5346">الصفحات مفتوحة لصاحب الموقع بس دلوقتي.</p>' +
+      '<h1 style="margin:0 0 18px;font-size:1.4rem;color:#2b2118">قيد الإنشاء</h1>' +
       '<label style="display:block;margin:0 0 10px;font-size:.9rem;color:#5b5346">البريد الإلكتروني' +
       '<input id="lk-email" type="email" autocomplete="username" style="display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #d9cdb6;background:#fff;font:inherit"></label>' +
       '<label style="display:block;margin:0 0 14px;font-size:.9rem;color:#5b5346">كلمة المرور' +
@@ -60,6 +59,7 @@
       '<button id="lk-in" style="width:100%;padding:11px;border:0;background:#8a3b2a;color:#fff;font:inherit;cursor:pointer">دخول</button>' +
       '<p id="lk-msg" style="margin:12px 0 0;font-size:.9rem;color:#7d1a15"></p>' +
       '</div></div>';
+    document.title = 'قيد الإنشاء';
     document.body.innerHTML = '';
     document.body.appendChild(wrap);
     document.body.style.visibility = 'visible';
