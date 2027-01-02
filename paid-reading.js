@@ -25,7 +25,7 @@
     node.className = 'pr-msg ' + kind;
     node.textContent = text;
   }
-  var TRIAL = 'نحن في فترة تشغيل تجريبي نعتذر عن تقديم اي خدمات مدفوعة حاليا.';
+  var TRIAL = 'الخدمات المدفوعة مقفولة في الفترة التجريبية.';
 
   /* ---------- التبويبات ---------- */
   var tabs = [['tab-owner', 'panel-owner'], ['tab-reader', 'panel-reader']];

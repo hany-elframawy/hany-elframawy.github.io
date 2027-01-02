@@ -103,6 +103,18 @@
   function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   /* A service is priced by its own unit. Showing a per-work price as a
      per-100-words rate multiplies a cover by the length of the manuscript. */
+  /* الفترة التجريبية: الخدمات المدفوعة مقفولة برسالة واحدة ثابتة، والسعر ميتعرضش على الشاشة. */
+  var TRIAL_CLOSED = 'الخدمات المدفوعة مقفولة في الفترة التجريبية.';
+  var paidOpen = null;
+  async function isPaidOpen() {
+    if (paidOpen !== null) return paidOpen;
+    try {
+      var r = await sb.rpc('paid_services_open');
+      paidOpen = r && r.data === true;
+    } catch (e) { paidOpen = false; }
+    return paidOpen;
+  }
+
   var SVC_UNIT = { proofreading: 'word', article_proofreading: 'word', editorial: '1000_words',
                    analysis: 'work', cover_design: 'work', cover_revision: 'work' };
   /* The floor is a real number on the rate row. When it is what decided the
@@ -181,6 +193,7 @@
   }
   function msgFor(err) {
     var m = (err && (err.message || err.error_description || err.msg)) || '';
+    if (/paid_services_closed_trial/.test(m)) return TRIAL_CLOSED;
     if (/not_admin/.test(m)) return 'الأمر ده للمالك بس.';
     if (/not_your_role/.test(m)) return 'الوظيفة دي مش لحسابك — الدور اللي عندك مش هو اللي الخدمة دي بتطلبه.';
     if (/not_a_proofreader/.test(m)) return 'الوظيفة دي مش لحسابك — الدور اللي عندك مش هو اللي الخدمة دي بتطلبه.';
@@ -1394,7 +1407,8 @@
     var works = (await sb.from('works').select('id,title,kind').order('updated_at', { ascending: false })).data || [];
     var wid = new URLSearchParams(location.search).get('work') || (works[0] && works[0].id);
     var quotes = {};
-    if (wid) {
+    var open = await isPaidOpen();
+    if (wid && open) {
       for (var i = 0; i < svcs.length; i++) {
         var q = await sb.rpc('quote_service', { p_service: svcs[i].code, p_work: wid, p_chapters: [] });
         quotes[svcs[i].code] = (q.data && q.data[0]) || null;
@@ -1411,7 +1425,7 @@
         var q = quotes[sv.code];
         var isMeasured = sv.kind === 'measured';
         return '<div class="panel svc' + (isMeasured ? ' svc-measured' : '') + '">' +
-          '<div class="svc-head"><h2>' + esc(sv.name_ar) + '</h2><div class="svc-price">' + priceLine(q) + '</div></div>' +
+          '<div class="svc-head"><h2>' + esc(sv.name_ar) + '</h2><div class="svc-price">' + (open ? priceLine(q) : '') + '</div></div>' +
           '<p class="hint">' + esc(sv.blurb_ar || '') + '</p>' +
           (isMeasured ? '<p class="measure-line">ده قياس للنص، مش حكم عليه. الأرقام بتتحسب من نصك، ومفيش رأي فيها.</p>' : '') +
           (sv.includes && sv.includes.length ? '<ul class="svc-includes">' + sv.includes.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
@@ -1427,6 +1441,7 @@
   }
 
   async function orderService(code) {
+    if (!(await isPaidOpen())) { toast(TRIAL_CLOSED, true); return; }
     var wid = $('#svc-work') ? $('#svc-work').value : null;
     if (!wid) { toast('اختار عمل الأول.', true); return; }
     var box = $('#svc-form');
@@ -1478,6 +1493,7 @@
   }
 
   async function sendCoverBrief(form) {
+    if (!(await isPaidOpen())) { toast(TRIAL_CLOSED, true); return; }
     var wid = $('#svc-work') ? $('#svc-work').value : null;
     if (!wid) { toast('اختار عمل الأول.', true); return; }
     var fd = new FormData(form);
@@ -1499,11 +1515,12 @@
     });
     if (r.error) { toast(msgFor(r.error), true); return; }
     var row = (r.data && r.data[0]) || null;
-    toast('الموجز وصل. الإجمالي ' + (row ? egp(row.client_gross) : '') + '.');
+    toast('الموجز وصل.');
     renderCatalogue();
   }
 
   async function sendServiceOrder(form) {
+    if (!(await isPaidOpen())) { toast(TRIAL_CLOSED, true); return; }
     var code = form.getAttribute('data-code');
     var wid = $('#svc-work') ? $('#svc-work').value : null;
     var fd = new FormData(form);
@@ -1515,7 +1532,7 @@
     });
     if (r.error) { toast(msgFor(r.error), true); return; }
     var row = (r.data && r.data[0]) || null;
-    toast('الطلب وصل. الإجمالي ' + (row ? egp(row.client_gross) : '') + '.');
+    toast('الطلب وصل.');
     renderCatalogue();
   }
 
