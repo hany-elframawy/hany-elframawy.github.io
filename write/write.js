@@ -325,6 +325,9 @@
   async function renderWorks() {
     if (!S.works || !S.works.length) app.innerHTML = '<div class="wrap"><p class="boot">جارٍ التحميل…</p></div>';
     await loadWorks();
+    /* الحساب اللي معندوش صلاحية كتابة بيشوف مساحته من غير زرار إضافة */
+    var canW = true;
+    try { var cw = await sb.rpc('can_write'); canW = !(cw && cw.data === false); } catch (e) { canW = true; }
     writeCache();
     if (S.worksError) {
       app.innerHTML = h`<div class="wrap"><div class="panel"><h2>مش قادر أفتح مساحتك دلوقتي</h2>
@@ -351,7 +354,7 @@
           <h1>مساحتي</h1>
           <p>${S.profile ? 'أهلاً ' + S.profile.display_name : ''}</p>
         </div>
-        <div><button type="button" data-act="new-work">عمل جديد</button></div>
+        <div>${raw(canW ? '<button type="button" data-act="new-work">عمل جديد</button>' : '')}</div>
       </div>
       ${body}
     </div>`;
