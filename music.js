@@ -35,6 +35,7 @@
     audio.loop = true;
     audio.preload = 'none';
     audio.volume = 0.35;
+    window.__music = audio;
     audio.addEventListener('timeupdate', function () { if (audio.currentTime > 1) setPos(audio.currentTime); });
     return audio;
   }
