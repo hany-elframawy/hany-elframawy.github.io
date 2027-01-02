@@ -805,7 +805,6 @@
         dline('أعمال إقرأ', dnum(n.reading_works)),
         dline('إقرأ معلقة', dnum(n.reading_pending)),
         dsplit(sp.reviews, 'مراجعات حقيقي · ديمو'),
-        dsplit(sp.quotes, 'اقتباسات حقيقي · ديمو'),
         dsplit(sp.works, 'مسودات حقيقي · ديمو'),
         dsplit(sp.chapters, 'فصول حقيقي · ديمو')
       ]));

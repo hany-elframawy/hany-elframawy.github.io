@@ -20,7 +20,7 @@ begin
       'all', (select count(*) from reviews),
       'demo', (select count(*) from reviews v join demo_accounts d on d.user_id = v.user_id)),
     'quotes', jsonb_build_object(
-      'all', (select count(*) from quote_votes),
+      'all', (select count(*) from quotes where not hidden),
       'demo', (select count(*) from quote_votes q join demo_accounts d on d.user_id = q.user_id)),
     'works', jsonb_build_object(
       'all', (select count(*) from works),
