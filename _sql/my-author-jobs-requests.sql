@@ -22,7 +22,8 @@ language sql stable security definer set search_path = '' as $$
    where j.author_id = auth.uid()
   union all
   select q.id, q.id, q.work_id, q.service, coalesce(w.title, ''),
-         q.word_count, 'requested', q.currency, q.client_price_per_word,
+         q.word_count, case when q.status in ('new','answered') then 'new' else q.status end,
+         q.currency, q.client_price_per_word,
          q.client_total, q.client_vat, q.client_gross,
          null::timestamptz, null::int, null::text, null::text,
          q.created_at, null::timestamptz

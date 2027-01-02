@@ -1174,7 +1174,12 @@
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
     document.body.classList.toggle('en', LANG === 'en');
-    await refreshSession();
+    try {
+      await refreshSession();
+    } catch (e) {
+      /* the page must never sit on «جارٍ التحميل» because one call failed */
+      S.session = S.session || null;
+    }
     render();
   }
   window.addEventListener('hashchange', render);
