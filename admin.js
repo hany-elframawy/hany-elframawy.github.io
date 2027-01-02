@@ -88,7 +88,11 @@
       el('panel').hidden = true;
       el('gate').hidden = false;
       el('adm-forget').hidden = true;
-      msg('err', 'الحساب ده مش حساب إدارة.');
+      /* رسالة ثابتة، مش بتختفي بعد ثواني: الحساب مش هيعرف يعمل حاجة غير إنه يدخل بحساب إدارة */
+      var box = el('adm-msg');
+      box.className = 'adm-msg err';
+      box.textContent = 'الحساب ده مش حساب إدارة.';
+      box.hidden = false;
       return;
     }
     el('gate').hidden = true;
