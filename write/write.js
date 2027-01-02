@@ -283,7 +283,7 @@
     var pre = qs.get('u') || qs.get('email') || qs.get('username') || '';
     app.innerHTML = h`<div class="wrap"><div class="gate">
       <h1>مساحة الكاتب</h1>
-      ${raw(reg ? '' : '<div class="closed"><b>الحساب بالدعوة بس.</b><br>لو وصلك لينك دعوة على إيميلك، كمّل التسجيل منه وحدد كلمة السر، وبعدها سجّل الدخول هنا. لو محتاج دعوة كلّمنا من صفحة «قل رأيك».</div>')}
+      ${raw('')}
       <div class="card">
         <form data-form="login" autocomplete="on">
           <div class="field">
@@ -300,7 +300,7 @@
           </div>
         </form>
       </div>
-      <p class="fine">الحساب واحد للموقع كله: مساحة الكاتب وسوق السيناريوهات.${raw(reg ? ' <a href="../market/index.html#/signup">مفيش حساب؟ اعمل واحد من السوق.</a>' : ' <span>الدخول بالدعوة.</span>')}</p>
+      <p class="fine">الحساب واحد للموقع كله: مساحة الكاتب وسوق السيناريوهات.</p>
     </div></div>`;
     chrome();
   }

@@ -788,7 +788,7 @@
       else if (seg === 'l') html = await viewListing(r.arg);
       else if (seg === 'w') html = await viewWriter(r.arg);
       else if (seg === 'login') html = S.session ? await viewAccount() : viewLogin();
-      else if (seg === 'signup') html = S.session ? await viewAccount() : viewSignup();
+      else if (seg === 'signup') { go('#/login'); return; }
       else if (seg === 'account') html = await viewAccount();
       else if (seg === 'new') html = await viewForm('');
       else if (seg === 'edit') html = await viewForm(r.arg);
