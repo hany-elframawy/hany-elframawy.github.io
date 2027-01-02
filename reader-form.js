@@ -1,9 +1,31 @@
 /* نموذج رأي القارئ: الإرسال إلى قاعدة الموقع، والقراءة في admin.html.
    لا يُرسل شيء إلى بريد شخصي، ولا يُنشر شيء من هذا النموذج على الموقع. */
 (function () {
-  var S = window.Shelf;
+  var U = 'https://yjvwpdsirrdfumobttne.supabase.co';
+  var K = 'sb_publishable_SVaffho9HRdfXtNFwbSePQ_ZhWsmi8J';
   var form = document.getElementById('reader-form');
-  if (!form || !S) return;
+  if (!form) return;
+
+  function token() {
+    try {
+      var s = JSON.parse(localStorage.getItem('sb-yjvwpdsirrdfumobttne-auth-token') || 'null');
+      return (s && s.access_token) || K;
+    } catch (e) { return K; }
+  }
+
+  /* كل رسالة تروح لجدول الموقع، وما حد بيطلع من الصفحة */
+  function rpc(name, body) {
+    return fetch(U + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { apikey: K, Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        if (!r.ok) throw new Error(txt || ('HTTP ' + r.status));
+        return txt ? JSON.parse(txt) : null;
+      });
+    });
+  }
 
   var lang = (document.documentElement.lang || 'ar').slice(0, 2);
   var T = {
@@ -70,7 +92,7 @@
 
     if (btn) { btn.disabled = true; btn.textContent = T.sending; }
 
-    S.rpc('submit_reader_note', {
+    rpc('submit_reader_note', {
       p_name: name,
       p_email: val('email') || null,
       p_edition: val('edition') || null,

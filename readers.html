@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script src="auth.js"></script>
+<script src="auth.js?v=2"></script>
 <link rel="canonical" href="https://hany-elframawy.github.io/readers.html">
 <link rel="alternate" hreflang="ar" href="https://hany-elframawy.github.io/readers.html">
 <link rel="alternate" hreflang="x-default" href="https://hany-elframawy.github.io/readers.html">
@@ -86,12 +86,9 @@
 
           <h2>نموذج الرأي</h2>
 
-          <form class="reader-form" action="https://formsubmit.co/egyptseal1@hotmail.com" method="POST">
-            <input type="hidden" name="_subject" value="رأي قارئ — موقع Egyptos Publishing and Writing Services">
-            <input type="hidden" name="_template" value="table">
-            <input type="hidden" name="_captcha" value="false">
-            <input type="hidden" name="_next" value="https://hany-elframawy.github.io/readers.html?sent=1">
-            <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+          <p class="form-msg" id="reader-msg" hidden></p>
+          <form class="reader-form" id="reader-form" novalidate>
+                                                            <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
 
             <div class="field">
               <label for="f-name">الاسم</label>
@@ -200,5 +197,6 @@ if (location.search.indexOf('sent=1') > -1) {
 }
 </script>
 
+<script src="reader-form.js?v=2"></script>
 </body>
 </html>

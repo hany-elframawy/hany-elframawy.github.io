@@ -91,14 +91,16 @@
       var box = document.createElement('span');
       box.setAttribute('data-writer-link', '');
       box.style.cssText = 'display:block;margin-top:12px;font-size:.85em;opacity:.7;';
+      var up = location.pathname.replace(/[^/]*$/, '').split('/').filter(Boolean).length;
+      var base = up ? new Array(up + 1).join('../') : '';
       var a = document.createElement('a');
-      a.href = 'write/index.html';
+      a.href = base + 'write/index.html';
       a.textContent = 'مساحة الكاتب';
       box.appendChild(a);
       if (window.SiteAuth && window.SiteAuth.signedIn && window.SiteAuth.signedIn()) {
         box.appendChild(document.createTextNode(' · '));
         var b = document.createElement('a');
-        b.href = 'profile.html';
+        b.href = base + 'profile.html';
         b.textContent = 'حسابي';
         box.appendChild(b);
       }
