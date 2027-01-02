@@ -72,7 +72,7 @@
     if (amount == null || amount === '') return t('listing.negotiable');
     var n = Number(amount);
     var s = new Intl.NumberFormat(LANG === 'ar' ? 'ar-EG' : 'en-US', { maximumFractionDigits: 2 }).format(n);
-    var c = (LANG === 'ar' && cur === 'EGP') ? 'ج.م' : (cur || '');
+    var c = (cur === 'EGP') ? 'ج.م' : (cur || '');
     return s + ' ' + c;
   }
   function dateStr(iso) {

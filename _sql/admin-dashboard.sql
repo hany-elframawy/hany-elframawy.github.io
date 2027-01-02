@@ -23,7 +23,7 @@ with
                  count(*) filter (where status = 'approved') approved,
                  count(*) filter (where status = 'pending') pending,
                  count(*) filter (where status = 'rejected') rejected
-          from competition_entries where coalesce(is_demo,false) = false),
+          from competition_entries),
   cnt as (select
             (select count(*) from novels where not hidden) novels,
             (select count(*) from novels) novels_all,

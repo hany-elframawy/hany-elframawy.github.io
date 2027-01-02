@@ -714,7 +714,8 @@
   function dnum(v) { return Number(v || 0).toLocaleString('ar-EG'); }
   function dmoney(v) {
     var n = Number(v || 0) / 100;
-    return n.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م';
+    /* الرقم في bdi عشان اتجاه السطر ما يقلبش ترتيبه مع الوحدة */
+    return '<bdi dir="ltr">' + n.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + '</bdi> ج.م';
   }
   function dline(k, v, cls) {
     return '<div class="dash-line' + (cls ? ' ' + cls : '') + '"><span class="k">' + desc(k) + '</span><span class="v">' + v + '</span></div>';
