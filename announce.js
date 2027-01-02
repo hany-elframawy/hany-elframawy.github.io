@@ -115,7 +115,7 @@
     if (cnt) cnt.textContent = rows.length ? S.ar(rows.length) + ' إعلان' : '';
     if (!rows.length) {
       var lb = el('ann-list');
-      if (lb) lb.innerHTML = '<p class="empty-note">لا إعلانات بعد. كن أول من يعلن روايته هنا.</p>';
+      if (lb) lb.innerHTML = '<p class="empty-note">لا إعلانات.</p>';
       return;
     }
     var lb2 = el('ann-list');

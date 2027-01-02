@@ -23,7 +23,7 @@
       else if (typeof v === 'number' && v > 0) out += row(places[i], v, s.currency);
     }
     box.innerHTML = out
-      ? out + (hidden ? '<p class="hint">قيم الجوائز مخفية حاليًا، وتُعلن قبل إغلاق التقديم.</p>' : '')
+      ? out + (hidden ? '<p class="hint">الجوائز: غير معلنة.</p>' : '')
       : '<p class="hint">' + PENDING + '</p>';
     var st = document.getElementById('comp-stages');
     if (st) {

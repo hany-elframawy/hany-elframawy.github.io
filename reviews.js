@@ -224,7 +224,7 @@
   function renderReviews(list) {
     var box = el('novel-reviews');
     if (!list.length) {
-      box.innerHTML = '<p class="empty-note">لا مراجعات بعد. كن أول من يكتب مراجعة لهذه الرواية.</p>';
+      box.innerHTML = '<p class="empty-note">لا مراجعات.</p>';
       el('novel-reviews-count').textContent = '';
       return;
     }

@@ -19,7 +19,7 @@
     }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         if (!rows || !rows.length) {
-          list.innerHTML = '<p class="hint">لسه مفيش أعمال معتمدة. أول عمل يوصل ويعتمد هيظهر هنا.</p>';
+          list.innerHTML = '<p class="hint">مفيش أعمال معتمدة.</p>';
           return;
         }
         list.innerHTML = '<div class="rd-list">' + rows.map(function (w) {
