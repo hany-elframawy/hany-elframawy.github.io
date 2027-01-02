@@ -335,7 +335,7 @@
       <div class="ws-head">
         <div>
           <h1>مساحتي</h1>
-          <p>${S.profile ? 'أهلاً ' + S.profile.display_name : ''} · أعمالك محفوظة على السيرفر ومربوطة بحسابك وحده.</p>
+          <p>${S.profile ? 'أهلاً ' + S.profile.display_name : ''}</p>
         </div>
         <div><button type="button" data-act="new-work">عمل جديد</button></div>
       </div>
