@@ -715,8 +715,8 @@
   function dnum(v) { return Number(v || 0).toLocaleString('ar-EG'); }
   function dmoney(v) {
     var n = Number(v || 0) / 100;
-    /* الرقم في bdi عشان اتجاه السطر ما يقلبش ترتيبه مع الوحدة */
-    return '<bdi dir="ltr">' + n.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + '</bdi> ج.م';
+    /* عزل اتجاه الرقم بحرفَي LRI/PDI بدل HTML، عشان يشتغل جوه النص العادي كمان */
+    return '\u2066' + n.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + '\u2069 ج.م';
   }
   function dline(k, v, cls) {
     return '<div class="dash-line' + (cls ? ' ' + cls : '') + '"><span class="k">' + desc(k) + '</span><span class="v">' + v + '</span></div>';
