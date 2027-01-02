@@ -788,13 +788,9 @@
   /* ---------- بدء ---------- */
   (async function start() {
     if (!session) return;
-    try {
-      await rpc('admin_reviews', { p_status: 'published', p_limit: 1 });
-      await open();
-      loadDash();
-    } catch (e) {
-      session = '';
-      sessionStorage.removeItem('shelf_jwt');
-    }
+    /* البوابة الأول: أي حساب مش إداري (أو جلسة قديمة/منتهية) لازم يشوف رسالة،
+       مش صفحة فاضية على البوابة من غير كلمة. open() بتتولى المسح والعرض. */
+    await open();
+    if (session) loadDash();
   })();
 })();
