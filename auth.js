@@ -19,7 +19,17 @@
 
   window.SiteAuth = {
     token: function () { var s = read(); return (s && s.access_token) || ''; },
-    signedIn: function () { return !!read(); }
+    signedIn: function () { return !!read(); },
+    /* الخروج بيمسح كل حاجة: جلسة الموقع، وتوكن الإدارة، وكاش الصلاحيات.
+       من غير كده حساب تاني على نفس الجهاز بيفتح admin.html. */
+    signOut: function () {
+      try {
+        localStorage.removeItem(KEY_STORE);
+        localStorage.removeItem('shelf_jwt');
+        localStorage.removeItem(ACCESS_KEY);
+        sessionStorage.removeItem('shelf_jwt');
+      } catch (e) {}
+    }
   };
 
   async function refresh(s) {

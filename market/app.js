@@ -855,6 +855,7 @@
     if (act === 'logout') {
       e.preventDefault();
       await sb.auth.signOut();
+      try { if (window.SiteAuth && window.SiteAuth.signOut) window.SiteAuth.signOut(); } catch (e) {}
       S.session = null; S.profile = null; S.admin = false; S.unread = 0;
       go('#/'); render(); return;
     }
@@ -1158,6 +1159,9 @@
         });
         if (ins.error) { toast(msgFor(ins.error), true); return; }
         $('#reqbox').innerHTML = h`<p class="thanks">${t('req.done')}</p>`;
+        toast(t('req.done'));
+        var tb = document.getElementById('reqbox');
+        if (tb) tb.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
     } finally {

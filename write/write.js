@@ -188,7 +188,7 @@
     if (/Invalid login credentials|invalid_grant/i.test(m)) return 'الإيميل أو كلمة السر غلط.';
     if (/already registered|user_already_exists/i.test(m)) return 'الإيميل ده متسجل قبل كده.';
     if (/weak_password|Password should be at least/i.test(m)) return 'كلمة السر قصيرة. خليها ٨ حروف على الأقل.';
-    if (/signups? not allowed|signup_disabled|Signups not allowed/i.test(m)) return 'التسجيل بالدعوة. لو عندك دعوة على إيميلك كمّل منها، ولو محتاج واحدة اكتب لنا على hany.r.elframawy@gmail.com.';
+    if (/signups? not allowed|signup_disabled|Signups not allowed/i.test(m)) return 'التسجيل بالدعوة. لو عندك دعوة على إيميلك كمّل منها، ولو محتاج واحدة كلّمنا من صفحة «قل رأيك».';
     if (/username_taken/.test(m)) return 'اسم المستخدم ده محجوز.';
     if (/invalid_username/.test(m)) return 'اسم المستخدم: حروف إنجليزي صغيرة وأرقام و_ من ٣ لـ٢٤.';
     if (/row-level security|permission denied|42501/i.test(m)) return 'مش مسموح بالعملية دي.';
@@ -221,6 +221,7 @@
     signedOutOnPurpose = true;
     await flushSave(true);
     await sb.auth.signOut();
+    try { if (window.SiteAuth && window.SiteAuth.signOut) window.SiteAuth.signOut(); } catch (e) {}
     S.session = null; S.profile = null; S.admin = false;
     S.work = null; S.chapters = []; S.ch = null;
     location.hash = '#/';
@@ -269,7 +270,7 @@
     var pre = qs.get('u') || qs.get('email') || qs.get('username') || '';
     app.innerHTML = h`<div class="wrap"><div class="gate">
       <h1>مساحة الكاتب</h1>
-      ${raw(reg ? '' : '<div class="closed"><b>الحساب بالدعوة بس.</b><br>لو وصلك لينك دعوة على إيميلك، كمّل التسجيل منه وحدد كلمة السر، وبعدها سجّل الدخول هنا. لو محتاج دعوة اكتب لنا على hany.r.elframawy@gmail.com.</div>')}
+      ${raw(reg ? '' : '<div class="closed"><b>الحساب بالدعوة بس.</b><br>لو وصلك لينك دعوة على إيميلك، كمّل التسجيل منه وحدد كلمة السر، وبعدها سجّل الدخول هنا. لو محتاج دعوة كلّمنا من صفحة «قل رأيك».</div>')}
       <div class="card">
         <form data-form="login" autocomplete="on">
           <div class="field">
@@ -282,7 +283,7 @@
           </div>
           <div class="actions">
             <button type="submit">دخول</button>
-            <span class="fine">نسيت كلمة السر؟ اكتب لنا على hany.r.elframawy@gmail.com</span>
+            <span class="fine">نسيت كلمة السر؟ <a href="../readers.html">كلّمنا</a></span>
           </div>
         </form>
       </div>
@@ -314,7 +315,7 @@
     writeCache();
     if (S.worksError) {
       app.innerHTML = h`<div class="wrap"><div class="panel"><h2>مش قادر أفتح مساحتك دلوقتي</h2>
-        <p class="hint">جرّب تحديث الصفحة. لو المشكلة فضلت، ابعت لنا على hany.r.elframawy@gmail.com ومفيش حاجة من اللي كتبته بتضيع.</p></div></div>`;
+        <p class="hint">جرّب تحديث الصفحة. لو المشكلة فضلت، كلّمنا من صفحة «قل رأيك»، ومفيش حاجة من اللي كتبته بتضيع.</p></div></div>`;
       chrome();
       return;
     }
