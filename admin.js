@@ -719,6 +719,19 @@
   function dline(k, v, cls) {
     return '<div class="dash-line' + (cls ? ' ' + cls : '') + '"><span class="k">' + desc(k) + '</span><span class="v">' + v + '</span></div>';
   }
+  /* الديمو والحقيقي جنب بعض في كل كارت: الفرق = الإجمالي ناقص الديمو */
+  function dsplit(o, label) {
+    if (!o) return '';
+    var all = Number(o.all || 0), demo = Number(o.demo || 0);
+    var real = Math.max(0, all - demo);
+    return dline(label || 'حقيقي · ديمو', desc(dnum(real) + ' · ' + dnum(demo)));
+  }
+  function dstamp(v) {
+    if (!v) return '—';
+    try {
+      return new Date(v).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return '—'; }
+  }
   function dcard(title, lines) {
     return '<div class="dash-card"><h3>' + desc(title) + '</h3>' + lines.join('') + '</div>';
   }
@@ -739,6 +752,9 @@
     root.innerHTML = '<p class="hint">جارٍ التحميل…</p>';
     try {
       var d = await rpc('admin_dashboard', {});
+      var sp = {}, sv = {};
+      try { sp = (await rpc('admin_demo_split', {})) || {}; } catch (e) { sp = {}; }
+      try { sv = (await rpc('admin_site_visits', {})) || {}; } catch (e) { sv = {}; }
       var m = d.money || {}, a = d.accounts || {}, r = d.reading || {}, c = d.competition || {}, n = d.content || {};
       var cards = [];
       cards.push(dcard('المال', [
@@ -747,26 +763,37 @@
         dline('الصافي', dmoney(m.net)),
         dline('دفتر الحساب', '<span class="v muted">' + dnum(Object.keys(m.ledger || {}).reduce(function (s, k) { return s + (m.ledger[k].count || 0); }, 0)) + '</span>')
       ].concat(dgroup(m.ledger, 'money')).concat(dgroup(m.withdrawals, 'money'))));
-      cards.push(dcard('الزوار', [dline('—', '<span class="v muted">مش موصول</span>')]));
+      cards.push(dcard('الزوار', [
+        dline('زوار ٢٤ ساعة', dnum(sv.visitors_24h), 'big'),
+        dline('زيارات ٢٤ ساعة', dnum(sv.visits_24h)),
+        dline('صفحات ٢٤ ساعة', dnum(sv.views_24h)),
+        dline('زوار ٧ أيام', dnum(sv.visitors_7d)),
+        dline('زيارات ٧ أيام', dnum(sv.visits_7d)),
+        dline('صفحات ٧ أيام', dnum(sv.views_7d)),
+        dline('آخر تحديث', '<span class="v muted">' + desc(dstamp(sv.updated_at)) + '</span>')
+      ]));
       cards.push(dcard('الحسابات', [
         dline('إجمالي', dnum(a.total), 'big'),
         dline('كتّاب', dnum(a.writers)),
         dline('ملاك حسابات', dnum(a.owners)),
         dline('جديد ٧ أيام', dnum(a.new7)),
-        dline('جديد ٣٠ يوم', dnum(a.new30))
+        dline('جديد ٣٠ يوم', dnum(a.new30)),
+        dsplit(sp.accounts, 'حسابات حقيقي · ديمو')
       ].concat(dgroup(a.roles))));
       cards.push(dcard('القراءة', [
         dline('أعمال', dnum(r.books), 'big'),
         dline('نشطة', dnum(r.active)),
         dline('صفحات', dnum(r.pages)),
         dline('ميزانيات', dmoney(r.budget)),
-        dline('مسوّاة', dnum(r.settled))
+        dline('مسوّاة', dnum(r.settled)),
+        dsplit(sp.reading, 'أعمال حقيقي · ديمو')
       ]));
       cards.push(dcard('المسابقة', [
         dline('مشاركات', dnum(c.entries), 'big'),
         dline('معتمدة', dnum(c.approved)),
         dline('قيد المراجعة', dnum(c.pending)),
-        dline('مرفوضة', dnum(c.rejected))
+        dline('مرفوضة', dnum(c.rejected)),
+        dsplit(sp.competition, 'مشاركات حقيقي · ديمو')
       ]));
       cards.push(dcard('المحتوى', [
         dline('روايات', dnum(n.novels), 'big'),
@@ -776,7 +803,11 @@
         dline('مسودات الكاتب', dnum(n.works)),
         dline('فصول', dnum(n.chapters)),
         dline('أعمال إقرأ', dnum(n.reading_works)),
-        dline('إقرأ معلقة', dnum(n.reading_pending))
+        dline('إقرأ معلقة', dnum(n.reading_pending)),
+        dsplit(sp.reviews, 'مراجعات حقيقي · ديمو'),
+        dsplit(sp.quotes, 'اقتباسات حقيقي · ديمو'),
+        dsplit(sp.works, 'مسودات حقيقي · ديمو'),
+        dsplit(sp.chapters, 'فصول حقيقي · ديمو')
       ]));
       root.innerHTML = '<div class="dash-grid">' + cards.join('') + '</div>';
       root.setAttribute('data-loaded', '1');
