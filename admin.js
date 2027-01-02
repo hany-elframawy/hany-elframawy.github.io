@@ -78,7 +78,19 @@
     saveAuth(data);
   }
 
-  function open() {
+  /* البوابة بتتأكد إن الحساب إداري قبل ما تفتح اللوحة.
+     حساب عادي كان بيفضل على «جارٍ التحميل…» للأبد لأن كل طلب بعده بيرجع مرفوض. */
+  async function open() {
+    var ok = false;
+    try { ok = (await rpc('is_staff_admin')) === true; } catch (e) { ok = false; }
+    if (!ok) {
+      saveAuth(null);
+      el('panel').hidden = true;
+      el('gate').hidden = false;
+      el('adm-forget').hidden = true;
+      msg('err', 'الحساب ده مش حساب إدارة.');
+      return;
+    }
     el('gate').hidden = true;
     el('panel').hidden = false;
     el('adm-forget').hidden = false;
@@ -93,8 +105,7 @@
     try {
       await signIn(email, pass);
       el('adm-pass').value = '';
-      open();
-      msg('ok', 'تم الدخول.');
+      await open();
     } catch (e) {
       saveAuth(null);
       msg('err', e.message || 'البيانات غير صحيحة.');
@@ -775,7 +786,7 @@
     if (!session) return;
     try {
       await rpc('admin_reviews', { p_status: 'published', p_limit: 1 });
-      open();
+      await open();
       loadDash();
     } catch (e) {
       session = '';
