@@ -110,6 +110,7 @@
       await signIn(email, pass);
       el('adm-pass').value = '';
       await open();
+      if (session) loadDash();
     } catch (e) {
       saveAuth(null);
       msg('err', e.message || 'البيانات غير صحيحة.');
