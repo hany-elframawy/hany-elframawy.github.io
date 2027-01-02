@@ -41,3 +41,10 @@ as $$
 $$;
 
 revoke select (national_id, email, phone) on public.competition_entries from authenticated;
+
+-- منع قراءة national_id/email/phone من المتصفح لأي حساب مسجّل:
+-- الصلاحية على مستوى الجدول بتغطي كل الأعمدة، فلازم تتشال وتتوزّع عمود عمود.
+revoke select on public.competition_entries from authenticated;
+grant select (id, user_id, author_name, work_title, word_count, category,
+              summary_path, work_path, status, created_at, country, is_demo)
+  on public.competition_entries to authenticated;
