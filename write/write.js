@@ -1811,7 +1811,7 @@
     return r === 'admin' ? 'مشرف' : r === 'editor' ? 'محرر' : r === 'proofreader' ? 'مدقق' : r;
   }
   function statusLabel(st) {
-    return st === 'new' ? 'جديد' : st === 'assigned' ? 'مستلم' : st === 'in_progress' ? 'شغال'
+    return st === 'requested' ? 'بانتظار المراجعة' : st === 'new' ? 'جديد' : st === 'assigned' ? 'مستلم' : st === 'in_progress' ? 'شغال'
       : st === 'done' ? 'خلص' : st === 'cancelled' ? 'ملغي' : st;
   }
 
